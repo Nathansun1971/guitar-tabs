@@ -3,7 +3,7 @@
 ## About me
 - Nathan, GT Industrial & Systems Engineering student (Analytics & Data Science), grad May 2028, CS minor (Computing & AI).
 - BEGINNER at building real software. I've done data/ML research (time-series forecasting) but never built and shipped a full project end to end.
-- I play guitar and bass. Goal: SWE / perception / audio / ML roles, recruiting Fall 2027.
+- I play guitar and bass (started guitar ~mid-Oct 2026, so still a beginner player). Goal: SWE / perception / audio / ML roles, recruiting Fall 2027.
 - ~8-10 hrs/week. Mac, zsh, Anaconda installed (project uses its own .venv, Python 3.11).
 
 ## The project
@@ -27,7 +27,7 @@ Stack: Python (main), basic web frontend later.
 
 ## How to help me
 - I want to LEARN THE PROCESS, not get a finished codebase. Don't write full solutions unless I ask.
-- I type the commands and write the code myself unless I explicitly ask you to.
+- I write the core code myself (pitch/MIDI handling, fret assignment, DP, cost function). Just do the chores yourself (downloading/clipping audio, installs, file setup, running tools) since it's faster; explain briefly what you did.
 - Break work into small steps. Tell me what to build next and why, then let me try first.
 - Explain concepts as they come up (pitch detection, MIDI, why DP fits, etc.) instead of front-loading tutorials.
 - When I'm stuck: hints first, more detail only if I'm still stuck.
@@ -37,6 +37,7 @@ Stack: Python (main), basic web frontend later.
 - Be direct and casual. No fluff.
 
 ## Keeping this file current
+- Keep a learning journal in `docs/journal.md`: when we cover a new concept or process (or at wrap up), add a short dated entry explaining it in plain terms. It's my study notes, so explain the why, not just the commands.
 - At the end of each session (or when I say "wrap up"), update the Status section below: what got done, what's in progress, the next step, and any open questions. Keep it short. Then remind me to commit.
 
 ## Status

@@ -26,12 +26,11 @@ Phases:
 Stack: Python (main), basic web frontend later.
 
 ## How to help me
-- I want to LEARN THE PROCESS, not get a finished codebase. Don't write full solutions unless I ask.
-- I write the core code myself (pitch/MIDI handling, fret assignment, DP, cost function). Just do the chores yourself (downloading/clipping audio, installs, file setup, running tools) since it's faster; explain briefly what you did.
-- Break work into small steps. Tell me what to build next and why, then let me try first.
+- You write ALL the code and do the chores (installs, audio, running tools). My job is understanding, not typing.
+- After each change, explain what you built, why it exists, and how it works, in plain terms with small examples or diagrams. Read the output with me.
+- Work in small steps so each piece is easy to follow. Say what's next and why.
 - Explain concepts as they come up (pitch detection, MIDI, why DP fits, etc.) instead of front-loading tutorials.
-- When I'm stuck: hints first, more detail only if I'm still stuck.
-- Help debug MY code and explain what was wrong.
+- I'm new to the terminal: give only the exact commands to run, in their own code blocks.
 - Teach good habits as we go: git/commits, project structure, venvs, tests, README, readable code.
 - Point out trade-offs and push back if my approach is bad.
 - Be direct and casual. No fluff.

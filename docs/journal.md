@@ -57,3 +57,18 @@ Concepts and processes, in the order we hit them. Newest session at the bottom.
 - G3 (MIDI 55) can be played at open G, D-string fret 5, A-string fret 10, or low-E fret 15. They're the same frequency, so Basic Pitch can't tell which.
 - (Tone differs slightly between strings. TabCNN-style models try to learn that from audio. Hard, and a Phase 4 stretch.)
 - So position has to be inferred from **context**: give each choice a cost (fret jumps, string skips, impossible stretches), then find the lowest-cost sequence over the whole song. That's **dynamic programming / Viterbi**, Phase 2, and the original core of this project.
+
+### tab.py v1: every possible position for each note
+- `load_notes()` reads Basic Pitch's CSV into a sorted list of `(start_time, midi)`.
+- `positions(midi)` loops over the 6 open strings: `fret = midi - open_note`, kept only if `0 <= fret <= 20`.
+- `enumerate(list)` gives `(index, value)` pairs, which is how we know which string we're on.
+- An `assert` line is a tiny self-test: if `positions(55)` ever stops returning the 4 G3 spots, the script crashes loudly instead of quietly giving wrong tabs.
+- Free bonus: the overtone junk (G6, D#6) returns `[]`, because it's too high to play anywhere, so out-of-range notes are easy to filter.
+- **Why DP:** most notes have 4-5 possible spots. 22 melody notes x ~4 options = 4^22, about 17 trillion possible tabs. Trying them all is impossible, and DP finds the best one without checking every combination.
+
+### tab.py v2: first real tab (naive rule)
+- **Velocity filter:** `load_notes` drops notes with velocity < 60. Overtones are quiet (~42-45), real notes are loud (~90+). It's a fixed cutoff, so a softly played real note could get dropped on other recordings.
+- **`pick_lowest`:** for each note, choose the option with the smallest fret. `min(options, key=lambda p: p[1])` means "smallest by the 2nd item (the fret)". It doesn't look at neighbouring notes, which is what DP will fix.
+- **`render`:** builds 6 text lines, high e on top (tab is drawn upside down from how the strings sit physically). For each note, the line for its string gets the fret number and every other line gets dashes of the same width, so columns stay aligned.
+- **Result on Happy Birthday:** a playable open-position tab: melody on the G/B/e strings plus the final C chord. For an easy song low frets ≈ the best choice, so the naive rule looks great here. It will fail on songs higher up the neck (it never chooses fret 7 over fret 2 even if your hand is already at fret 7).
+- Known shortcut: strummed chords show as separate columns because each note gets its own column.

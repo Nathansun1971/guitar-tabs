@@ -72,3 +72,25 @@ Concepts and processes, in the order we hit them. Newest session at the bottom.
 - **`render`:** builds 6 text lines, high e on top (tab is drawn upside down from how the strings sit physically). For each note, the line for its string gets the fret number and every other line gets dashes of the same width, so columns stay aligned.
 - **Result on Happy Birthday:** a playable open-position tab: melody on the G/B/e strings plus the final C chord. For an easy song low frets ≈ the best choice, so the naive rule looks great here. It will fail on songs higher up the neck (it never chooses fret 7 over fret 2 even if your hand is already at fret 7).
 - Known shortcut: strummed chords show as separate columns because each note gets its own column.
+
+### Phase 2 start: the DP (Viterbi)
+- **Problem:** pick one (string, fret) per note so the total effort over the whole song is smallest. Brute force is options^notes (4^22 ≈ 17 trillion). DP is notes × options² (≈ 350).
+- **Core rule:** `best(spot) = min over previous spots of [best(previous) + move_cost(previous, spot)]`. Walk left to right keeping only the best way to reach each spot plus where it came from, then trace the arrows back from the cheapest final spot.
+- **Greedy vs DP:** greedy picks the best *next* note and can paint itself into a corner. DP considers the whole sequence, so it'll accept a slightly worse start for a smoother overall path.
+- It's an **algorithm, not a learned model**: guaranteed optimal *for the cost function you give it*.
+- **First attempt (cost = fret distance only) played Happy Birthday at the 10th fret.** It did exactly what we asked; we asked the wrong thing:
+  - open strings were treated like "hand at fret 0", when they really need no fretting hand at all
+  - nothing preferred low positions
+- **Cost v2:** `1.0*jump (0 if either note is open) + 0.5*strings_crossed + 0.3*fret_height`. Now the DP matches the naive tab on Happy Birthday, which is expected since the easy low-position version really is best for this song.
+- **Lesson: the DP is only as smart as the cost function.** The weights are hand-picked guesses, to be tuned later by comparing against real tabs.
+- Guitar concept: **positions**. The hand parks around a spot covering ~4 frets across all strings. Moves inside the box are cheap; shifting the box (fret jump) is the expensive move.
+- Timbre: the same pitch on different strings has a different overtone balance (thick strings are stiffer, so their overtones run slightly sharp = **inharmonicity**). It's capturable on clean audio, but mics and rooms shift it (**domain shift**). Full Viterbi can combine both: playability cost + audio evidence about the string. Phase 4.
+
+### Test 2: Sweet Child O' Mine intro (a riff played high up the neck)
+- Real players play it at frets 12-15: `D12 B15 G14 G12 e15 G14 e14 G14`.
+- **Naive rule failed as expected:** it bounced between fret 3 and fret 15 every other note (G5 and F#5 only exist high on the e string, so lowest-fret drags everything else down to the bottom).
+- **DP on a clean, typed-in riff** got close to the human version (`D12 e10 B10 G12 e15 G14 e14 G14`) and scored *cheaper* than the real tab under our cost. So the cost function is missing something humans care about: **hand span**. Frets 10 to 15 means a 6-fret stretch inside one hand position, which is uncomfortable. The cost only compares neighbouring notes, never the whole hand window.
+- **DP on the real audio was messier**, for two reasons:
+  1. **Noisy input.** Ringing notes get re-detected, and stray junk notes appear. The DP faithfully places garbage.
+  2. **Open-string loophole.** Our rule "jump = 0 if either note is open" lets a junk open-string note *teleport* the hand for free (fret 15 → open → fret 3 costs no jump). Really the hand stays where it was during an open note.
+- Lesson: **test on clean input first** to check the algorithm/cost, then on real input to find pipeline problems. Separate the two kinds of failure.

@@ -42,6 +42,39 @@ def pick_lowest(options):
 assert pick_lowest(positions(55)) == (3, 0)  # G3 -> open G string
 
 
+def move_cost(a, b):
+    """Effort to go from spot a to spot b, each (string, fret)."""
+    (sa, fa), (sb, fb) = a, b
+    jump = 0 if fa == 0 or fb == 0 else abs(fb - fa)  # open strings need no fretting hand
+    strings_crossed = abs(sb - sa)                      # skipping strings is harder than neighbours
+    height = fb                                         # low on the neck is easier, esp. for beginners
+    # shortcut: hand-picked weights, tune later by comparing against real tabs (GuitarSet)
+    return 1.0 * jump + 0.5 * strings_crossed + 0.3 * height
+
+
+def best_path(options_per_note):
+    """Viterbi/DP: one spot per note, minimising the total move_cost over the whole song."""
+    # best[i][spot] = (cheapest total cost to reach this spot, previous spot it came from)
+    best = [{spot: (0, None) for spot in options_per_note[0]}]
+    for options in options_per_note[1:]:
+        prev = best[-1]
+        best.append({
+            spot: min((cost + move_cost(p, spot), p) for p, (cost, _) in prev.items())
+            for spot in options
+        })
+    # cheapest final spot, then follow the "came from" arrows backwards
+    spot = min(best[-1], key=lambda s: best[-1][s][0])
+    path = [spot]
+    for layer in reversed(best[1:]):
+        spot = layer[spot][1]
+        path.append(spot)
+    return path[::-1]
+
+
+# the 3-note hand example: G3, A3, C4 with 2 options each -> open G, G fret 2, B fret 1
+assert best_path([[(3, 0), (2, 5)], [(3, 2), (2, 7)], [(4, 1), (3, 5)]]) == [(3, 0), (3, 2), (4, 1)]
+
+
 def render(picks):
     """List of (string, fret) -> 6-line ASCII tab, one column per note."""
     lines = []
@@ -55,7 +88,11 @@ def render(picks):
 
 
 if __name__ == "__main__":
-    notes = load_notes("audio/output/clip_basic_pitch.csv")
+    import sys
+    notes = load_notes(sys.argv[1] if len(sys.argv) > 1 else "audio/output/clip_basic_pitch.csv")
     # shortcut: one column per note, so a strummed chord shows as separate notes; group simultaneous notes later
-    picks = [pick_lowest(opts) for _, midi in notes if (opts := positions(midi))]
-    print(render(picks))
+    options = [opts for _, midi in notes if (opts := positions(midi))]
+    print("Naive (lowest fret):")
+    print(render([pick_lowest(o) for o in options]))
+    print("\nDP (least hand movement):")
+    print(render(best_path(options)))

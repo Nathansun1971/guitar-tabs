@@ -20,8 +20,9 @@ Phases:
 - Phase 0: web guitar tuner warm-up (Web Audio API, pitch detection)
 - Phase 1: Python MVP script, audio file -> text tab (naive fret choice)
 - Phase 2: smart fret assignment with DP + cost function
+- Phase 2.5 (ML): build an eval (% of notes matching human tabs, GuitarSet), then learn the cost weights from real tabs (structured perceptron), then maybe a small NN as the cost function with DP still decoding
 - Phase 3: web app (upload/paste link -> rendered tabs), deployed
-- Phase 4 (stretch): live transcription, bends/slides, evaluate on GuitarSet, maybe fine-tune a model (TabCNN as reference)
+- Phase 4 (stretch): live transcription, bends/slides, audio/timbre evidence for strings, compare against TabCNN
 
 Stack: Python (main), basic web frontend later.
 
@@ -40,5 +41,12 @@ Stack: Python (main), basic web frontend later.
 - At the end of each session (or when I say "wrap up"), update the Status section below: what got done, what's in progress, the next step, and any open questions. Keep it short. Then remind me to commit.
 
 ## Status
-- Done: created repo, git init, .venv (Python 3.11), .gitignore, installed Claude Code.
-- Next: pip install basic-pitch, run it on a 20-30s solo acoustic clip I know, check whether the notes look roughly right.
+- Done (Phase 1 + start of Phase 2):
+  - `tab.py`: one command, YouTube link/audio/CSV -> tab. yt-dlp + ffmpeg clip -> Basic Pitch -> velocity filter (>=60) -> all (string, fret) options -> DP (Viterbi) -> ASCII tab.
+  - Cost v2: `1.0*jump (0 if either note open) + 0.5*strings_crossed + 0.3*fret`. Hand-picked weights.
+  - `viz.py` -> `viz.html`: naive vs DP vs real tab as hand-path charts.
+  - Tested: Happy Birthday (DP = naive, both fine); Sweet Child O' Mine riff (naive zig-zags 3<->15; DP stays high but dips to fret 10, wider stretch than the real 12-15 tab).
+  - `docs/journal.md` has every concept so far.
+- Known problems: open-string "teleport" (the DP state is the previous note, not the hand position); no hand-span cost; noisy real-audio notes (ringing duplicates, junk); chords shown one note per column.
+- Next: fix 1 = track hand position in the DP state; fix 2 = hand-span cost; fix 3 = note cleanup (merge duplicates). Re-run viz after each. Then Phase 2.5 (eval vs human tabs, learn weights).
+- Note: Homebrew tools (yt-dlp, ffmpeg) live in /opt/homebrew/bin, which isn't on PATH in Claude's shell, so prefix commands with `export PATH=/opt/homebrew/bin:$PATH`.

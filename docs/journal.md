@@ -94,3 +94,25 @@ Concepts and processes, in the order we hit them. Newest session at the bottom.
   1. **Noisy input.** Ringing notes get re-detected, and stray junk notes appear. The DP faithfully places garbage.
   2. **Open-string loophole.** Our rule "jump = 0 if either note is open" lets a junk open-string note *teleport* the hand for free (fret 15 → open → fret 3 costs no jump). Really the hand stays where it was during an open note.
 - Lesson: **test on clean input first** to check the algorithm/cost, then on real input to find pipeline problems. Separate the two kinds of failure.
+
+### viz.py: seeing what the DP does
+- `python viz.py` writes `viz.html` (open it in a browser). For each test clip it plots naive vs DP vs real tab: x = note order, y = fret, and the line = the hand's path. Flat is good; spikes are jumps. Gray dots = every possible spot (the DP's options grid).
+- "frets moved" = total fret distance between fretted notes (open strings skipped, since they don't move the hand).
+- `viz.html` is generated, so it's gitignored. Rerun `viz.py` after every change to see the effect.
+
+### Search vs learning (where ML fits)
+- The DP is a **search algorithm**, not ML: fixed costs in, the guaranteed-cheapest path out. It learns nothing.
+- What *can* be learned is the cost. Three levels:
+  1. **Learn the weights** of our formula from human tabs (structured perceptron: run the DP, and where it disagrees with the human, make the human's choice cheaper and the DP's choice pricier; repeat).
+  2. **NN as the cost function**, with the DP still finding the best path (neural scoring + Viterbi decoding, like classic speech recognition).
+  3. **End-to-end NN from audio to tab** (TabCNN).
+- Learning only tunes the **features** you give it. If "hand span" isn't in the formula, no weight can fix span problems. So get the features (and the DP's state) right first, then learn the numbers.
+- **TabCNN** (Wiggins & Kim, 2019): input is a short window (~0.2s) of a CQT spectrogram (a log-frequency spectrogram whose bins line up with musical notes). A small CNN outputs **6 predictions per time frame, one per string**, each choosing "not played" or fret 0-19. It's trained on GuitarSet, which was recorded with a pickup that hears each string separately, so per-string labels exist. It uses timbre implicitly, but each frame is predicted independently, with no playability/planning across time.
+
+### One command: YouTube link -> tab
+- `python tab.py "<youtube url>" --start 0 --length 15` (also accepts a local audio file or a Basic Pitch .csv).
+- Steps inside: `get_audio` (yt-dlp download, reused if already there, then an ffmpeg cut) -> `transcribe` (Basic Pitch's Python `predict()`, same velocity filter as the CSV path) -> `positions` -> `best_path` (DP) -> `render`, 32 notes per line.
+- **argparse** turns command-line words into `args.source`, `args.start` and `args.length`, and gives `--help` for free.
+- **subprocess.run([...])** runs other programs (yt-dlp, ffmpeg) from Python. Passing a list (not one string) means the URL can't be misread as shell commands.
+- Basic Pitch's Python API gives amplitude 0-1. The CSV's velocity is just amplitude x 127, so the same cutoff of 60 applies.
+- The `WARNING:root:... not installed` lines on startup are harmless (other model formats we don't use).

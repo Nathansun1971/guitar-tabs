@@ -1,16 +1,49 @@
+import argparse
 import csv
+import os
+import subprocess
 
 NOTE_NAMES = "C C# D D# E F F# G G# A A# B".split()
 OPEN_STRINGS = [40, 45, 50, 55, 59, 64]  # standard tuning, low E -> high e, as MIDI numbers
 MAX_FRET = 20
+# shortcut: fixed velocity cutoff drops quiet overtones; tune per recording if real notes go missing
+MIN_VELOCITY = 60
 
 
 def load_notes(path):
     """Read Basic Pitch's note-events CSV -> list of (start_s, midi), sorted by time."""
     with open(path) as f:
         rows = list(csv.reader(f))[1:]  # skip header
-    # shortcut: fixed velocity cutoff drops quiet overtones; tune per recording if real notes go missing
-    return sorted((float(r[0]), int(r[2])) for r in rows if int(r[3]) >= 60)
+    return sorted((float(r[0]), int(r[2])) for r in rows if int(r[3]) >= MIN_VELOCITY)
+
+
+def transcribe(audio_path):
+    """Run Basic Pitch on an audio file -> same (start_s, midi) list as load_notes."""
+    from basic_pitch.inference import predict  # slow import (loads the model), so only when needed
+    import contextlib, io
+    print(f"Transcribing {audio_path} ...")
+    with contextlib.redirect_stdout(io.StringIO()):  # Basic Pitch prints debug spam
+        _, _, events = predict(audio_path)
+    # Basic Pitch gives amplitude 0-1; the CSV's "velocity" is that x 127
+    return sorted((start, pitch) for start, _, pitch, amp, _ in events if round(127 * amp) >= MIN_VELOCITY)
+
+
+def get_audio(source, start, length):
+    """YouTube URL or local audio file -> path to a wav, cut to [start, start+length] if asked."""
+    os.makedirs("audio/input", exist_ok=True)
+    if source.startswith("http"):
+        video_id = subprocess.run(["yt-dlp", "--print", "id", "--skip-download", source],
+                                  check=True, capture_output=True, text=True).stdout.strip()
+        source = f"audio/input/{video_id}.wav"
+        if not os.path.exists(source):  # reuse earlier downloads
+            subprocess.run(["yt-dlp", "-q", "-x", "--audio-format", "wav",
+                            "-o", "audio/input/%(id)s.%(ext)s", video_id], check=True)
+    if start == 0 and length is None:
+        return source
+    clip = f"{os.path.splitext(source)[0]}_{start:g}s_{length or 'end'}.wav"
+    subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-ss", str(start), "-i", source]
+                   + (["-t", str(length)] if length else []) + [clip], check=True)
+    return clip
 
 
 def note_name(midi):
@@ -88,11 +121,18 @@ def render(picks):
 
 
 if __name__ == "__main__":
-    import sys
-    notes = load_notes(sys.argv[1] if len(sys.argv) > 1 else "audio/output/clip_basic_pitch.csv")
+    ap = argparse.ArgumentParser(description="Audio -> guitar tab.")
+    ap.add_argument("source", help="YouTube URL, audio file, or Basic Pitch note-events .csv")
+    ap.add_argument("--start", type=float, default=0, help="seconds to skip (e.g. a talking intro)")
+    ap.add_argument("--length", type=float, help="seconds to transcribe (default: to the end)")
+    args = ap.parse_args()
+
+    if args.source.endswith(".csv"):
+        notes = load_notes(args.source)
+    else:
+        notes = transcribe(get_audio(args.source, args.start, args.length))
+
     # shortcut: one column per note, so a strummed chord shows as separate notes; group simultaneous notes later
-    options = [opts for _, midi in notes if (opts := positions(midi))]
-    print("Naive (lowest fret):")
-    print(render([pick_lowest(o) for o in options]))
-    print("\nDP (least hand movement):")
-    print(render(best_path(options)))
+    picks = best_path([opts for _, midi in notes if (opts := positions(midi))])
+    for i in range(0, len(picks), 32):  # 32 notes per line so it fits the terminal
+        print(render(picks[i:i + 32]) + "\n")

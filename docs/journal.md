@@ -168,3 +168,14 @@ Concepts and processes, in the order we hit them. Newest session at the bottom.
   - Lesson: a learning method's assumptions matter. The perceptron assumes the right answer is reachable with your features. Ours isn't.
 - **Attempt 2: coordinate descent on accuracy.** Nudge one weight at a time (x0, 0.5, 0.8, 1.25, 2) and keep it if train accuracy rises. That directly optimizes the number we care about, with no assumption about cheapest paths. Result: jump 1.25, strings 0.31, height 0.04, span 1.0. **Val 66.8% → 67.7%, and it converged after one round.** Dev overall: 71.8% (solo 45.3%, comp 81.7%).
 - **Big conclusion: the 4 weights are basically maxed out.** Learning confirms that **the features are the bottleneck**, not the numbers. Humans pick positions for reasons our features can't see (tone, scale "boxes", where the next phrase lives, staying on one string for a run). More gains need *new information*: better features, or video.
+
+### Hand reach window (your idea): positions, not single frets
+- **Idea:** where the index finger sits defines a window of frets the other fingers can reach without moving the hand. Notes inside the window cost no hand move; notes outside slide the hand just far enough (down so the index lands on the note, or up so the top finger reaches it). Hand placement matters more than finger length, so the window size `REACH` is a setting.
+- **The flaw it fixed:** the old "jump" was the change in the lowest fret, so fret 5 → fret 7 counted as a 2-fret hand move even though a different finger just presses it.
+- **Sanity check:** `REACH=0` reproduces the old model exactly (71.8%). Always good to see a new feature contain the old behaviour as a special case.
+- **Tuning on dev:** REACH 0 → 71.8%, 1 → 72.8%, **2 → 73.9%**, 3 → 72.2%, 4 → 70.8%, 5 → 69.0%. Re-learning the weights for the new feature (`tune.py learn`) gave jump 1.95, strings 0.39 → **dev 75.0% (solo 53.3%, comp 83.2%)**. Solos went 45% → 53%, the biggest jump yet.
+- Why 2 and not 3 (one finger per fret)? Probably because many players shift with their hand rather than stretching, especially on acoustic. It's an average over 5 players.
+- **Regression:** the typed-in Sweet Child riff went from 10/16 to **0/16** matching. The DP now plays it 5 frets higher on lower strings (frets 17-20). The real 12-15 fingering spans 4 frets, which with REACH=2 "needs" hand moves, and the tiny height tax (0.04) doesn't say that frets 17+ are awkward (on an acoustic the body is in the way).
+  - Lesson: **an aggregate score can go up while a specific case gets worse.** Keep showcase examples as regression tests next to the big metric.
+  - Next feature idea: a **"high fret" penalty** that only kicks in above ~12-15, instead of a gentle linear height tax.
+- Gotcha: Python caches compiled files in `__pycache__/`. Edits made within the same second that keep the file size identical can make it load the stale version. Deleting `__pycache__` fixes it.

@@ -38,6 +38,7 @@ A pitch tells you *what* note was played but not *where* on the neck. G3 can be 
 | DP, weights tuned on dev | 44.0% | 72.3% | 64.6% |
 | DP + chord shapes and hand span | 43.9% | 81.6% | 71.3% |
 | + weights learned on train split | 45.3% | 81.7% | 71.8% |
+| + hand reach window (positions) | 53.3% | 83.2% | 75.0% |
 
 Dev set (players 00-04, 53,761 notes). Player 05 is held out as the test set. To get the labels:
 ```

@@ -10,13 +10,14 @@ MAX_FRET = 20
 MIN_VELOCITY = 60
 
 # cost weights: how much each kind of effort counts (only the ratios matter). Learned by `python tune.py learn`.
-W_JUMP = 1.25    # per fret the hand moves
-W_STRING = 0.31  # per string crossed
+W_JUMP = 1.95    # per fret the hand moves
+W_STRING = 0.39  # per string crossed
 W_HEIGHT = 0.04  # per fret up the neck (0.3 pushed solos too low)
 W_SPAN = 1.0     # per fret between lowest and highest fretted finger in a shape
 
 CHORD_WINDOW = 0.05  # notes starting within 50 ms of each other are played together (one hand shape)
 MAX_SPAN = 4         # a hand shape can't cover more than this many frets (fret 5 to 9 = span 4)
+REACH = 2            # index finger at fret h reaches h..h+2 without moving the hand (tuned on dev: 0-5 tried)
 
 
 def load_notes(path):
@@ -115,18 +116,28 @@ FEATURES = ("jump", "strings", "height", "span")
 
 def step_features(prev_shape, hand, shape):
     """What makes playing `shape` after `prev_shape` hard, as numbers (see FEATURES).
-    hand = lowest fretted fret of the last shape that used fingers (None before any).
-    Returns (features, new hand position)."""
+    hand = fret under the index finger (None before any fretted note). The hand covers hand..hand+REACH,
+    so notes inside that window need fingers, not a hand move. Returns (features, new hand position)."""
     fretted = [f for _, f in shape if f > 0]
     if not fretted:                   # all open strings: no fingers needed, the hand stays where it was
-        jump, new_hand, span = 0, hand, 0
-    else:
-        new_hand = min(fretted)
-        jump = abs(new_hand - hand) if hand is not None else 0
-        span = max(fretted) - new_hand
-    strings_crossed = abs(min(s for s, _ in shape) - min(s for s, _ in prev_shape))
-    height = max(f for _, f in shape)
-    return (jump, strings_crossed, height, span), new_hand
+        return (0, strings_between(prev_shape, shape), max(f for _, f in shape), 0), hand
+    lo, hi = min(fretted), max(fretted)
+    if hand is None:
+        new_hand = lo
+    elif lo < hand:                   # below the window: slide down so the index finger lands on lo
+        new_hand = lo
+    elif hi > hand + REACH:           # above the window: slide up just enough for the pinky to reach hi
+        new_hand = min(lo, hi - REACH)
+    else:                             # inside the window: just use another finger
+        new_hand = hand
+    jump = abs(new_hand - hand) if hand is not None else 0
+    span = hi - lo
+    return (jump, strings_between(prev_shape, shape), hi, span), new_hand
+
+
+def strings_between(prev_shape, shape):
+    """Strings crossed, measured from each shape's lowest string."""
+    return abs(min(s for s, _ in shape) - min(s for s, _ in prev_shape))
 
 
 def weights():
@@ -184,11 +195,15 @@ def single(options):
     return [(spot,) for spot in options]
 
 
-# the 3-note hand example: G3, A3, C4 with 2 options each -> open G, G fret 2, B fret 1
+# the 3-note hand example: G3, A3, C4 with 2 options each. With the reach window the hand can park
+# at fret 5 and never move: D fret 5, D fret 7, G fret 5
 assert best_path([single([(3, 0), (2, 5)]), single([(3, 2), (2, 7)]), single([(4, 1), (3, 5)])]) \
-    == [((3, 0),), ((3, 2),), ((4, 1),)]
+    == [((2, 5),), ((2, 7),), ((3, 5),)]
 # teleport check: fret 15 -> open string -> fret 3 still costs the 12-fret jump
-assert step_cost(((5, 0),), 15, ((5, 3),))[0] == 12 * W_JUMP + 3 * W_HEIGHT
+assert step_features(((5, 0),), 15, ((5, 3),))[0][0] == 12
+# reach window: index at 5 covers 5..7, so fret 7 needs no hand move but fret 10 shifts the hand to 8
+assert step_features(((2, 5),), 5, ((2, 7),)) == ((0, 0, 7, 0), 5)
+assert step_features(((2, 5),), 5, ((2, 10),)) == ((3, 0, 10, 0), 8)
 
 
 def group_notes(notes):

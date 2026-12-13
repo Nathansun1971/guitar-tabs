@@ -53,5 +53,7 @@ Stack: Python (main), basic web frontend later.
 - Weights tuned by grid search on dev: W_JUMP 1.0, W_STRING 0.25, W_HEIGHT 0.05 -> DP 64.6% (solo 44.0%, comp 72.3%).
 - Chords done: notes within 50 ms = one hand shape (one note per string, span <= 4), span cost W_SPAN 1.0 -> dev 71.3% (solo 43.9%, comp 81.6%).
 - Phase 2.5 done: `tune.py learn` (train 00-03, val 04). Structured perceptron failed (humans jump more/play higher than the DP, so their path is never "cheapest"); coordinate descent on accuracy -> W_JUMP 1.25, W_STRING 0.31, W_HEIGHT 0.04, W_SPAN 1.0, val 67.7%, dev 71.8% (solo 45.3%, comp 81.7%). Weights are maxed out; features are the bottleneck.
-- Next options: new features (e.g. stay on the same string for runs, position/box preference), or the video prototype (Phase 2.75). Solos (~45%) are the weak spot.
+- Hand reach window added (REACH=2: index at h covers h..h+2 without moving; my idea) + re-learned weights W_JUMP 1.95, W_STRING 0.39 -> dev 75.0% (solo 53.3%, comp 83.2%).
+- Known regression: typed-in Sweet Child riff now 0/16 (DP plays it at frets 17-20; tiny linear height tax doesn't punish high frets).
+- Next: "high fret" feature (penalty only above ~12-15), then video prototype (Phase 2.75).
 - Note: Homebrew tools (yt-dlp, ffmpeg) live in /opt/homebrew/bin, which isn't on PATH in Claude's shell, so prefix commands with `export PATH=/opt/homebrew/bin:$PATH`.

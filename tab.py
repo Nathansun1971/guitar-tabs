@@ -75,37 +75,56 @@ def pick_lowest(options):
 assert pick_lowest(positions(55)) == (3, 0)  # G3 -> open G string
 
 
-def move_cost(a, b):
-    """Effort to go from spot a to spot b, each (string, fret)."""
-    (sa, fa), (sb, fb) = a, b
-    jump = 0 if fa == 0 or fb == 0 else abs(fb - fa)  # open strings need no fretting hand
-    strings_crossed = abs(sb - sa)                      # skipping strings is harder than neighbours
-    height = fb                                         # low on the neck is easier, esp. for beginners
+def step_cost(prev_spot, hand, spot):
+    """Cost of playing `spot` next, given the previous spot and where the hand is.
+    hand = fret of the last fretted note (None before any). Returns (cost, new hand position)."""
+    (sa, _), (sb, fb) = prev_spot, spot
+    if fb == 0:                       # open string: no finger needed, the hand stays where it was
+        jump, new_hand = 0, hand
+    else:
+        jump = abs(fb - hand) if hand is not None else 0
+        new_hand = fb
+    strings_crossed = abs(sb - sa)    # skipping strings is harder than neighbours
     # shortcut: hand-picked weights, tune later by comparing against real tabs (GuitarSet)
-    return 1.0 * jump + 0.5 * strings_crossed + 0.3 * height
+    return 1.0 * jump + 0.5 * strings_crossed + 0.3 * fb, new_hand
+
+
+def path_cost(path):
+    """Total cost of a whole path, tracking the hand the same way the DP does."""
+    total, hand = 0, path[0][1] or None
+    for a, b in zip(path, path[1:]):
+        cost, hand = step_cost(a, hand, b)
+        total += cost
+    return total
 
 
 def best_path(options_per_note):
-    """Viterbi/DP: one spot per note, minimising the total move_cost over the whole song."""
-    # best[i][spot] = (cheapest total cost to reach this spot, previous spot it came from)
-    best = [{spot: (0, None) for spot in options_per_note[0]}]
+    """Viterbi/DP: one spot per note, minimising the total cost over the whole song.
+    DP state = (spot, hand position): the same spot can be reached with the hand in different places."""
+    # layer[(spot, hand)] = (cheapest total cost to reach this state, previous state it came from)
+    layers = [{(spot, spot[1] or None): (0, None) for spot in options_per_note[0]}]
     for options in options_per_note[1:]:
-        prev = best[-1]
-        best.append({
-            spot: min((cost + move_cost(p, spot), p) for p, (cost, _) in prev.items())
-            for spot in options
-        })
-    # cheapest final spot, then follow the "came from" arrows backwards
-    spot = min(best[-1], key=lambda s: best[-1][s][0])
-    path = [spot]
-    for layer in reversed(best[1:]):
-        spot = layer[spot][1]
-        path.append(spot)
-    return path[::-1]
+        layer = {}
+        for (p, hand), (cost, _) in layers[-1].items():
+            for spot in options:
+                c, new_hand = step_cost(p, hand, spot)
+                key = (spot, new_hand)
+                if key not in layer or cost + c < layer[key][0]:
+                    layer[key] = (cost + c, (p, hand))
+        layers.append(layer)
+    # cheapest final state, then follow the "came from" arrows backwards
+    state = min(layers[-1], key=lambda k: layers[-1][k][0])
+    path = [state]
+    for layer in reversed(layers[1:]):
+        state = layer[state][1]
+        path.append(state)
+    return [spot for spot, _ in reversed(path)]
 
 
 # the 3-note hand example: G3, A3, C4 with 2 options each -> open G, G fret 2, B fret 1
 assert best_path([[(3, 0), (2, 5)], [(3, 2), (2, 7)], [(4, 1), (3, 5)]]) == [(3, 0), (3, 2), (4, 1)]
+# teleport check: fret 15 -> open string -> fret 3 still costs the 12-fret jump
+assert step_cost((5, 0), 15, (5, 3))[0] == 12 + 0.3 * 3
 
 
 def render(picks):

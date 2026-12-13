@@ -116,3 +116,25 @@ Concepts and processes, in the order we hit them. Newest session at the bottom.
 - **subprocess.run([...])** runs other programs (yt-dlp, ffmpeg) from Python. Passing a list (not one string) means the URL can't be misread as shell commands.
 - Basic Pitch's Python API gives amplitude 0-1. The CSV's velocity is just amplitude x 127, so the same cutoff of 60 applies.
 - The `WARNING:root:... not installed` lines on startup are harmless (other model formats we don't use).
+
+### Fix 1: the DP tracks hand position (no more open-string teleport)
+- **Bug:** cost v2 only compared each note to the previous note, and said "jump = 0 if either is open". So `fret 15 -> open string -> fret 3` cost 0 jump: the open note "teleported" the hand from 15 to 3 for free. Really, during an open note your hand is still hovering at 15, so getting to 3 is a 12-fret move.
+- **Fix: richer DP state.** Before, the state was just "which spot". Now it's **(spot, hand position)**, where hand = fret of the last *fretted* note. An open string leaves the hand where it was; a fretted note moves it. `step_cost` returns both the cost and the new hand position.
+- Why the state had to change: the same spot (say open G) can be reached with the hand at fret 2 *or* at fret 14, and those lead to very different futures. The DP must keep both versions apart, or it can't price the next move correctly. **Choosing the state = deciding what the DP has to remember.**
+- Cost of the fix: up to ~21 hand positions per spot, so more states. Still tiny for a computer.
+- **Result:** the real-audio Sweet Child riff went from 123 to 113 frets moved, a small gain. The remaining jumps aren't teleports. The height tax (0.3/fret) is now about as strong as the jump cost, so the DP sometimes drops to frets 3-5 for a few notes to save "height", then climbs back. That's a weights problem plus missing hand span, which is fix 2.
+- Lesson: fix one thing, **measure**, then find the next biggest problem. Don't assume a fix did what you hoped.
+
+### Evaluation on GuitarSet (the real scoreboard)
+- **Why:** 3 test songs is too few, and we could overfit the cost to them. Also "frets moved" isn't the goal (the DP moved less than the real guitarist on Sweet Child but was wrong). The real question: **% of notes placed on the same string+fret as a real guitarist.**
+- **GuitarSet:** 360 recordings (6 players, 5 styles, "comp" = chords/accompaniment and "solo" = lead lines). A hexaphonic pickup recorded each string separately, so every note has its true string. The labels are `.jams` files (JSON), one `note_midi` list per string. Downloaded to `data/` (gitignored).
+- **We only need the labels, not the audio:** feed the true notes to our DP, compare its strings/frets to the human's. This tests the *fret-assignment* part on its own, separate from Basic Pitch's errors.
+- **Dev/test split:** players 00-04 = dev (look at it freely while improving), player 05 = test (`python eval.py --test`, only for final numbers). Same as a train/test split in ML. Tuning on the test set makes its number meaningless.
+- **First results (dev, 53,761 notes):**
+  - naive 46.7% (solo 32.5%, comp 52.0%)
+  - DP 52.4% (solo 36.4%, comp 58.4%)
+- **What that tells us:**
+  - The DP beats naive, but only by about 6 points. Our hand-picked cost is far from how real players think.
+  - **Solos score much worse:** lead lines are played higher up the neck, and our 0.3/fret height tax pushes notes down.
+  - Comp has chords, and our DP doesn't yet know that simultaneous notes must be on *different* strings, so some of its chord picks are physically impossible.
+- This number is now the judge for every change.

@@ -1,6 +1,6 @@
 """python viz.py -> viz.html: where the fretting hand goes, naive vs DP (vs a real tab), for each test clip."""
 import html
-from tab import load_notes, positions, pick_lowest, best_path, move_cost, note_name, render
+from tab import load_notes, positions, pick_lowest, best_path, path_cost, note_name, render
 
 STRING_NAMES = "E A D G B e".split()
 SCOM_RIFF = [62, 74, 69, 67, 79, 69, 78, 69] * 2
@@ -53,7 +53,7 @@ def section(title, midis, human):
         path = paths[var]
         if path is None:
             continue
-        cost = sum(move_cost(a, b) for a, b in zip(path, path[1:]))
+        cost = path_cost(path)
         rows.append(
             f'<div class="row"><div class="meta"><span class="swatch" style="background:var({var})"></span>'
             f'<b>{label}</b><br><span class="num">{hand_travel(path)}</span> frets moved'

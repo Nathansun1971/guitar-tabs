@@ -48,5 +48,6 @@ Stack: Python (main), basic web frontend later.
   - Tested: Happy Birthday (DP = naive, both fine); Sweet Child O' Mine riff (naive zig-zags 3<->15; DP stays high but dips to fret 10, wider stretch than the real 12-15 tab).
   - `docs/journal.md` has every concept so far.
 - Known problems: open-string "teleport" (the DP state is the previous note, not the hand position); no hand-span cost; noisy real-audio notes (ringing duplicates, junk); chords shown one note per column.
-- Next: fix 1 = track hand position in the DP state; fix 2 = hand-span cost; fix 3 = note cleanup (merge duplicates). Re-run viz after each. Then Phase 2.5 (eval vs human tabs, learn weights).
+- Done since: fix 1 (DP state = (spot, hand position), so no open-string teleport). `eval.py` scores against GuitarSet labels in data/guitarset (dev = players 00-04, test = 05, only with --test). Dev: naive 46.7%, DP 52.4% (solo 36.4%, comp 58.4%).
+- Next: judge every change by eval.py. Ideas: height tax probably hurts solos; chords need one-note-per-string; hand-span cost; then learn weights (structured perceptron) on dev.
 - Note: Homebrew tools (yt-dlp, ffmpeg) live in /opt/homebrew/bin, which isn't on PATH in Claude's shell, so prefix commands with `export PATH=/opt/homebrew/bin:$PATH`.

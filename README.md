@@ -27,6 +27,21 @@ A pitch tells you *what* note was played but not *where* on the neck. G3 can be 
 
 `python viz.py` writes `viz.html`, which charts the hand's path for the naive "lowest fret" rule, the DP and a real human tab, so you can see the difference.
 
+## Evaluation
+
+`python eval.py` scores the fret assignment against [GuitarSet](https://guitarset.weebly.com/), 360 recordings where every note's true string is known: what % of notes we place on the same string and fret as the real guitarist.
+
+| method | solo | comp | all |
+|---|---|---|---|
+| naive (lowest fret) | 32.5% | 52.0% | 46.7% |
+| DP, hand-built cost | 36.4% | 58.4% | 52.4% |
+
+Dev set (players 00-04, 53,761 notes). Player 05 is held out as the test set. To get the labels:
+```
+mkdir -p data/guitarset && cd data/guitarset
+curl -L -o annotation.zip "https://zenodo.org/records/3371780/files/annotation.zip?download=1" && unzip annotation.zip
+```
+
 ## Setup
 
 ```
@@ -42,7 +57,8 @@ brew install yt-dlp ffmpeg
 - [x] DP fret assignment with a hand-built cost function
 - [ ] Track hand position + hand-span cost
 - [ ] Clean up noisy notes; group chords
-- [ ] Evaluate against human tabs (GuitarSet), then learn the cost weights
+- [x] Evaluate against human tabs (GuitarSet)
+- [ ] Learn the cost weights from data
 - [ ] Web app
 
 Learning notes for every concept along the way: [`docs/journal.md`](docs/journal.md).

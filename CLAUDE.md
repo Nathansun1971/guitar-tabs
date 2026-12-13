@@ -21,7 +21,7 @@ Phases:
 - Phase 1: Python MVP script, audio file -> text tab (naive fret choice)
 - Phase 2: smart fret assignment with DP + cost function
 - Phase 2.5 (ML): build an eval (% of notes matching human tabs, GuitarSet), then learn the cost weights from real tabs (structured perceptron), then maybe a small NN as the cost function with DP still decoding
-- Phase 2.75 (video, perception): MediaPipe hand tracking on static-camera videos -> rough fret region over time -> extra cost term in the DP ("video says hand near fret 12"); audio picks the exact spot in that region. Fretboard location: manual click calibration first. Test set: record myself playing known tabs. Prove it with audio-only vs audio+video accuracy.
+- Phase 2.75 (video, perception): MediaPipe hand tracking on static-camera videos -> rough fret region over time -> extra cost term in the DP ("video says hand near fret 12"); audio picks the exact spot in that region. Idea (mine): skip fretboard detection at first. Track the fretting hand's position along the neck (handedness picks which hand); hand moving toward the body = higher frets. Use it as relative motion ("hand jumped up a lot here" / "hand stayed still"), calibrated by audio anchor notes that only have one possible spot. Manual click calibration if needed. Test set: record myself playing known tabs. Prove it with audio-only vs audio+video accuracy.
 - Phase 3: web app (upload/paste link -> rendered tabs), deployed
 - Phase 4 (stretch): live transcription, bends/slides, audio/timbre evidence for strings, compare against TabCNN
 

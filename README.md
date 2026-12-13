@@ -37,6 +37,7 @@ A pitch tells you *what* note was played but not *where* on the neck. G3 can be 
 | DP, first hand-picked weights | 36.4% | 58.4% | 52.4% |
 | DP, weights tuned on dev | 44.0% | 72.3% | 64.6% |
 | DP + chord shapes and hand span | 43.9% | 81.6% | 71.3% |
+| + weights learned on train split | 45.3% | 81.7% | 71.8% |
 
 Dev set (players 00-04, 53,761 notes). Player 05 is held out as the test set. To get the labels:
 ```
@@ -61,7 +62,7 @@ brew install yt-dlp ffmpeg
 - [x] Chords as one hand shape (one note per string, limited span)
 - [ ] Clean up noisy notes
 - [x] Evaluate against human tabs (GuitarSet)
-- [ ] Learn the cost weights from data
+- [x] Learn the cost weights from data (`tune.py`)
 - [ ] Web app
 
 Learning notes for every concept along the way: [`docs/journal.md`](docs/journal.md).

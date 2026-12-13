@@ -157,3 +157,14 @@ Concepts and processes, in the order we hit them. Newest session at the bottom.
 - **Tuning on dev:** chord window 0.05 (0.02 too tight), max span 4 (3-5 all similar), span weight 1.0 (0 → 67.7%, 1.0 → 71.3%, 4.0 → 68.6%).
 - **Result: dev 71.3% (comp 81.6%, solo 43.9%)**, up from 64.6%. Happy Birthday's final chord is now a proper open C shape in one column. Sweet Child (real audio) now sits in the real 12-15 position. Its "frets moved" went up (87 → 98), which is a reminder that frets moved isn't the goal; matching real players is.
 - Solos haven't moved (~44%). Single-note lines are where audio-only is weakest, which is exactly what video should help with.
+
+### Phase 2.5: learning the weights (`tune.py`)
+- **Three-way split** (like ML): train = players 00-03 (the learner sees these), val = player 04 (checks the learned weights generalize), test = player 05 (untouched until the very end).
+- **Refactor:** cost = **features × weights**. `step_features` returns `(jump, strings, height, span)`, and the cost is their weighted sum. That's the form any learning method needs.
+- **Attempt 1: structured perceptron. It failed** (val 66.8% → 57%). It tries to make the human's path the *cheapest* path, then nudges weights wherever the DP disagrees. Diagnosis by comparing average features per note:
+  - DP path: jump 0.70, strings 0.78, height 4.51, span 0.46
+  - human path: jump 1.02, strings 0.73, height 5.86, span 0.53
+  - **Real players jump more, play higher and stretch wider than our DP.** By our effort features, the human's path is *more* work, so no positive weights can make it the cheapest. The perceptron chased an impossible target and shrank the weights into nonsense.
+  - Lesson: a learning method's assumptions matter. The perceptron assumes the right answer is reachable with your features. Ours isn't.
+- **Attempt 2: coordinate descent on accuracy.** Nudge one weight at a time (x0, 0.5, 0.8, 1.25, 2) and keep it if train accuracy rises. That directly optimizes the number we care about, with no assumption about cheapest paths. Result: jump 1.25, strings 0.31, height 0.04, span 1.0. **Val 66.8% → 67.7%, and it converged after one round.** Dev overall: 71.8% (solo 45.3%, comp 81.7%).
+- **Big conclusion: the 4 weights are basically maxed out.** Learning confirms that **the features are the bottleneck**, not the numbers. Humans pick positions for reasons our features can't see (tone, scale "boxes", where the next phrase lives, staying on one string for a run). More gains need *new information*: better features, or video.

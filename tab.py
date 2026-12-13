@@ -9,11 +9,11 @@ MAX_FRET = 20
 # shortcut: fixed velocity cutoff drops quiet overtones; tune per recording if real notes go missing
 MIN_VELOCITY = 60
 
-# cost weights: how much each kind of effort counts (only the ratios matter)
-W_JUMP = 1.0     # per fret the hand moves
-W_STRING = 0.25  # per string crossed
-W_HEIGHT = 0.05  # per fret up the neck (0.3 pushed solos too low; tuned on GuitarSet dev)
-W_SPAN = 1.0     # per fret between lowest and highest fretted finger in a shape (tuned on dev)
+# cost weights: how much each kind of effort counts (only the ratios matter). Learned by `python tune.py learn`.
+W_JUMP = 1.25    # per fret the hand moves
+W_STRING = 0.31  # per string crossed
+W_HEIGHT = 0.04  # per fret up the neck (0.3 pushed solos too low)
+W_SPAN = 1.0     # per fret between lowest and highest fretted finger in a shape
 
 CHORD_WINDOW = 0.05  # notes starting within 50 ms of each other are played together (one hand shape)
 MAX_SPAN = 4         # a hand shape can't cover more than this many frets (fret 5 to 9 = span 4)
@@ -110,10 +110,13 @@ assert ((1, 3), (2, 2), (3, 0), (4, 1), (5, 0)) in shapes([48, 52, 55, 60, 64]) 
 assert all(len({s for s, _ in sh}) == 5 for sh in shapes([48, 52, 55, 60, 64]))  # never two notes on one string
 
 
-def step_cost(prev_shape, hand, shape):
-    """Cost of playing `shape` next, given the previous shape and where the hand is.
+FEATURES = ("jump", "strings", "height", "span")
+
+
+def step_features(prev_shape, hand, shape):
+    """What makes playing `shape` after `prev_shape` hard, as numbers (see FEATURES).
     hand = lowest fretted fret of the last shape that used fingers (None before any).
-    Returns (cost, new hand position)."""
+    Returns (features, new hand position)."""
     fretted = [f for _, f in shape if f > 0]
     if not fretted:                   # all open strings: no fingers needed, the hand stays where it was
         jump, new_hand, span = 0, hand, 0
@@ -123,20 +126,34 @@ def step_cost(prev_shape, hand, shape):
         span = max(fretted) - new_hand
     strings_crossed = abs(min(s for s, _ in shape) - min(s for s, _ in prev_shape))
     height = max(f for _, f in shape)
-    return W_JUMP * jump + W_STRING * strings_crossed + W_HEIGHT * height + W_SPAN * span, new_hand
+    return (jump, strings_crossed, height, span), new_hand
+
+
+def weights():
+    return (W_JUMP, W_STRING, W_HEIGHT, W_SPAN)
+
+
+def step_cost(prev_shape, hand, shape):
+    """Cost = features x weights. Returns (cost, new hand position)."""
+    feats, new_hand = step_features(prev_shape, hand, shape)
+    return sum(f * w for f, w in zip(feats, weights())), new_hand
 
 
 def first_hand(shape):
     return min((f for _, f in shape if f > 0), default=None)
 
 
-def path_cost(path):
-    """Total cost of a sequence of shapes, tracking the hand the same way the DP does."""
-    total, hand = 0, first_hand(path[0])
+def path_features(path):
+    """Summed features over a sequence of shapes, tracking the hand the same way the DP does."""
+    total, hand = [0] * len(FEATURES), first_hand(path[0])
     for a, b in zip(path, path[1:]):
-        cost, hand = step_cost(a, hand, b)
-        total += cost
+        feats, hand = step_features(a, hand, b)
+        total = [t + f for t, f in zip(total, feats)]
     return total
+
+
+def path_cost(path):
+    return sum(f * w for f, w in zip(path_features(path), weights()))
 
 
 def best_path(options_per_step):
@@ -174,25 +191,31 @@ assert best_path([single([(3, 0), (2, 5)]), single([(3, 2), (2, 7)]), single([(4
 assert step_cost(((5, 0),), 15, ((5, 3),))[0] == 12 * W_JUMP + 3 * W_HEIGHT
 
 
-def assign(notes):
-    """(start_s, midi) notes, time-sorted -> groups of [(midi, (string, fret)), ...], in the same order.
-    Notes starting within CHORD_WINDOW form one group and get one hand shape."""
+def group_notes(notes):
+    """(start_s, midi) notes, time-sorted -> DP steps: lists of indices into `notes` played together.
+    Notes starting within CHORD_WINDOW form one step; unplayable notes are dropped."""
     groups = []
-    for t, m in notes:
+    for i, (t, m) in enumerate(notes):
         if not positions(m):
             continue  # unplayable (e.g. an overtone above the top fret)
-        if groups and t - groups[-1][0][0] <= CHORD_WINDOW:
-            groups[-1].append((t, m))
+        if groups and t - notes[groups[-1][0]][0] <= CHORD_WINDOW:
+            groups[-1].append(i)
         else:
-            groups.append([(t, m)])
+            groups.append([i])
     steps = []
     for g in groups:
-        if shapes([m for _, m in g]):
+        if shapes([notes[i][1] for i in g]):
             steps.append(g)
         else:  # no playable shape (e.g. two notes that both need the same string): play them one by one
-            steps += [[n] for n in g]
-    path = best_path([shapes([m for _, m in g]) for g in steps])
-    return [[(m, spot) for (_, m), spot in zip(g, shape)] for g, shape in zip(steps, path)]
+            steps += [[i] for i in g]
+    return steps
+
+
+def assign(notes):
+    """(start_s, midi) notes, time-sorted -> groups of [(midi, (string, fret)), ...], chords as one hand shape."""
+    steps = group_notes(notes)
+    path = best_path([shapes([notes[i][1] for i in g]) for g in steps])
+    return [[(notes[i][1], spot) for i, spot in zip(g, shape)] for g, shape in zip(steps, path)]
 
 
 def render(columns):

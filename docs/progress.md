@@ -1,0 +1,44 @@
+# My Progress Log
+
+My ideas, questions and decisions, and what came of them. It's the record of *my* thinking on the project. The concepts themselves are in `journal.md`.
+
+Format: **what I said/asked → what we did → what happened → what I learned.**
+
+---
+
+## 2026-12-02: Setup + first tab
+- **Asked how a venv works** and for a sketch → understood that activating = putting `.venv/bin` first on PATH.
+- **Picked Happy Birthday** as the first test (I'd been playing ~6 weeks, so I needed a song I could check by ear).
+- **Realized Basic Pitch only gives *what* note, not *where*** ("it can only sum up what note it is rather than where the note was played from?"). That's the core problem of the whole project.
+- **Asked whether DP = "a model that finds the most likely place for the next note"** → learned it plans the whole song at once (not greedy), and it's an algorithm, not a learned model.
+
+## 2026-12-03: The DP and the cost function
+- **Argued string changes are harder than fret jumps** → pushback: for most players fret jumps (position shifts) are harder, but for a beginner string accuracy really is hard. → Led to the idea of **skill-level-dependent costs** ("beginner mode").
+  - Outcome later (12-13): data from experienced players says crossing strings barely matters (best weight 0.25-0.39 vs 1.0+ for jumps). My beginner intuition was real for me, not for them.
+- **Asked if tabs online are made by "easiest to reach"** → mostly, but also tone, matching the original, open strings, technique.
+- **Asked if the same note on different strings sounds different, and worried that mics/video settings would hide it** → learned timbre, overtones, inharmonicity, and **domain shift** (my mic concern is a real ML problem).
+- **Wanted to visually see what the DP was doing** → `viz.py`.
+- **Asked if the DP is ML and if it could be a NN** → learned search vs learning, and three levels (learn weights → NN cost → end-to-end).
+- **Asked why we needed to finish the hand-built cost before tuning** → got it: "a good formula before tuning the weights" = feature engineering before fitting.
+- **Asked whether training needs clips from the same mic** → no; the cost model trains on tab files (no audio), and audio models need *varied* mics.
+- **Goal stated: paste a YouTube link, get a tab** → built the one-command pipeline.
+
+## 2026-12-11: Testing for real
+- **"Don't we need more test songs? What if the data is skewed?"** → built the GuitarSet evaluation (300 recordings, 53k notes). It showed the DP at 52%, not the "great" it looked like on 3 songs.
+
+## 2026-12-12/13: Features, learning, and big ideas
+- **Proposed video hand tracking** to see where the hand actually is, because tweaking taxes "can't get us too far" → added as Phase 2.75. Key insight: video only needs a *rough* region, then the pitch decides the exact spot.
+- **Proposed skipping fretboard detection: just track which way the fretting hand moves (handedness tells which hand)** → refined into relative hand motion, calibrated by "anchor" notes that have only one possible position.
+- **Proposed the hand reach window: "if my pointer finger is on a note, that gives a range my hand can reach"** → implemented as `REACH`. **Biggest solo gain of any change: 45% → 53%.**
+- **Noticed same-pitch positions are more spread out than I thought** (from the fretboard chart).
+- **Worried about noise and overfitting to 300 videos** → learned it's really *5 players*, built leave-one-player-out cross-validation. Honest DP score: 71.4% ± 7.5%.
+- **Pushed for a neural net instead of hoping features help** → BiLSTM: **76.9% ± 2.6%**, beating the hand-built DP and much more consistent across players.
+- **Asked whether Basic Pitch's errors are a dead end** → no: tune its settings, clean up its output, Demucs, fine-tuning, and measure stage 1 on GuitarSet audio.
+- **Decided:** the architecture is modular (hand features or NN, plus video as an extra cost), so we don't need max accuracy before starting video.
+
+---
+
+## Things I'm still fuzzy on (revisit)
+- How the DP's "state" works (why it had to include hand position)
+- The difference between the training/validation/test split and cross-validation
+- How an LSTM actually reads a sequence

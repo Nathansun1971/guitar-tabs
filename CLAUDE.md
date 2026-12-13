@@ -38,6 +38,7 @@ Stack: Python (main), basic web frontend later.
 - Be direct and casual. No fluff.
 
 ## Keeping this file current
+- Keep `docs/progress.md` updated: my ideas/questions/decisions and what came of them (what I said → what we did → result → what I learned), plus a "still fuzzy on" list. It's how I track my own learning.
 - Keep a learning journal in `docs/journal.md`: when we cover a new concept or process (or at wrap up), add a short dated entry explaining it in plain terms. It's my study notes, so explain the why, not just the commands.
 - At the end of each session (or when I say "wrap up"), update the Status section below: what got done, what's in progress, the next step, and any open questions. Keep it short. Then remind me to commit.
 
@@ -57,5 +58,6 @@ Stack: Python (main), basic web frontend later.
 - Known regression: typed-in Sweet Child riff now 0/16 (DP plays it at frets 17-20; tiny linear height tax doesn't punish high frets).
 - Cross-validation (`tune.py cv`, leave-one-player-out): honest audio-only score 71.4% ± 7.5% across players; current weights look like 74.3% but were tuned with leakage. Learned weights vary a lot by fold (fitting player quirks).
 - Decided: architecture is modular. Stage 2 scorer = hand features or NN; video = extra cost term in the DP, works with either. Don't need max accuracy before video.
-- Next: small NN (BiLSTM, PyTorch) for stage 2, judged with the same leave-one-player-out CV; then NN + DP hybrid; then Basic Pitch measurement/cleanup on GuitarSet audio; then video.
+- NN done: `neural.py` BiLSTM (note features + pitch embedding, masked to valid strings) -> 76.9% ± 2.6% leave-one-player-out (DP 71.4% ± 7.5%). Overfits: train ~93%.
+- Next: NN + DP hybrid (NN string probabilities as DP cost, so output is always playable); then bigger tab dataset; Basic Pitch measurement/cleanup on GuitarSet audio; video.
 - Note: Homebrew tools (yt-dlp, ffmpeg) live in /opt/homebrew/bin, which isn't on PATH in Claude's shell, so prefix commands with `export PATH=/opt/homebrew/bin:$PATH`.

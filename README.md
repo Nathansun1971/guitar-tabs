@@ -40,6 +40,13 @@ A pitch tells you *what* note was played but not *where* on the neck. G3 can be 
 | + weights learned on train split | 45.3% | 81.7% | 71.8% |
 | + hand reach window (positions) | 53.3% | 83.2% | 75.0% |
 
+Honest version, **leave-one-player-out cross-validation** (train on 4 guitarists, test on the 5th):
+
+| method | mean ± spread across players |
+|---|---|
+| DP, weights learned on the other players | 71.4% ± 7.5% |
+| BiLSTM neural net (`neural.py`) | 76.9% ± 2.6% |
+
 Dev set (players 00-04, 53,761 notes). Player 05 is held out as the test set. To get the labels:
 ```
 mkdir -p data/guitarset && cd data/guitarset

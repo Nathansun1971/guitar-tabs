@@ -196,3 +196,16 @@ Concepts and processes, in the order we hit them. Newest session at the bottom.
   2. **The learned weights are unstable.** W_JUMP came out 0.975 in one fold and 3.9 in another. When the answer changes a lot depending on which 4 players you train on, the learner is fitting player quirks, not general rules.
   3. Report numbers like **71% ± 7%**, not "75%". The spread is part of the result.
 - `eval.py` now also prints accuracy per player, so every change shows whether it helps most players or just the average.
+
+### First neural net: BiLSTM for stage 2 (`python neural.py`)
+- **Task:** for each note, predict which string (6 classes). The pitch then fixes the fret, so string accuracy = string+fret accuracy, the same score as `eval.py`.
+- **Input per note:** pitch (as a learned 16-number **embedding**), interval from the previous note, time gap, chord size, and the fret it would land on for each string (-1 if impossible).
+- **Model:** a **BiLSTM** reads the recording forwards and backwards, so each note's prediction uses what came before *and* after (like the DP looking at the whole song). A linear layer turns that into 6 string scores. **Masking** sets impossible strings to -infinity so they can never be picked.
+- **Training:** cross-entropy loss, Adam optimizer, 12 epochs, 64-note windows in batches of 32. About 1 minute for all 5 folds on a laptop CPU.
+- **Result (leave-one-player-out, same honest setup as the DP):**
+  - NN: **76.9% ± 2.6%**
+  - hand-built DP, learned weights: 71.4% ± 7.5%
+  - per held-out player: 74.8 / 74.7 / 78.6 / 80.6 / 75.6
+- **Why it's better:** it learns its own features (licks, scale shapes, how a phrase moves) instead of our 4 hand-written ones. It's also **much more consistent across players** (±2.6 vs ±7.5): it handled player 02 (DP's worst) far better.
+- **Overfitting is visible:** train ~93% vs held-out ~77%. The model memorizes the 4 training players' habits beyond what transfers. That's the "only 5 people" problem. A big tab dataset is the fix.
+- **Not yet guaranteed playable:** the NN picks each note's string independently at the end, so two simultaneous notes could land on one string. The hybrid (NN scores + DP constraints) fixes that.

@@ -42,6 +42,12 @@ def score(files):
     return results
 
 
+def player_acc(files, player):
+    r = score([f for f in files if os.path.basename(f)[:2] == player])["dp"]
+    (sc, st), (cc, ct) = r["solo"], r["comp"]
+    return (sc + cc) / (st + ct)
+
+
 if __name__ == "__main__":
     test = "--test" in sys.argv
     files = sorted(f for f in glob.glob("data/guitarset/*.jams")
@@ -55,3 +61,6 @@ if __name__ == "__main__":
         (sc, st), (cc, ct) = by_style["solo"], by_style["comp"]
         print(f"{method:8} {sc / st:8.1%} {cc / ct:8.1%} {(sc + cc) / (st + ct):8.1%}")
     print(f"\n% of notes placed on the same string+fret as the real guitarist ({st + ct} notes)")
+    # a real improvement should show up for most players, not just in the average
+    print("\nDP by player: " + "  ".join(
+        f"{p} {player_acc(files, p):.1%}" for p in sorted({os.path.basename(f)[:2] for f in files})))

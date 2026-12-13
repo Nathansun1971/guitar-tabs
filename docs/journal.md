@@ -184,3 +184,15 @@ Concepts and processes, in the order we hit them. Newest session at the bottom.
 - Open it in a browser. Every spot from open to fret 20, colored by how many places that pitch can be played (1-5). Click a note to light up every spot with the same pitch (same Hz) and see the fret spread.
 - Pattern: the same pitch moves **5 frets up for each string you go down** (4 frets across the G→B pair, because B is tuned only 4 semitones above G). That makes a diagonal staircase across the neck.
 - Very low and very high notes have only 1-2 places (no ambiguity); the middle of the range has 4-5 (where the DP's choice matters most).
+
+### Cross-validation by player (`python tune.py cv`)
+- **Leave-one-player-out:** for each of the 5 dev players, learn the weights on the other 4 and score the held-out one. Rotate. This gives 5 honest scores instead of 1.
+- **Results:**
+  - per player, current weights: 00 85.9%, 01 73.0%, 02 68.9%, 03 74.1%, 04 69.8%
+  - "current weights" mean 74.3% ± 6.8%, but that's **optimistic**: those weights were tuned while looking at all 5 players, including the "held-out" one. That's **leakage**.
+  - "learned on the other 4" mean **71.4% ± 7.5%**. That's the honest number for a guitarist the model has never seen.
+- **What it taught us:**
+  1. **Who's playing matters more than our tweaks.** ±7% across players is far bigger than the +0.5% gains we were chasing, so some of those small "wins" were probably noise.
+  2. **The learned weights are unstable.** W_JUMP came out 0.975 in one fold and 3.9 in another. When the answer changes a lot depending on which 4 players you train on, the learner is fitting player quirks, not general rules.
+  3. Report numbers like **71% ± 7%**, not "75%". The spread is part of the result.
+- `eval.py` now also prints accuracy per player, so every change shows whether it helps most players or just the average.

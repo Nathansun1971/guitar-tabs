@@ -2,7 +2,9 @@
 
 python tune.py learn   -> learn all weights by coordinate descent on accuracy (train: players 00-03, check: player 04)
 python tune.py grid    -> the hand grid search: try values for one weight at a time
+python tune.py cv      -> leave-one-player-out: learn on 4 dev players, score the 5th, rotate
 """
+import statistics
 import glob
 import os
 import sys
@@ -43,7 +45,7 @@ def set_weights(w):
     tab.W_JUMP, tab.W_STRING, tab.W_HEIGHT, tab.W_SPAN = w
 
 
-def learn(train, val, start, rounds=3, factors=(0, 0.5, 0.8, 1.25, 2)):
+def learn(train, val, start, rounds=3, factors=(0, 0.5, 0.8, 1.25, 2), verbose=True):
     """Coordinate descent on accuracy: nudge one weight at a time (x0, x0.5, x0.8, x1.25, x2),
     keep the nudge if train accuracy goes up. Optimises the score we actually care about.
     (A structured perceptron was tried first and failed: see journal.)"""
@@ -60,8 +62,28 @@ def learn(train, val, start, rounds=3, factors=(0, 0.5, 0.8, 1.25, 2)):
                 if score > best + 1e-4:
                     w, best = trial, score
         set_weights(w)
-        print(f"round {r}: weights {fmt(w)}  train {best:.1%}  val {accuracy(val):.1%}", flush=True)
+        if verbose:
+            print(f"round {r}: weights {fmt(w)}  train {best:.1%}  val {accuracy(val):.1%}", flush=True)
     return w
+
+
+def cross_validate(start):
+    """For each dev player: learn weights on the other 4, score the held-out one.
+    The spread across players shows how much a result depends on who is playing."""
+    dev = sorted({f"{p:02d}" for p in range(6)} - {TEST_PLAYER})
+    data = {p: load({p}) for p in dev}
+    fixed, learned = [], []
+    for held in dev:
+        set_weights(start)
+        fixed.append(accuracy(data[held]))
+        train = [x for p in dev if p != held for x in data[p]]
+        w = learn(train, data[held], start, rounds=2, verbose=False)
+        learned.append(accuracy(data[held]))
+        print(f"held-out {held}: current weights {fixed[-1]:.1%}   learned on others {learned[-1]:.1%}   ({fmt(w)})",
+              flush=True)
+    for name, xs in (("current", fixed), ("learned", learned)):
+        print(f"{name:8} mean {statistics.mean(xs):.1%}  ± {statistics.stdev(xs):.1%} across players")
+    set_weights(start)
 
 
 def fmt(w):
@@ -70,6 +92,9 @@ def fmt(w):
 
 if __name__ == "__main__":
     mode = sys.argv[1] if len(sys.argv) > 1 else "learn"
+    if mode == "cv":
+        cross_validate(tab.weights())
+        sys.exit()
     train_players = {f"{p:02d}" for p in range(6)} - {TEST_PLAYER, VAL_PLAYER}
     train, val = load(train_players), load({VAL_PLAYER})
     hand = tab.weights()

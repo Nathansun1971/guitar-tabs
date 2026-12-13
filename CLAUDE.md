@@ -55,5 +55,7 @@ Stack: Python (main), basic web frontend later.
 - Phase 2.5 done: `tune.py learn` (train 00-03, val 04). Structured perceptron failed (humans jump more/play higher than the DP, so their path is never "cheapest"); coordinate descent on accuracy -> W_JUMP 1.25, W_STRING 0.31, W_HEIGHT 0.04, W_SPAN 1.0, val 67.7%, dev 71.8% (solo 45.3%, comp 81.7%). Weights are maxed out; features are the bottleneck.
 - Hand reach window added (REACH=2: index at h covers h..h+2 without moving; my idea) + re-learned weights W_JUMP 1.95, W_STRING 0.39 -> dev 75.0% (solo 53.3%, comp 83.2%).
 - Known regression: typed-in Sweet Child riff now 0/16 (DP plays it at frets 17-20; tiny linear height tax doesn't punish high frets).
-- Next: "high fret" feature (penalty only above ~12-15), then video prototype (Phase 2.75).
+- Cross-validation (`tune.py cv`, leave-one-player-out): honest audio-only score 71.4% ± 7.5% across players; current weights look like 74.3% but were tuned with leakage. Learned weights vary a lot by fold (fitting player quirks).
+- Decided: architecture is modular. Stage 2 scorer = hand features or NN; video = extra cost term in the DP, works with either. Don't need max accuracy before video.
+- Next: small NN (BiLSTM, PyTorch) for stage 2, judged with the same leave-one-player-out CV; then NN + DP hybrid; then Basic Pitch measurement/cleanup on GuitarSet audio; then video.
 - Note: Homebrew tools (yt-dlp, ffmpeg) live in /opt/homebrew/bin, which isn't on PATH in Claude's shell, so prefix commands with `export PATH=/opt/homebrew/bin:$PATH`.

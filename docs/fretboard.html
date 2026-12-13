@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Same pitch, different places: the fretboard</title>
+<style>
+  .viz-root {
+    color-scheme: light;
+    --surface-1: #ffffff; --surface-2: #f4f4f4;
+    --text-primary: #191919; --text-secondary: #666666; --rule: #d9d9d9;
+    --accent: #f47230;
+    --seq-1: #e3eefc; --seq-2: #b5d2f6; --seq-3: #7fb0ee; --seq-4: #4a8be0; --seq-5: #1f63c0;
+    --on-seq-1: #191919; --on-seq-2: #191919; --on-seq-3: #191919; --on-seq-4: #ffffff; --on-seq-5: #ffffff;
+  }
+  @media (prefers-color-scheme: dark) {
+    .viz-root {
+      color-scheme: dark;
+      --surface-1: #191919; --surface-2: #232323;
+      --text-primary: #efefef; --text-secondary: #9c9c9c; --rule: #3a3a3a;
+      --accent: #e76624;
+      --seq-1: #1d2a3b; --seq-2: #1f3d66; --seq-3: #2a5ea3; --seq-4: #3f7fd6; --seq-5: #7aaef0;
+      --on-seq-1: #efefef; --on-seq-2: #efefef; --on-seq-3: #efefef; --on-seq-4: #ffffff; --on-seq-5: #191919;
+    }
+  }
+  body { margin: 0; }
+  .viz-root { background: var(--surface-1); color: var(--text-primary); min-height: 100vh;
+    font: 14px/1.45 -apple-system, system-ui, sans-serif; padding: 24px 32px; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  .sub { color: var(--text-secondary); font-size: 13px; margin: 0 0 16px; max-width: 900px; }
+  .board { display: grid; grid-template-columns: 28px repeat(21, minmax(40px, 1fr)); gap: 2px;
+    background: var(--surface-1); overflow-x: auto; }
+  .lab { color: var(--text-secondary); font-size: 12px; display: flex; align-items: center; justify-content: center; }
+  .fretnum { height: 22px; }
+  .fretnum.inlay { color: var(--text-primary); font-weight: 600; }
+  .cell { height: 40px; border-radius: 4px; border: 0; font: 600 12px/1 -apple-system, system-ui, sans-serif;
+    cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    transition: opacity .12s; }
+  .cell small { font-weight: 400; font-size: 10px; opacity: .8; }
+  .cell.open { border-right: 4px solid var(--text-secondary); }
+  .board.focus .cell { opacity: .18; }
+  .board.focus .cell.hit { opacity: 1; outline: 3px solid var(--accent); outline-offset: -1px; }
+  .board.focus .cell.hit.picked { outline-width: 4px; }
+  .cell:focus-visible { outline: 3px solid var(--text-primary); }
+  .info { margin: 16px 0 8px; min-height: 64px; padding: 12px 16px; background: var(--surface-2);
+    border-radius: 8px; max-width: 900px; }
+  .info b.big { font-size: 22px; }
+  .legend { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; font-size: 12px; color: var(--text-secondary);
+    margin-bottom: 12px; }
+  .sw { display: inline-block; width: 22px; height: 14px; border-radius: 3px; vertical-align: -2px; margin-right: 4px; }
+  table { border-collapse: collapse; font-size: 12px; margin-top: 8px; }
+  th, td { padding: 3px 10px; text-align: left; border-bottom: 1px solid var(--rule); }
+  th { color: var(--text-secondary); font-weight: 500; }
+  details { margin-top: 20px; }
+  summary { cursor: pointer; color: var(--text-secondary); }
+</style>
+</head>
+<body>
+<div class="viz-root">
+  <h1>Same pitch, different places</h1>
+  <p class="sub">Every spot on the neck in standard tuning, frets 0–20. The color shows <b>how many places that exact pitch can be
+    played</b> (darker = more choices for the DP). <b>Click any note</b> to light up every spot with the same pitch (same Hz)
+    and see how far apart they are. Click it again, or press Esc, to clear.</p>
+
+  <div class="legend" id="legend"></div>
+  <div class="board" id="board" role="grid" aria-label="Fretboard, strings by frets"></div>
+  <div class="info" id="info" aria-live="polite">Click a note above.</div>
+
+  <details>
+    <summary>Table: every pitch, its places and its fret spread</summary>
+    <table id="table"><thead><tr><th>note</th><th>Hz</th><th>places</th><th>where (string + fret)</th>
+      <th>fret spread</th></tr></thead><tbody></tbody></table>
+  </details>
+</div>
+<script>
+const OPEN = [40, 45, 50, 55, 59, 64];          // low E .. high e, as MIDI numbers (same as tab.py)
+const STR = ["E", "A", "D", "G", "B", "e"];
+const NAMES = "C C# D D# E F F# G G# A A# B".split(" ");
+const MAX_FRET = 20, INLAYS = [3, 5, 7, 9, 12, 15, 17, 19];
+const name = m => NAMES[m % 12] + (Math.floor(m / 12) - 1);
+const hz = m => 440 * 2 ** ((m - 69) / 12);
+
+// every place each pitch lives
+const places = {};
+OPEN.forEach((o, s) => { for (let f = 0; f <= MAX_FRET; f++) (places[o + f] ||= []).push([s, f]); });
+
+const board = document.getElementById("board"), info = document.getElementById("info");
+const add = (el) => (board.appendChild(el), el);
+const div = (cls, text) => { const d = document.createElement("div"); d.className = cls; d.textContent = text; return d; };
+
+add(div("lab", ""));
+for (let f = 0; f <= MAX_FRET; f++)
+  add(div("lab fretnum" + (INLAYS.includes(f) ? " inlay" : ""), f === 0 ? "open" : f));
+
+const cells = [];
+for (let s = 5; s >= 0; s--) {                  // high e on top, like tab
+  add(div("lab", STR[s]));
+  for (let f = 0; f <= MAX_FRET; f++) {
+    const m = OPEN[s] + f, n = places[m].length;
+    const b = document.createElement("button");
+    b.className = "cell" + (f === 0 ? " open" : "");
+    b.style.background = `var(--seq-${n})`;
+    b.style.color = `var(--on-seq-${n})`;
+    b.innerHTML = `${name(m)}<small>${n} place${n > 1 ? "s" : ""}</small>`;
+    b.setAttribute("aria-label", `${STR[s]} string ${f === 0 ? "open" : "fret " + f}: ${name(m)}, ${n} places`);
+    b.dataset.m = m; b.dataset.s = s; b.dataset.f = f;
+    b.onclick = () => pick(b);
+    add(b); cells.push(b);
+  }
+}
+
+let current = null;
+function clear() {
+  current = null; board.classList.remove("focus");
+  cells.forEach(c => c.classList.remove("hit", "picked"));
+  info.textContent = "Click a note above.";
+}
+function pick(b) {
+  if (current === b) return clear();
+  current = b;
+  const m = +b.dataset.m, spots = places[m];
+  board.classList.add("focus");
+  cells.forEach(c => {
+    c.classList.toggle("hit", +c.dataset.m === m);
+    c.classList.toggle("picked", c === b);
+  });
+  const frets = spots.map(([, f]) => f), spread = Math.max(...frets) - Math.min(...frets);
+  const where = spots.map(([s, f]) => `${STR[s]} string ${f === 0 ? "open" : "fret " + f}`).join(" · ");
+  info.innerHTML = `<b class="big">${name(m)}</b> &nbsp;${hz(m).toFixed(1)} Hz &nbsp;·&nbsp; <b>${spots.length}</b> place${
+    spots.length > 1 ? "s" : ""} &nbsp;·&nbsp; spread <b>${spread}</b> frets (lowest fret ${Math.min(...frets)} to highest ${
+    Math.max(...frets)})<br><span class="sub">${where}</span>`;
+}
+document.addEventListener("keydown", e => { if (e.key === "Escape") clear(); });
+
+// legend
+const legend = document.getElementById("legend");
+legend.innerHTML = "Places this pitch can be played:" + [1, 2, 3, 4, 5].map(n =>
+  `<span><span class="sw" style="background:var(--seq-${n})"></span>${n}</span>`).join("") +
+  `<span><span class="sw" style="outline:3px solid var(--accent);outline-offset:-3px"></span>same pitch as the one you clicked</span>`;
+
+// table
+const tbody = document.querySelector("#table tbody");
+Object.keys(places).map(Number).sort((a, b) => a - b).forEach(m => {
+  const spots = places[m], frets = spots.map(([, f]) => f);
+  const tr = document.createElement("tr");
+  tr.innerHTML = `<td>${name(m)}</td><td>${hz(m).toFixed(1)}</td><td>${spots.length}</td><td>${
+    spots.map(([s, f]) => STR[s] + f).join(", ")}</td><td>${Math.max(...frets) - Math.min(...frets)}</td>`;
+  tbody.appendChild(tr);
+});
+</script>
+</body>
+</html>

@@ -179,3 +179,8 @@ Concepts and processes, in the order we hit them. Newest session at the bottom.
   - Lesson: **an aggregate score can go up while a specific case gets worse.** Keep showcase examples as regression tests next to the big metric.
   - Next feature idea: a **"high fret" penalty** that only kicks in above ~12-15, instead of a gentle linear height tax.
 - Gotcha: Python caches compiled files in `__pycache__/`. Edits made within the same second that keep the file size identical can make it load the stale version. Deleting `__pycache__` fixes it.
+
+### Fretboard map: `docs/fretboard.html`
+- Open it in a browser. Every spot from open to fret 20, colored by how many places that pitch can be played (1-5). Click a note to light up every spot with the same pitch (same Hz) and see the fret spread.
+- Pattern: the same pitch moves **5 frets up for each string you go down** (4 frets across the G→B pair, because B is tuned only 4 semitones above G). That makes a diagonal staircase across the neck.
+- Very low and very high notes have only 1-2 places (no ambiguity); the middle of the range has 4-5 (where the DP's choice matters most).

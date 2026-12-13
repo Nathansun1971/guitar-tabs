@@ -34,7 +34,8 @@ A pitch tells you *what* note was played but not *where* on the neck. G3 can be 
 | method | solo | comp | all |
 |---|---|---|---|
 | naive (lowest fret) | 32.5% | 52.0% | 46.7% |
-| DP, hand-built cost | 36.4% | 58.4% | 52.4% |
+| DP, first hand-picked weights | 36.4% | 58.4% | 52.4% |
+| DP, weights tuned on dev | 44.0% | 72.3% | 64.6% |
 
 Dev set (players 00-04, 53,761 notes). Player 05 is held out as the test set. To get the labels:
 ```

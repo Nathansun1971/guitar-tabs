@@ -138,3 +138,12 @@ Concepts and processes, in the order we hit them. Newest session at the bottom.
   - **Solos score much worse:** lead lines are played higher up the neck, and our 0.3/fret height tax pushes notes down.
   - Comp has chords, and our DP doesn't yet know that simultaneous notes must be on *different* strings, so some of its chord picks are physically impossible.
 - This number is now the judge for every change.
+
+### Experiment: tuning the weights on the dev set
+- Pulled the weights out as named constants (`W_JUMP`, `W_STRING`, `W_HEIGHT`) at the top of `tab.py`.
+- **Height sweep** (string = 0.5): 0.3 → 52.4%, 0.2 → 55.8%, 0.1 → 60.6%, **0.05 → 63.9%**, 0.0 → 63.2%. The old height tax was 6x too strong: real players happily play up the neck. A *tiny* tax still beats none, as a tie-breaker toward lower positions.
+- **String sweep** (height = 0.05): 0 → 64.3%, **0.25 → 64.6%**, 0.5 → 63.9%, 1.0 → 61.9%, 2.0 → 57.4%. Crossing strings barely matters to real players, and punishing it hard hurts a lot (your beginner intuition is real, but these are experienced players).
+- **New dev score: 64.6%** (solo 44.0%, comp 72.3%), up from 52.4%. Sweet Child real audio: 113 → 87 frets moved. Clean riff matches the real tab on 10/16 notes.
+- This is **grid search**: try values, keep the best. It's the crude version of what Phase 2.5's learning will do automatically. Done on dev only, and the test set stays untouched.
+- **Weights alone are plateauing** (solo stuck around 44%). Per the "features before weights" rule, the next gains need new features: chords (notes at the same time on different strings) and hand span.
+- Side effect: Happy Birthday's final strummed C chord now comes out as an odd shape, because the DP doesn't treat the chord's notes as one hand shape. That's the chord feature again.

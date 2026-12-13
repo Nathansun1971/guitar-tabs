@@ -9,6 +9,11 @@ MAX_FRET = 20
 # shortcut: fixed velocity cutoff drops quiet overtones; tune per recording if real notes go missing
 MIN_VELOCITY = 60
 
+# cost weights: how much each kind of effort counts (only the ratios matter)
+W_JUMP = 1.0     # per fret the hand moves
+W_STRING = 0.25  # per string crossed
+W_HEIGHT = 0.05  # per fret up the neck (0.3 pushed solos too low; tuned on GuitarSet dev)
+
 
 def load_notes(path):
     """Read Basic Pitch's note-events CSV -> list of (start_s, midi), sorted by time."""
@@ -85,8 +90,7 @@ def step_cost(prev_spot, hand, spot):
         jump = abs(fb - hand) if hand is not None else 0
         new_hand = fb
     strings_crossed = abs(sb - sa)    # skipping strings is harder than neighbours
-    # shortcut: hand-picked weights, tune later by comparing against real tabs (GuitarSet)
-    return 1.0 * jump + 0.5 * strings_crossed + 0.3 * fb, new_hand
+    return W_JUMP * jump + W_STRING * strings_crossed + W_HEIGHT * fb, new_hand
 
 
 def path_cost(path):
@@ -124,7 +128,7 @@ def best_path(options_per_note):
 # the 3-note hand example: G3, A3, C4 with 2 options each -> open G, G fret 2, B fret 1
 assert best_path([[(3, 0), (2, 5)], [(3, 2), (2, 7)], [(4, 1), (3, 5)]]) == [(3, 0), (3, 2), (4, 1)]
 # teleport check: fret 15 -> open string -> fret 3 still costs the 12-fret jump
-assert step_cost((5, 0), 15, (5, 3))[0] == 12 + 0.3 * 3
+assert step_cost((5, 0), 15, (5, 3))[0] == 12 * W_JUMP + 3 * W_HEIGHT
 
 
 def render(picks):

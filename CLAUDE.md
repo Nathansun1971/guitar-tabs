@@ -49,5 +49,6 @@ Stack: Python (main), basic web frontend later.
   - `docs/journal.md` has every concept so far.
 - Known problems: open-string "teleport" (the DP state is the previous note, not the hand position); no hand-span cost; noisy real-audio notes (ringing duplicates, junk); chords shown one note per column.
 - Done since: fix 1 (DP state = (spot, hand position), so no open-string teleport). `eval.py` scores against GuitarSet labels in data/guitarset (dev = players 00-04, test = 05, only with --test). Dev: naive 46.7%, DP 52.4% (solo 36.4%, comp 58.4%).
-- Next: judge every change by eval.py. Ideas: height tax probably hurts solos; chords need one-note-per-string; hand-span cost; then learn weights (structured perceptron) on dev.
+- Weights tuned by grid search on dev: W_JUMP 1.0, W_STRING 0.25, W_HEIGHT 0.05 -> DP 64.6% (solo 44.0%, comp 72.3%).
+- Next: judge every change by eval.py. Weights are plateauing, so add features: chords (simultaneous notes on different strings, one hand shape), hand span. Then learn weights (structured perceptron) on dev.
 - Note: Homebrew tools (yt-dlp, ffmpeg) live in /opt/homebrew/bin, which isn't on PATH in Claude's shell, so prefix commands with `export PATH=/opt/homebrew/bin:$PATH`.

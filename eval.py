@@ -7,13 +7,13 @@ import glob
 import json
 import os
 import sys
-from tab import OPEN_STRINGS, positions, pick_lowest, best_path
+from tab import OPEN_STRINGS, positions, pick_lowest, assign
 
 TEST_PLAYER = "05"
 
 
 def load_truth(path):
-    """GuitarSet .jams -> time-sorted list of (midi, (string, fret)) as the human actually played it."""
+    """GuitarSet .jams -> time-sorted list of (time, midi, (string, fret)) as the human actually played it."""
     notes = []
     for ann in json.load(open(path))["annotations"]:
         if ann["namespace"] == "note_midi":  # one annotation per string, recorded by a per-string pickup
@@ -22,7 +22,7 @@ def load_truth(path):
                 midi = round(obs["value"])  # values are fractional because of bends/vibrato
                 notes.append((obs["time"], midi, (string, midi - OPEN_STRINGS[string])))
     notes.sort()
-    return [(midi, spot) for _, midi, spot in notes if spot in positions(midi)]
+    return [n for n in notes if n[2] in positions(n[1])]
 
 
 def score(files):
@@ -33,9 +33,10 @@ def score(files):
         if not truth:
             continue
         style = "solo" if path.endswith("_solo.jams") else "comp"
-        options = [positions(midi) for midi, _ in truth]
-        human = [spot for _, spot in truth]
-        for method, pred in (("naive", [pick_lowest(o) for o in options]), ("dp", best_path(options))):
+        human = [spot for _, _, spot in truth]
+        naive = [pick_lowest(positions(midi)) for _, midi, _ in truth]
+        dp = [spot for group in assign([(t, midi) for t, midi, _ in truth]) for _, spot in group]
+        for method, pred in (("naive", naive), ("dp", dp)):
             results[method][style][0] += sum(p == h for p, h in zip(pred, human))
             results[method][style][1] += len(human)
     return results

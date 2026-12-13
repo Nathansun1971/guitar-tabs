@@ -13,6 +13,10 @@ MIN_VELOCITY = 60
 W_JUMP = 1.0     # per fret the hand moves
 W_STRING = 0.25  # per string crossed
 W_HEIGHT = 0.05  # per fret up the neck (0.3 pushed solos too low; tuned on GuitarSet dev)
+W_SPAN = 1.0     # per fret between lowest and highest fretted finger in a shape (tuned on dev)
+
+CHORD_WINDOW = 0.05  # notes starting within 50 ms of each other are played together (one hand shape)
+MAX_SPAN = 4         # a hand shape can't cover more than this many frets (fret 5 to 9 = span 4)
 
 
 def load_notes(path):
@@ -80,41 +84,74 @@ def pick_lowest(options):
 assert pick_lowest(positions(55)) == (3, 0)  # G3 -> open G string
 
 
-def step_cost(prev_spot, hand, spot):
-    """Cost of playing `spot` next, given the previous spot and where the hand is.
-    hand = fret of the last fretted note (None before any). Returns (cost, new hand position)."""
-    (sa, _), (sb, fb) = prev_spot, spot
-    if fb == 0:                       # open string: no finger needed, the hand stays where it was
-        jump, new_hand = 0, hand
+def shapes(midis):
+    """Every playable hand shape for notes sounding together: one spot per note,
+    each on a different string, fretted notes within MAX_SPAN frets. A single note -> its positions."""
+    out = []
+
+    def build(i, used, chosen, lo, hi):
+        if i == len(midis):
+            out.append(tuple(chosen))
+            return
+        for s, f in positions(midis[i]):
+            if s in used:
+                continue  # one note per string
+            nlo, nhi = (min(lo, f), max(hi, f)) if f else (lo, hi)
+            if f and nhi - nlo > MAX_SPAN:
+                continue  # too wide for one hand
+            build(i + 1, used | {s}, chosen + [(s, f)], nlo, nhi)
+
+    build(0, frozenset(), [], 99, -1)
+    return out
+
+
+assert shapes([55]) == [((0, 15),), ((1, 10),), ((2, 5),), ((3, 0),)]
+assert ((1, 3), (2, 2), (3, 0), (4, 1), (5, 0)) in shapes([48, 52, 55, 60, 64])  # open C chord
+assert all(len({s for s, _ in sh}) == 5 for sh in shapes([48, 52, 55, 60, 64]))  # never two notes on one string
+
+
+def step_cost(prev_shape, hand, shape):
+    """Cost of playing `shape` next, given the previous shape and where the hand is.
+    hand = lowest fretted fret of the last shape that used fingers (None before any).
+    Returns (cost, new hand position)."""
+    fretted = [f for _, f in shape if f > 0]
+    if not fretted:                   # all open strings: no fingers needed, the hand stays where it was
+        jump, new_hand, span = 0, hand, 0
     else:
-        jump = abs(fb - hand) if hand is not None else 0
-        new_hand = fb
-    strings_crossed = abs(sb - sa)    # skipping strings is harder than neighbours
-    return W_JUMP * jump + W_STRING * strings_crossed + W_HEIGHT * fb, new_hand
+        new_hand = min(fretted)
+        jump = abs(new_hand - hand) if hand is not None else 0
+        span = max(fretted) - new_hand
+    strings_crossed = abs(min(s for s, _ in shape) - min(s for s, _ in prev_shape))
+    height = max(f for _, f in shape)
+    return W_JUMP * jump + W_STRING * strings_crossed + W_HEIGHT * height + W_SPAN * span, new_hand
+
+
+def first_hand(shape):
+    return min((f for _, f in shape if f > 0), default=None)
 
 
 def path_cost(path):
-    """Total cost of a whole path, tracking the hand the same way the DP does."""
-    total, hand = 0, path[0][1] or None
+    """Total cost of a sequence of shapes, tracking the hand the same way the DP does."""
+    total, hand = 0, first_hand(path[0])
     for a, b in zip(path, path[1:]):
         cost, hand = step_cost(a, hand, b)
         total += cost
     return total
 
 
-def best_path(options_per_note):
-    """Viterbi/DP: one spot per note, minimising the total cost over the whole song.
-    DP state = (spot, hand position): the same spot can be reached with the hand in different places."""
-    # layer[(spot, hand)] = (cheapest total cost to reach this state, previous state it came from)
-    layers = [{(spot, spot[1] or None): (0, None) for spot in options_per_note[0]}]
-    for options in options_per_note[1:]:
+def best_path(options_per_step):
+    """Viterbi/DP: one shape per step (a note or a chord), minimising the total cost over the whole song.
+    DP state = (shape, hand position): the same shape can be reached with the hand in different places."""
+    # layer[(shape, hand)] = (cheapest total cost to reach this state, previous state it came from)
+    layers = [{(sh, first_hand(sh)): (0, None) for sh in options_per_step[0]}]
+    for options in options_per_step[1:]:
         layer = {}
-        for (p, hand), (cost, _) in layers[-1].items():
-            for spot in options:
-                c, new_hand = step_cost(p, hand, spot)
-                key = (spot, new_hand)
+        for (prev, hand), (cost, _) in layers[-1].items():
+            for sh in options:
+                c, new_hand = step_cost(prev, hand, sh)
+                key = (sh, new_hand)
                 if key not in layer or cost + c < layer[key][0]:
-                    layer[key] = (cost + c, (p, hand))
+                    layer[key] = (cost + c, (prev, hand))
         layers.append(layer)
     # cheapest final state, then follow the "came from" arrows backwards
     state = min(layers[-1], key=lambda k: layers[-1][k][0])
@@ -122,23 +159,51 @@ def best_path(options_per_note):
     for layer in reversed(layers[1:]):
         state = layer[state][1]
         path.append(state)
-    return [spot for spot, _ in reversed(path)]
+    return [sh for sh, _ in reversed(path)]
+
+
+def single(options):
+    """Single-note options [(s, f), ...] -> one-note shapes, for when there are no chords."""
+    return [(spot,) for spot in options]
 
 
 # the 3-note hand example: G3, A3, C4 with 2 options each -> open G, G fret 2, B fret 1
-assert best_path([[(3, 0), (2, 5)], [(3, 2), (2, 7)], [(4, 1), (3, 5)]]) == [(3, 0), (3, 2), (4, 1)]
+assert best_path([single([(3, 0), (2, 5)]), single([(3, 2), (2, 7)]), single([(4, 1), (3, 5)])]) \
+    == [((3, 0),), ((3, 2),), ((4, 1),)]
 # teleport check: fret 15 -> open string -> fret 3 still costs the 12-fret jump
-assert step_cost((5, 0), 15, (5, 3))[0] == 12 * W_JUMP + 3 * W_HEIGHT
+assert step_cost(((5, 0),), 15, ((5, 3),))[0] == 12 * W_JUMP + 3 * W_HEIGHT
 
 
-def render(picks):
-    """List of (string, fret) -> 6-line ASCII tab, one column per note."""
+def assign(notes):
+    """(start_s, midi) notes, time-sorted -> groups of [(midi, (string, fret)), ...], in the same order.
+    Notes starting within CHORD_WINDOW form one group and get one hand shape."""
+    groups = []
+    for t, m in notes:
+        if not positions(m):
+            continue  # unplayable (e.g. an overtone above the top fret)
+        if groups and t - groups[-1][0][0] <= CHORD_WINDOW:
+            groups[-1].append((t, m))
+        else:
+            groups.append([(t, m)])
+    steps = []
+    for g in groups:
+        if shapes([m for _, m in g]):
+            steps.append(g)
+        else:  # no playable shape (e.g. two notes that both need the same string): play them one by one
+            steps += [[n] for n in g]
+    path = best_path([shapes([m for _, m in g]) for g in steps])
+    return [[(m, spot) for (_, m), spot in zip(g, shape)] for g, shape in zip(steps, path)]
+
+
+def render(columns):
+    """List of columns, each a list of (string, fret) played together -> 6-line ASCII tab."""
     lines = []
     for string in range(5, -1, -1):  # high e on top, like real tab
-        row = "".join(
-            (str(f) if s == string else "-" * len(str(f))) + "-"
-            for s, f in picks
-        )
+        row = ""
+        for col in columns:
+            width = max(len(str(f)) for _, f in col)
+            fret = next((f for s, f in col if s == string), None)
+            row += (str(fret).rjust(width, "-") if fret is not None else "-" * width) + "-"
         lines.append("eBGDAE"[5 - string] + "|-" + row + "|")
     return "\n".join(lines)
 
@@ -155,7 +220,6 @@ if __name__ == "__main__":
     else:
         notes = transcribe(get_audio(args.source, args.start, args.length))
 
-    # shortcut: one column per note, so a strummed chord shows as separate notes; group simultaneous notes later
-    picks = best_path([opts for _, midi in notes if (opts := positions(midi))])
-    for i in range(0, len(picks), 32):  # 32 notes per line so it fits the terminal
-        print(render(picks[i:i + 32]) + "\n")
+    columns = [[spot for _, spot in group] for group in assign(notes)]
+    for i in range(0, len(columns), 32):  # 32 columns per line so it fits the terminal
+        print(render(columns[i:i + 32]) + "\n")

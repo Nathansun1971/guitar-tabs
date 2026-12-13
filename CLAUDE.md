@@ -21,6 +21,7 @@ Phases:
 - Phase 1: Python MVP script, audio file -> text tab (naive fret choice)
 - Phase 2: smart fret assignment with DP + cost function
 - Phase 2.5 (ML): build an eval (% of notes matching human tabs, GuitarSet), then learn the cost weights from real tabs (structured perceptron), then maybe a small NN as the cost function with DP still decoding
+- Phase 2.75 (video, perception): MediaPipe hand tracking on static-camera videos -> rough fret region over time -> extra cost term in the DP ("video says hand near fret 12"); audio picks the exact spot in that region. Fretboard location: manual click calibration first. Test set: record myself playing known tabs. Prove it with audio-only vs audio+video accuracy.
 - Phase 3: web app (upload/paste link -> rendered tabs), deployed
 - Phase 4 (stretch): live transcription, bends/slides, audio/timbre evidence for strings, compare against TabCNN
 
@@ -50,5 +51,6 @@ Stack: Python (main), basic web frontend later.
 - Known problems: open-string "teleport" (the DP state is the previous note, not the hand position); no hand-span cost; noisy real-audio notes (ringing duplicates, junk); chords shown one note per column.
 - Done since: fix 1 (DP state = (spot, hand position), so no open-string teleport). `eval.py` scores against GuitarSet labels in data/guitarset (dev = players 00-04, test = 05, only with --test). Dev: naive 46.7%, DP 52.4% (solo 36.4%, comp 58.4%).
 - Weights tuned by grid search on dev: W_JUMP 1.0, W_STRING 0.25, W_HEIGHT 0.05 -> DP 64.6% (solo 44.0%, comp 72.3%).
-- Next: judge every change by eval.py. Weights are plateauing, so add features: chords (simultaneous notes on different strings, one hand shape), hand span. Then learn weights (structured perceptron) on dev.
+- Chords done: notes within 50 ms = one hand shape (one note per string, span <= 4), span cost W_SPAN 1.0 -> dev 71.3% (solo 43.9%, comp 81.6%).
+- Next: learn the weights (structured perceptron) on dev, or start the video prototype. Solos (~44%) are the weak spot.
 - Note: Homebrew tools (yt-dlp, ffmpeg) live in /opt/homebrew/bin, which isn't on PATH in Claude's shell, so prefix commands with `export PATH=/opt/homebrew/bin:$PATH`.

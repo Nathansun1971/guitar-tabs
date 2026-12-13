@@ -36,6 +36,7 @@ A pitch tells you *what* note was played but not *where* on the neck. G3 can be 
 | naive (lowest fret) | 32.5% | 52.0% | 46.7% |
 | DP, first hand-picked weights | 36.4% | 58.4% | 52.4% |
 | DP, weights tuned on dev | 44.0% | 72.3% | 64.6% |
+| DP + chord shapes and hand span | 43.9% | 81.6% | 71.3% |
 
 Dev set (players 00-04, 53,761 notes). Player 05 is held out as the test set. To get the labels:
 ```
@@ -56,8 +57,9 @@ brew install yt-dlp ffmpeg
 - [x] Audio -> notes with Basic Pitch
 - [x] One command from a YouTube link to a tab
 - [x] DP fret assignment with a hand-built cost function
-- [ ] Track hand position + hand-span cost
-- [ ] Clean up noisy notes; group chords
+- [x] Track hand position + hand-span cost
+- [x] Chords as one hand shape (one note per string, limited span)
+- [ ] Clean up noisy notes
 - [x] Evaluate against human tabs (GuitarSet)
 - [ ] Learn the cost weights from data
 - [ ] Web app

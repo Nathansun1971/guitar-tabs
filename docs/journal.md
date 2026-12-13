@@ -147,3 +147,13 @@ Concepts and processes, in the order we hit them. Newest session at the bottom.
 - This is **grid search**: try values, keep the best. It's the crude version of what Phase 2.5's learning will do automatically. Done on dev only, and the test set stays untouched.
 - **Weights alone are plateauing** (solo stuck around 44%). Per the "features before weights" rule, the next gains need new features: chords (notes at the same time on different strings) and hand span.
 - Side effect: Happy Birthday's final strummed C chord now comes out as an odd shape, because the DP doesn't treat the chord's notes as one hand shape. That's the chord feature again.
+
+### Chords: one hand shape per group of simultaneous notes
+- **Problem:** the DP treated a strummed chord as separate notes in a row, so it could put two notes that sound *together* on the same string (impossible), and it ignored how wide the hand had to stretch.
+- **Grouping:** notes starting within `CHORD_WINDOW` (50 ms) of each other are one group.
+- **Shapes:** for a group, `shapes()` lists every way to place all its notes with **one note per string** and all fretted notes within `MAX_SPAN` (4 frets). It's built recursively, skipping any branch that reuses a string or stretches too far (**pruning**), so we never generate the huge list of impossible combos. A single note's shapes = its normal positions, so single notes behave exactly as before.
+- **The DP is unchanged in spirit:** each step's options are now shapes instead of spots. Hand position = lowest fretted fret of the shape (where your index finger sits). New feature: **span cost** (`W_SPAN` per fret between the lowest and highest finger).
+- If a group has no playable shape (e.g. two notes that both only fit on one string), it's split back into single notes.
+- **Tuning on dev:** chord window 0.05 (0.02 too tight), max span 4 (3-5 all similar), span weight 1.0 (0 → 67.7%, 1.0 → 71.3%, 4.0 → 68.6%).
+- **Result: dev 71.3% (comp 81.6%, solo 43.9%)**, up from 64.6%. Happy Birthday's final chord is now a proper open C shape in one column. Sweet Child (real audio) now sits in the real 12-15 position. Its "frets moved" went up (87 → 98), which is a reminder that frets moved isn't the goal; matching real players is.
+- Solos haven't moved (~44%). Single-note lines are where audio-only is weakest, which is exactly what video should help with.

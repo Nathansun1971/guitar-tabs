@@ -1,18 +1,16 @@
 """python viz.py -> viz.html: where the fretting hand goes, naive vs DP (vs a real tab), for each test clip."""
 import html
-from tab import load_notes, positions, pick_lowest, best_path, path_cost, note_name, render
+from tab import load_notes, positions, pick_lowest, assign, path_cost, note_name, render
 
 STRING_NAMES = "E A D G B e".split()
 SCOM_RIFF = [62, 74, 69, 67, 79, 69, 78, 69] * 2
 SCOM_HUMAN = [(2, 12), (4, 15), (3, 14), (3, 12), (5, 15), (3, 14), (5, 14), (3, 14)] * 2
 
-# (title, midi notes, real human tab or None)
+# (title, (start_s, midi) notes, real human tab or None)
 CASES = [
-    ("Happy Birthday (real audio)",
-     [m for _, m in load_notes("audio/output/clip_basic_pitch.csv")], None),
-    ("Sweet Child O' Mine riff (clean, typed in)", SCOM_RIFF, SCOM_HUMAN),
-    ("Sweet Child O' Mine riff (real audio)",
-     [m for _, m in load_notes("audio/output/scom/clip_basic_pitch.csv")], None),
+    ("Happy Birthday (real audio)", load_notes("audio/output/clip_basic_pitch.csv"), None),
+    ("Sweet Child O' Mine riff (clean, typed in)", [(i * 0.25, m) for i, m in enumerate(SCOM_RIFF)], SCOM_HUMAN),
+    ("Sweet Child O' Mine riff (real audio)", load_notes("audio/output/scom/clip_basic_pitch.csv"), None),
 ]
 METHODS = [("Naive: lowest fret", "--naive"), ("DP: least effort", "--dp"), ("Real tab", "--human")]
 
@@ -44,22 +42,23 @@ def panel(midis, options, path, color_var, label):
     return "".join(out)
 
 
-def section(title, midis, human):
-    pairs = [(m, o) for m in midis if (o := positions(m))]
-    midis, options = [m for m, _ in pairs], [o for _, o in pairs]
-    paths = {"--naive": [pick_lowest(o) for o in options], "--dp": best_path(options), "--human": human}
+def section(title, notes, human):
+    dp = [pair for group in assign(notes) for pair in group]  # chords are flattened to one dot per note
+    midis = [m for m, _ in dp]
+    options = [positions(m) for m in midis]
+    paths = {"--naive": [pick_lowest(o) for o in options], "--dp": [spot for _, spot in dp], "--human": human}
     rows = []
     for label, var in METHODS:
         path = paths[var]
         if path is None:
             continue
-        cost = path_cost(path)
+        cost = path_cost([(spot,) for spot in path])
         rows.append(
             f'<div class="row"><div class="meta"><span class="swatch" style="background:var({var})"></span>'
             f'<b>{label}</b><br><span class="num">{hand_travel(path)}</span> frets moved'
             f'<br><span class="sub">cost score {cost:.1f}</span></div>'
             f'<div class="plot">{panel(midis, options, path, var, f"{title}: {label}")}'
-            f'<details><summary>tab</summary><pre>{html.escape(render(path))}</pre></details></div></div>')
+            f'<details><summary>tab</summary><pre>{html.escape(render([[spot] for spot in path]))}</pre></details></div></div>')
     return f"<section><h2>{html.escape(title)}</h2><p class='sub'>{len(midis)} notes</p>{''.join(rows)}</section>"
 
 

@@ -81,6 +81,6 @@ Stack: Python (main), basic web frontend later.
   - YourMT3+ vs Basic Pitch on electric: much worse on Guitar-TECHS (F1 54 vs 69), about even on EGDB.
   - YouTube proxy (`tools/degrade_test.py`): timbre survives degraded audio (84.4% vs DP 75.9%); training on degraded copies -> 86.9% but costs EGDB 2-5 pts, so not in the saved model.
   - Timbre still flips our 2 unlabeled YouTube clips between versions -> stays opt-in.
-- Video oracle (`tools/video_oracle.py`): a perfect 2-s hand-position hint -> DP 76.7 -> 91.7% (GuitarSet), 56.5 -> 72.9% (new guitar). Ceiling; with ±2-fret tracking error still 86.2% / 68.2% (5 draws), at ±4 little gain. Target: track hand within ~2 frets.
+- Video oracle (`tools/video_oracle.py`): a perfect 2-s hand-position hint -> DP 76.7 -> 91.7% (GuitarSet), 56.5 -> 72.9% (new guitar). Ceiling; with ±2-fret tracking error still 86.2% / 68.2% (5 draws), at ±4 little gain. Target: track hand within ~2 frets, updates every 1-2 s are enough. Plan: `docs/video_plan.md`.
 - Next: I record ~10 phone clips of known tabs = labeled YouTube-like test (also the video test set). Use it to decide defaults (listener, timbre, degraded augmentation). Then GOAT/DadaGP if they reply; then web app or video.
 - Note: Homebrew tools (yt-dlp, ffmpeg) live in /opt/homebrew/bin, which isn't on PATH in Claude's shell, so prefix commands with `export PATH=/opt/homebrew/bin:$PATH`.

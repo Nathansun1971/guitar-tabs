@@ -339,8 +339,10 @@ def render(columns):
     return "\n".join(lines)
 
 
-def make_tab(source, start=0, length=None, listener="basic-pitch", separate=False, timbre=False, nn=False):
-    """YouTube URL / audio file / Basic Pitch .csv -> (notes as (start_s, midi), one (string, fret) per note)."""
+def make_tab(source, start=0, length=None, listener="basic-pitch", separate=False, timbre=False, nn=False, capo=0):
+    """YouTube URL / audio file / Basic Pitch .csv -> (notes as (start_s, midi), one (string, fret) per note).
+    capo: a capo at fret N = a guitar tuned N semitones up, so notes are shifted down N and frets come out
+    relative to the capo, like a capo tab. Returned midis are shifted too (notes below the capo get no spot)."""
     wav = None
     if source.endswith(".csv"):
         with_amp = load_notes(source, with_amp=True)
@@ -364,6 +366,8 @@ def make_tab(source, start=0, length=None, listener="basic-pitch", separate=Fals
         nn_probs = string_probs(load_model(), notes)
         probs = nn_probs if probs is None else [[a * b / max(1e-9, sum(x * y for x, y in zip(p, q))) for a, b in zip(p, q)]
                                                 for p, q in zip(probs, nn_probs)]
+    # shortcut: timbre/NN probs come from the real pitches; with a capo the strings sound a bit different
+    notes = [(t, m - capo) for t, m in notes]
     spots = assign_two_pass(notes, [a for *_, a in with_amp], STRONG_VELOCITY, probs)
     return notes, spots
 
@@ -381,11 +385,12 @@ if __name__ == "__main__":
                          "Without it you get the easiest playable positions.")
     ap.add_argument("--separate", action="store_true", help="isolate the guitar from a band recording first (Demucs)")
     ap.add_argument("--timbre", action="store_true", help="also use the sound of each note to guess its string (experimental)")
+    ap.add_argument("--capo", type=int, default=0, help="capo fret: frets are written relative to it (0 = no capo)")
     args = ap.parse_args()
     if args.best:  # 73.7% end-to-end on GuitarSet's unseen progression vs 52.1% for the default (journal)
         args.listener, args.timbre = "ymt3", True
 
-    notes, spots = make_tab(args.source, args.start, args.length, args.listener, args.separate, args.timbre, args.nn)
+    notes, spots = make_tab(args.source, args.start, args.length, args.listener, args.separate, args.timbre, args.nn, args.capo)
     columns = [[spots[i] for i in g] for g in group_notes(notes)]
     for i in range(0, len(columns), 32):  # 32 columns per line so it fits the terminal
         print(render(columns[i:i + 32]) + "\n")

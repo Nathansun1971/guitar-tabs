@@ -75,8 +75,18 @@ def _dedupe(group):
     return sorted(out)
 
 
+def capo_of(text):
+    """'Capo: Fret 3' / 'capo 3' / 'Capo. fret 3' written on the tab -> 3; no capo mentioned -> 0."""
+    m = re.search(r"capo\W*(?:on\s+)?(?:fret\s*)?(\d+)", text, re.I)
+    return int(m.group(1)) if m else 0
+
+
+assert capo_of("Tuning: Standard\nCapo: Fret 3") == 3 and capo_of("Capo. fret 3") == 3 and capo_of("e|-0-|") == 0
+
+
 def midis(columns):
-    """Columns -> the pitches as MIDI numbers (fret + open-string pitch), same shape."""
+    """Columns -> the pitches as MIDI numbers (fret + open-string pitch), same shape. With a capo these are
+    capo-relative pitches (real pitch minus the capo), matching make_tab(capo=...)."""
     from tab import OPEN_STRINGS
     return [[OPEN_STRINGS[s] + f for s, f in col] for col in columns]
 

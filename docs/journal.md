@@ -591,3 +591,10 @@ whether a big feature is worth building *before* building it.
   time. Fine for comparing settings, not for comparing to published numbers.
 - **Gotcha:** the tab must cover exactly what the clip plays. Sweet Child clip plays the riff ~6x, tab has it 2x:
   100% end-to-end, 82 "extra" notes ignored.
+
+## 2026-12-14: Capo
+- A capo at fret N = a guitar tuned N semitones higher. Tabs for capo songs write frets relative to the capo
+  (Kenneth's "Capo: Fret 3" tabs: his "2" sounds like fret 5).
+- So `make_tab(capo=N)` shifts every heard note down N semitones, then runs the normal picker: frets come out
+  capo-relative, exactly like the tab. Notes lower than the capo allows get no spot.
+- `tab.py --capo N`; `score_clip.py` reads "Capo: N" from the tab file by itself (or `--capo N`).

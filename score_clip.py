@@ -9,7 +9,7 @@ words), then check if each matched note is on the same string+fret. Write the ta
 import argparse
 
 from tab import make_tab, group_notes, render
-from tabparse import parse, midis
+from tabparse import parse, midis, capo_of
 
 
 def flatten_ours(notes, spots):
@@ -71,12 +71,16 @@ if __name__ == "__main__":
     ap.add_argument("--best", action="store_true")
     ap.add_argument("--separate", action="store_true")
     ap.add_argument("--timbre", action="store_true")
+    ap.add_argument("--capo", type=int, help="capo fret (default: read 'Capo: N' from the tab file, else 0)")
     args = ap.parse_args()
     if args.best:
         args.listener, args.timbre = "ymt3", True
-    truth = flatten_tab(parse(open(args.tab).read()))
+    text = open(args.tab).read()
+    truth = flatten_tab(parse(text))
     assert truth, f"no tab found in {args.tab}"
-    notes, spots = make_tab(args.audio, args.start, args.length, args.listener, args.separate, args.timbre)
+    capo = capo_of(text) if args.capo is None else args.capo
+    print(f"capo: {capo}" + (" (read from the tab file)" if args.capo is None and capo else ""))
+    notes, spots = make_tab(args.audio, args.start, args.length, args.listener, args.separate, args.timbre, capo=capo)
     columns = [[spots[i] for i in g] for g in group_notes(notes)]
     print("our tab:\n")
     for i in range(0, len(columns), 32):

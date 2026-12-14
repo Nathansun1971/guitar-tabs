@@ -484,3 +484,8 @@ test that looks like YouTube covers (e.g. Nathan recording himself playing known
   | all 4 tones (+ Ftwin, clean-ish) | 53.0% | 52.4% | 70.2% |
   The distorted tone (Mesa) helped most on the other distorted tone (Plexi). The 4th clean-ish tone added nothing:
   variety matters, not just volume. Saved model uses DI + Marshall + Mesa.
+- But on the Happy Birthday YouTube clip, the Mesa-trained timbre now moves it to frets 5-8 (worse; the plain DP
+  gives the easy open-position tab). Every timbre version so far scores better on the labeled sets and does
+  something different on the unlabeled YouTube clips. **The missing piece is a labeled test that sounds like a
+  YouTube cover** (phone/camera mic, room sound, acoustic). Nathan recording ~10 short clips of known tabs would fix
+  that, and it's the same test set the video plan needs.

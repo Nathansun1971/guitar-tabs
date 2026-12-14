@@ -61,5 +61,9 @@ DP 56.5% → DP × timbre (trained on GuitarSet + Guitar-TECHS P1-P2) **67.6%**;
 - REACH=1: great on Guitar-TECHS, worse on GuitarSet. That's a player-style difference, not a fix.
 
 ## Your to-dos
+- **Most useful thing you can do:** record ~10 short clips (phone, 20-40 s) of yourself playing tabs you know
+  exactly (Happy Birthday, a riff, a chord progression), and write down the tab. Timbre scores better on every
+  labeled dataset but keeps changing its mind on our 2 YouTube clips, and without labels for audio like that
+  we can't tell which version is right. Same clips = the test set for the video idea later.
 - Check email for DadaGP / GOAT replies.
 - Read the scoreboard and the journal's overnight section; the "still fuzzy on" list in `docs/progress.md` grew.

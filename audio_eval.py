@@ -2,12 +2,15 @@
 
 python audio_eval.py        -> (1) does Basic Pitch hear the right notes?  (2) how do the string pickers do on its notes?
 python audio_eval.py tune   -> search Basic Pitch's settings (tune on players 00-03, check on 04)
+python audio_eval.py compare -> Basic Pitch vs YourMT3+ on progression 3 (needs tools/ymt3_transcribe.py output)
+python audio_eval.py techs   -> whole pipeline on Guitar-TECHS (electric guitar, player + songs nobody trained on)
 
 Only dev players (00-04). Basic Pitch's raw output (before it decides on notes) is cached in data/guitarset/bp_raw/,
 so trying new settings takes seconds instead of re-running the neural net. Notes come from tab.notes_from_raw,
 the same code tab.py uses on YouTube audio.
 The NN is scored leave-one-player-out (trained on the other 4 players' clean labels), same as neural.py.
 """
+import csv
 import glob
 import itertools
 import os
@@ -22,15 +25,15 @@ RAW_DIR = "data/guitarset/bp_raw"
 ONSET_TOL = 0.05  # a heard note counts if its start is within 50 ms of the real one (the standard tolerance)
 
 
-def raw_output(wav):
+def raw_output(wav, cache_dir=RAW_DIR):
     """Basic Pitch's raw grids for one wav (frames, onsets), cached as .npz."""
-    out = os.path.join(RAW_DIR, os.path.basename(wav)[:-4] + ".npz")
+    out = os.path.join(cache_dir, os.path.basename(wav)[:-4] + ".npz")
     if not os.path.exists(out):
         import contextlib, io
         from basic_pitch.inference import predict
         with contextlib.redirect_stdout(io.StringIO()):
             raw, _, _ = predict(wav)
-        os.makedirs(RAW_DIR, exist_ok=True)
+        os.makedirs(cache_dir, exist_ok=True)
         np.savez_compressed(out, note=raw["note"].astype(np.float16), onset=raw["onset"].astype(np.float16))
     d = np.load(out)
     return d["note"].astype(np.float32), d["onset"].astype(np.float32)
@@ -102,6 +105,152 @@ def tune(recs):
               flush=True)
 
 
+TECHS_DIR = "data/guitar-techs/P3_music"  # Guitar-TECHS (ICASSP 2025, CC BY 4.0): a player and songs no model trained on
+TECHS_STRINGS = "EADGBe"  # its MIDI has one track per string, named like this
+
+
+def load_techs(midi_path):
+    """Guitar-TECHS per-string MIDI -> time-sorted (time, midi, (string, fret)), like eval.load_truth."""
+    import pretty_midi
+    notes = []
+    for ins in pretty_midi.PrettyMIDI(midi_path).instruments:
+        s = TECHS_STRINGS.index(ins.name.strip())
+        notes += [(n.start, n.pitch, (s, n.pitch - tab.OPEN_STRINGS[s])) for n in ins.notes]
+    return sorted(n for n in notes if n[2] in tab.positions(n[1]))
+
+
+def techs(listeners):
+    """Whole pipeline on Guitar-TECHS mic audio (amp + mic, electric guitar). NN = the saved model
+    (trained on GuitarSet players 00-04), so everything here is new player, new songs, new guitar."""
+    import neural
+    model = neural.load_model()
+    tracks = sorted(glob.glob(os.path.join(TECHS_DIR, "midi", "*.mid")))
+    n_real = n_heard = 0
+    print(f"{'listener':12} {'precision':>9} {'recall':>7} {'F1':>6}   string+fret on heard notes: {'DP':>6} {'hybrid':>7}"
+          f"   end-to-end: {'DP':>6} {'hybrid':>7}")
+    # stage 2 on the true notes first: how the string pickers do with a perfect listener
+    right = {"DP": 0, "hybrid": 0}
+    for t in tracks:
+        truth = load_techs(t)
+        notes = [(a, m) for a, m, _ in truth]
+        n_real += len(truth)
+        for m, pr in (("DP", None), ("hybrid", neural.string_probs(model, notes))):
+            spots = [s for g in tab.assign(notes, pr) for _, s in g]
+            right[m] += sum(p == h for p, (_, _, h) in zip(spots, truth))
+    print(f"{'(perfect)':12} {'':>9} {'':>7} {'':>6}   {'':>27} {right['DP'] / n_real:6.1%} {right['hybrid'] / n_real:7.1%}"
+          f"   {right['DP'] / n_real:>18.1%} {right['hybrid'] / n_real:7.1%}")
+    for name, listen in listeners.items():
+        hits = heard = 0
+        ok = {"DP": 0, "hybrid": 0}
+        for t in tracks:
+            truth = load_techs(t)
+            notes = listen(t.replace("/midi/midi_", "/audio/micamp/micamp_").replace(".mid", ".wav"))
+            if notes is None:
+                break
+            pairs = match(truth, notes)
+            hits += len(pairs)
+            heard += len(notes)
+            steps = tab.group_notes(notes)
+            for m, pr in (("DP", None), ("hybrid", neural.string_probs(model, notes))):
+                spot = {i: s for g, group in zip(steps, tab.assign(notes, pr)) for i, (_, s) in zip(g, group)}
+                ok[m] += sum(spot.get(j) == truth[i][2] for i, j in pairs.items())
+        else:
+            p, r, f = f1(hits, heard, n_real)
+            print(f"{name:12} {p:9.1%} {r:7.1%} {f:6.1%}   {'':>27} {ok['DP'] / max(1, hits):6.1%} {ok['hybrid'] / max(1, hits):7.1%}"
+                  f"   {ok['DP'] / n_real:>18.1%} {ok['hybrid'] / n_real:7.1%}", flush=True)
+            continue
+        print(f"{name:12} (no notes yet)")
+    print(f"\n{len(tracks)} excerpts, {n_real} real notes. (perfect) = string pickers given the true notes.")
+
+
+def noisy_example(truth, notes):
+    """Training example from Basic Pitch's notes instead of the perfect ones: each heard note that matches a
+    real note gets the real string as its label; ghost notes stay in as context but have no label (-100)."""
+    import torch
+    import neural
+    y = [-100] * len(notes)
+    for i, j in match(truth, notes).items():
+        y[j] = truth[i][2][0]
+    return neural.featurize_notes(notes) + (torch.tensor(y),)
+
+
+def noisy_experiment(recs, dev):
+    """Does training the string NN on Basic Pitch's messy notes (plus the clean ones) help on real audio?
+    Strict: test on a new player AND new songs (progression groups), end-to-end on Basic Pitch notes."""
+    import neural
+    prog = lambda f: os.path.basename(f).split("_")[1].split("-")[0][-1]
+    paths = [f for f in sorted(glob.glob("data/guitarset/*.jams")) if os.path.basename(f)[:2] in dev and load_truth(f)]
+    items = [(f, player, truth, tab.notes_from_raw(*raw)) for f, (player, truth, raw) in zip(paths, recs)]
+    clean = {f: neural.featurize(f) for f, *_ in items}
+    noisy = {f: noisy_example(truth, notes) for f, _, truth, notes in items if notes}
+    res = {k: [0, 0] for k in ("DP", "hybrid, trained clean", "hybrid, trained clean+noisy")}
+    per_player = {k: {p: [0, 0] for p in dev} for k in res}
+    for held in dev:
+        for g in "123":
+            tr = [f for f, player, *_ in items if player != held and prog(f) != g]
+            test = [x for x in items if x[1] == held and prog(x[0]) == g]
+            models = {"hybrid, trained clean": neural.train([clean[f] for f in tr]),
+                      "hybrid, trained clean+noisy": neural.train([clean[f] for f in tr] + [noisy[f] for f in tr if f in noisy])}
+            for f, player, truth, notes in test:
+                pairs = match(truth, notes)
+                steps = tab.group_notes(notes)
+                for k in res:
+                    pr = None if k == "DP" else neural.string_probs(models[k], notes)
+                    spot = {i: s for g2, group in zip(steps, tab.assign(notes, pr)) for i, (_, s) in zip(g2, group)}
+                    ok = sum(spot.get(j) == truth[i][2] for i, j in pairs.items())
+                    per_player[k][held][0] += ok
+                    per_player[k][held][1] += len(truth)
+        print(f"held-out {held}: " + "   ".join(f"{k} {v[held][0] / v[held][1]:.1%}" for k, v in per_player.items()),
+              flush=True)
+    for k, v in per_player.items():
+        accs = [a / n for a, n in v.values()]
+        print(f"{k:28} end-to-end {statistics.mean(accs):.1%} ± {statistics.stdev(accs):.1%}  (new player AND new songs)")
+
+
+YMT3_DIR = "data/guitarset/ymt3"  # YourMT3+ notes, made by tools/ymt3_transcribe.py
+
+
+def ymt3_notes(name):
+    """YourMT3+ notes for one recording -> time-sorted (start_s, midi), playable on guitar only."""
+    with open(os.path.join(YMT3_DIR, name + "_mic.csv")) as f:
+        return sorted((float(t), int(p)) for t, p, _ in csv.reader(f) if tab.positions(int(p)))
+
+
+def compare(recs, dev):
+    """Basic Pitch vs YourMT3+ on GuitarSet progression 3 (YourMT3+'s default model never trained on it).
+    Stage 2 NN is trained on the other players' progressions 1-2 only (new player AND new songs)."""
+    import neural
+    prog = lambda f: os.path.basename(f).split("_")[1].split("-")[0][-1]
+    paths = [f for f in sorted(glob.glob("data/guitarset/*.jams")) if os.path.basename(f)[:2] in dev and load_truth(f)]
+    test = [(f, r) for f, r in zip(paths, recs) if prog(f) == "3"]
+    missing = [f for f, _ in test if not os.path.exists(os.path.join(YMT3_DIR, os.path.basename(f)[:-5] + "_mic.csv"))]
+    if missing:
+        sys.exit(f"{len(missing)} recordings have no YourMT3+ notes yet; run tools/ymt3_transcribe.py first")
+    n_real = sum(len(r[1]) for _, r in test)
+    listeners = {"Basic Pitch": lambda f, r: tab.notes_from_raw(*r[2]),
+                 "YourMT3+": lambda f, r: ymt3_notes(os.path.basename(f)[:-5])}
+    nn = {held: neural.train([neural.featurize(f) for f in paths if os.path.basename(f)[:2] != held and prog(f) != "3"])
+          for held in dev}
+    print(f"{len(test)} recordings (progression 3, players {', '.join(dev)}), {n_real} real notes\n")
+    print(f"{'listener':12} {'precision':>9} {'recall':>7} {'F1':>6}   end-to-end: {'DP':>6} {'hybrid':>7}")
+    for name, listen in listeners.items():
+        right = heard = 0
+        e2e = {"DP": 0, "hybrid": 0}
+        for f, (player, truth, _) in test:
+            notes = listen(f, (player, truth, _))
+            pairs = match(truth, notes)
+            right += len(pairs)
+            heard += len(notes)
+            steps = tab.group_notes(notes)
+            for m, pr in (("DP", None), ("hybrid", neural.string_probs(nn[player], notes))):
+                spot = {i: s for g, group in zip(steps, tab.assign(notes, pr)) for i, (_, s) in zip(g, group)}
+                e2e[m] += sum(spot.get(j) == truth[i][2] for i, j in pairs.items())
+        p, r, f1_ = f1(right, heard, n_real)
+        print(f"{name:12} {p:9.1%} {r:7.1%} {f1_:6.1%}               {e2e['DP'] / n_real:6.1%} {e2e['hybrid'] / n_real:7.1%}",
+              flush=True)
+    print("\nend-to-end = % of ALL real notes heard AND put on the right string+fret")
+
+
 if __name__ == "__main__":
     import neural
 
@@ -116,6 +265,22 @@ if __name__ == "__main__":
     print(f"{len(recs)} recordings, {n_real} real notes\n")
     if sys.argv[1:] == ["tune"]:
         tune(recs)
+        sys.exit()
+    if sys.argv[1:] == ["techs"]:
+        def ymt3_techs(wav):
+            f = os.path.join("data/guitar-techs/ymt3", os.path.basename(wav)[:-4] + ".csv")
+            if not os.path.exists(f):
+                return None
+            with open(f) as fh:
+                return sorted((float(t), int(p)) for t, p, _ in csv.reader(fh) if tab.positions(int(p)))
+        techs({"Basic Pitch": lambda wav: tab.notes_from_raw(*raw_output(wav, "data/guitar-techs/bp_raw")),
+               "YourMT3+": ymt3_techs})
+        sys.exit()
+    if sys.argv[1:] == ["noisy"]:
+        noisy_experiment(recs, dev)
+        sys.exit()
+    if sys.argv[1:] == ["compare"]:
+        compare(recs, dev)
         sys.exit()
 
     # (1) stage 1: does Basic Pitch hear the right notes?

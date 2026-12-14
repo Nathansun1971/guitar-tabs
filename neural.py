@@ -30,8 +30,30 @@ MODEL_PATH = "models/stringnet.pt"
 
 def featurize(path):
     """A GuitarSet recording -> (features [n, N_FEATS], pitch ids [n], valid-string mask [n, 6], true string [n])."""
-    truth = load_truth(path)
+    return featurize_truth(load_truth(path))
+
+
+def featurize_truth(truth):
     return featurize_notes([(t, m) for t, m, _ in truth]) + (torch.tensor([s for _, _, (s, _) in truth]),)
+
+
+def capo(truth, k):
+    """Data augmentation: the same performance moved k frets up (or down if k < 0) on the same strings,
+    like playing it with a capo. A new, still-human-like song for free. None if a note would fall off the neck."""
+    moved = [(t, m + k, (s, f + k)) for t, m, (s, f) in truth]
+    return moved if all(0 <= f <= MAX_FRET for _, _, (_, f) in moved) else None
+
+
+assert capo([(0.0, 55, (3, 0))], 2) == [(0.0, 57, (3, 2))] and capo([(0.0, 55, (3, 0))], -1) is None
+
+
+def augmented(paths, shifts=(-2, -1, 1, 2, 3, 4)):
+    """Training data: every recording as played, plus its capo-shifted copies that fit on the neck."""
+    out = []
+    for p in paths:
+        truth = load_truth(p)
+        out += [featurize_truth(t) for t in [truth] + [capo(truth, k) for k in shifts] if t]
+    return out
 
 
 def featurize_notes(notes):
@@ -152,13 +174,15 @@ if __name__ == "__main__":
         save(train([d for p in dev for d in data[p]]))
         print(f"saved {MODEL_PATH} (trained on players {', '.join(dev)})")
         sys.exit()
-    if sys.argv[1:] == ["strict"]:
+    if sys.argv[1:2] == ["strict"]:
+        aug = "aug" in sys.argv  # python neural.py strict aug -> train on capo-shifted copies too
         # song group = progression number in the file name (00_BN1-129-Eb_comp -> "1"): 3 groups of 10 excerpts
         song = lambda f: os.path.basename(f).split("_")[1].split("-")[0][-1]
         res = {k: {p: [0, 0] for p in dev} for k in ("NN alone", "hybrid")}
         for held in dev:
             for g in "123":
-                train_data = [d for p in dev if p != held for f, d in zip(paths[p], data[p]) if song(f) != g]
+                train_paths = [f for p in dev if p != held for f in paths[p] if song(f) != g]
+                train_data = augmented(train_paths) if aug else [featurize(f) for f in train_paths]
                 test = [(f, d) for f, d in zip(paths[held], data[held]) if song(f) == g]
                 model = train(train_data)
                 n = sum(len(d[3]) for _, d in test)
@@ -169,7 +193,8 @@ if __name__ == "__main__":
             print(f"held-out {held}: " + "   ".join(f"{k} {r[held][0] / r[held][1]:.1%}" for k, r in res.items()), flush=True)
         for k, r in res.items():
             accs = [a / n for a, n in r.values()]
-            print(f"{k:10} mean {statistics.mean(accs):.1%} ± {statistics.stdev(accs):.1%}  (new player AND new songs)")
+            print(f"{k:10} mean {statistics.mean(accs):.1%} ± {statistics.stdev(accs):.1%}  (new player AND new songs"
+                  + (", capo augmentation)" if aug else ")"))
         sys.exit()
     W_NNS = (1, 3, 10)  # 1 was best (79.8%); differences between them are within noise  # how much the NN's opinion counts vs the hand-effort costs
     scores = {"NN alone": []} | {f"hybrid W_NN={w}": [] for w in W_NNS}

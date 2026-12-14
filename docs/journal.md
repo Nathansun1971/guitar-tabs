@@ -558,10 +558,11 @@ whether a big feature is worth building *before* building it.
   | error | GuitarSet best | Guitar-TECHS best |
   |---|---|---|
   | none | 91.7% (W=1) | 72.9% (W=1) |
-  | ±2 frets | 86.9% (W=0.5) | 70.2% (W=1) |
-  | ±4 frets | 81.4% (W=0.2) | 62.8% (W=0.5) |
+  | ±2 frets | 86.2% (W=0.5) | 68.2% (W=1) |
+  | ±4 frets | 81.0% (W=0.2) | 62.1% (W=0.5) |
+  (noisy rows = mean of 5 random draws of tracking error; first version used 1 draw and was ~1-2 points high)
   (no video: 76.7% / 56.5%). **Design target for Phase 2.75: hand position within ~2 frets.** And the noisier
-  the tracking, the less the DP should trust it (lower W): at ±4, W=1 makes GuitarSet *worse* (72.7%).
+  the tracking, the less the DP should trust it (lower W): at ±4, W=1 makes GuitarSet *worse* (73.0%).
   Same lesson as timbre and the NN: an extra opinion helps only if its weight matches how reliable it is.
 - Do video and timbre stack? Guitar-TECHS P3, true notes: DP 56.5% | DP × timbre 70.9% | DP + video(±2) 65.6% |
   **DP × timbre + video(±2) 75.2%**. Yes, they add up (they catch partly different mistakes).

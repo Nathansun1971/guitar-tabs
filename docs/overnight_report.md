@@ -5,8 +5,9 @@ the plan I worked from is `docs/night_plan.md`; the research review is `docs/lit
 
 ## TL;DR
 - **Your week-1 idea works:** the same note sounds different on different strings, and we can hear it.
-  "Timbre" (the overtone recipe of each note) lifts string picking a lot on GuitarSet. But it learned GuitarSet's one
-  guitar, so on a new guitar it's only a small gain. It needs training audio from many guitars (GOAT will help).
+  "Timbre" (the overtone recipe of each note) lifts string picking from 76% to 87% on GuitarSet. Trained on GuitarSet
+  alone it barely transferred to a new guitar; after adding Guitar-TECHS + EGDB (electric, 3 amp tones) it takes a
+  never-heard guitar from 56.5% to 70.5%. More varied guitars = more general. Still opt-in (`--timbre`): see to-dos.
 - **The DP got better:** fixed the Sweet Child bug (0/16 → 16/16), removed a cost that pushed notes too low,
   fixed lone notes landing on fret 15, and made it robust to ghost notes.
 - **First test on data nobody trained on** (Guitar-TECHS: new player, new songs, electric guitar): scores drop a lot.
@@ -33,7 +34,7 @@ says it from actual sound instead of from other players' habits.
 
 Yesterday's best end-to-end was 56.1%, on a test that leaked songs. Caveat: every GuitarSet player used the same
 guitar, which flatters timbre. On an unseen player/guitar (Guitar-TECHS P3 music), true notes:
-DP 56.5% → DP × timbre (trained on GuitarSet + Guitar-TECHS P1-P2) **67.6%**; end-to-end 38.4% → 46.4%.
+DP 56.5% → DP × timbre trained on GuitarSet + Guitar-TECHS P1-P2: 67.6% → + EGDB (DI, Marshall, Mesa): **70.5%**.
 
 ### Best pipeline (`python tools/best_pipeline.py`, progression 3, new player AND new songs)
 | listener | string picker | end-to-end | tab F1 |
@@ -53,10 +54,13 @@ DP 56.5% → DP × timbre (trained on GuitarSet + Guitar-TECHS P1-P2) **67.6%**;
 - **YourMT3+ is worse on amped electric guitar** (Guitar-TECHS: F1 54% vs Basic Pitch 69%; it never hears 28% of
   notes). Merging both listeners never beat the better one. Rule: acoustic → `--listener ymt3` (+9 F1); electric: about even on EGDB, Basic Pitch far better on Guitar-TECHS.
 - **Timbre v2 (decay features):** timbre used to wreck open strings (Happy Birthday's open B went to G fret 4).
-  Measuring how each overtone fades fixed most of it (open strings 86.8 → 91.4%) and Happy Birthday is right again.
-- **The NN, bigger + lighter:** hidden 128, dropout 0.4, weight 0.3 → hybrid 79.5% vs DP 76.1% (strict).
+  Measuring how each overtone fades fixed most of it (open strings 86.8 → 91.4%) and briefly fixed Happy Birthday,
+  but the final (EGDB-trained) model moves Happy Birthday to frets 5-8 again. Unlabeled clips can't settle it.
+- **The NN, bigger + lighter:** hidden 128, dropout 0.4, weight 0.3 → hybrid 79.5% vs DP 76.1% (strict). But on top
+  of timbre it only hurts (scoreboard), so the recommended picker is DP × timbre.
 - **EGDB** (electric, 5 amp tones) downloaded. Its string labels are partly broken; I kept the 136/240 clips whose
-  strings are certain. Plain DP on them: 73.3%.
+  strings are certain. Plain DP on them: 73.3%. Training timbre on its distorted Mesa tone helped most on another
+  distorted tone it never heard (Plexi: 49.7 → 54.4%); a 4th clean-ish tone added nothing.
 
 ## What didn't work (and why that's useful)
 - Boosting open strings by hand before the DP: lower accuracy at every boost size. Features beat fudge factors.

@@ -51,6 +51,14 @@ Format: **what I said/asked → what we did → what happened → what I learned
   - High-fret penalty: Sweet Child riff 0/16 → 16/16, better on all 3 test sets.
   - Error analysis: 90% of mistakes are one string off, 79% too low on the neck → removed the height cost → DP GuitarSet 77.2%.
   - My week-1 idea (same note sounds different on different strings) works: timbre gives DP 76% → 87% on GuitarSet. But it learned GuitarSet's one guitar: only +2 on a new guitar, and it hurt the YouTube clips → opt-in until trained on many guitars.
+  - Later that night: YourMT3+ (the "better listener" I asked about) won big on acoustic (F1 86.5 vs 77.4) and
+    made the best pipeline: YourMT3+ → DP × timbre = 73.7% end-to-end (Basic Pitch → DP: 52.1%). But it lost
+    badly on one electric dataset. Lesson: the best model on paper still has to be tested on audio like mine.
+  - "Combine a bunch of datasets" (my idea from earlier) worked for timbre: each new guitar/amp added
+    (Guitar-TECHS, EGDB clean/Marshall/Mesa) made it better on guitars it never heard. A 4th similar tone added
+    nothing → variety matters more than amount.
+  - Biggest open problem: no labeled audio that sounds like a YouTube cover → I should record myself playing
+    known tabs (also needed for the video idea).
 
 ---
 
@@ -64,5 +72,7 @@ Format: **what I said/asked → what we did → what happened → what I learned
 - Leakage through shared songs, not just shared players
 - Timbre / overtones / inharmonicity: why thick and thin strings sound different at the same pitch
 - Why a gain on one guitar or dataset doesn't carry over to another (domain shift)
+- Transformers for transcription (YourMT3+): how audio becomes a sequence of note "tokens"
+- Source separation (Demucs): how a model splits a mix into instruments
 - Basic Pitch's two grids (sounding vs starting) and what the thresholds do
 - Why −log(probability) turns "most likely" into "cheapest"

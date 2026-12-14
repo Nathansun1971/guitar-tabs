@@ -64,5 +64,6 @@ Stack: Python (main), basic web frontend later.
 - Product decision (my idea): "easy tabs that sound right" is a valid goal, not just copying the original player's positions. Hand-built DP stays the default.
 - `audio_eval.py` done (GuitarSet mic audio in data/guitarset/mic, Basic Pitch cached in data/guitarset/bp): stage 1 at velocity>=60: precision 83.8%, recall 67.5%, F1 74.8%. Stage 2 on BP notes: DP 67.2%, hybrid 74.9% ± 3.0%. End-to-end: DP 45.6%, hybrid 50.6%. Bottleneck = stage 1 (a third of real notes missed).
 - Basic Pitch settings tuned (`audio_eval.py tune`, raw grids cached in data/guitarset/bp_raw): onset 0.6, frame 0.2, min note 70 ms (was 128), velocity>=45 -> recall 75.3%, precision 80.3%, F1 77.7%. End-to-end: DP 50.0%, hybrid 56.1%. tab.py + audio_eval share `notes_from_raw`.
-- Next: cleanup of ghost notes (overtones an octave up, duplicates), measured with audio_eval.py; then Demucs for YouTube; bigger tab dataset (fixes the NN's style problem); video.
+- Ghost-note cleanup tried and rejected: overtone/repeat rules delete about as many real notes as fakes (real octaves look like overtones). F1 unchanged. Fixing stage 1 further needs a better listener, not rules.
+- Next (my call): Phase 3 web app for a demoable product, OR keep pushing accuracy (Demucs for YouTube, bigger tab dataset for the NN, guitar-specific transcription), OR video.
 - Note: Homebrew tools (yt-dlp, ffmpeg) live in /opt/homebrew/bin, which isn't on PATH in Claude's shell, so prefix commands with `export PATH=/opt/homebrew/bin:$PATH`.

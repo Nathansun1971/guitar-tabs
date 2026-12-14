@@ -279,3 +279,21 @@ Also: notes no string can play (e.g. above fret 20 on the high e) are now droppe
 
 **Result (all dev players):** recall 67.5% → **75.3%**, precision 83.8% → 80.3%, F1 74.8% → 77.7%.
 End-to-end: DP 45.6% → **50.0%**, hybrid 50.6% → **56.1%**.
+
+## 2026-12-13: ghost-note cleanup, a measured "no"
+
+**Idea:** remove Basic Pitch's fake notes with rules. Overtones: a note exactly an octave (12), octave+fifth (19) or
+two octaves (24) above a note starting at the same time. Repeats: the same pitch re-triggered within 0.3 s.
+
+**First, sort the fakes by cause** (9,923 fake notes, dev players, tuned settings):
+other/unexplained 45%, repeat of same pitch 19%, overtone 18.5%, right pitch but 50–150 ms off 14%, 1 semitone off 3%.
+
+**Then check each rule against the REAL notes it would also delete:**
+- overtone rule: removes 1,833 fakes but also 2,221 real notes (guitarists really play octaves: power chords, open chords)
+- with a loudness condition ("overtone is < 0.7× as loud"): 1,148 fakes vs 760 real. F1 goes 77.7% → 77.7%. Nothing.
+- repeat rule: always removes about as many real notes as fakes.
+
+**Conclusion:** no rule added. From the outside, a ghost note and a real octave look the same (same timing, similar
+loudness). Telling them apart needs a better *listener* (e.g. a transcription model trained on guitar), not rules on its
+output. **Lesson:** always count what a filter wrongly removes, not just what it correctly removes. A rule that sounds
+obviously right ("overtones are fake") can be a wash.

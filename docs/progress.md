@@ -41,6 +41,8 @@ Format: **what I said/asked → what we did → what happened → what I learned
 - **Pointed out: same Hz from a different spot sounds (almost) the same, so tabs don't have to match the original exactly. Easy tabs that sound like the song are fine** → a real product decision: the goal can be "right notes + easy to play" instead of "copy the original guitarist". That makes stage 1 (hearing the right notes) matter more than stage 2, and favours the hand-built DP, which already minimises effort.
 - **Said go on measuring Basic Pitch** → on GuitarSet mic audio it hears 67.5% of real notes and 84% of what it hears is real. End-to-end the hybrid gets 50.6% of all notes fully right. **Stage 1 is the bottleneck**, so that's where to work next (it fits my "sounds right matters most" point).
 - **Said "continue making progress"** → tuned Basic Pitch's own settings on GuitarSet audio. The big find: its default drops notes shorter than 128 ms, which kills fast solo notes. Recall 67.5% → 75.3%; end-to-end DP 45.6% → 50.0%, hybrid 50.6% → 56.1%.
+- **Asked whether my input actually matters or if Claude could build it alone** → Claude can write the code, but my calls changed the project: reach window, the overfitting worry → cross-validation, "easy tabs" product goal. My job: decide what the product is for, play-test tabs, record test videos, understand it well enough to defend it in interviews.
+- **Said ready for ghost-note cleanup** → sorted the 9,923 fake notes by cause, then checked what each rule would wrongly delete. The overtone rule deletes as many real octaves as fakes. No rule added. Lesson: count what a filter wrongly removes, not just what it catches.
 
 ---
 

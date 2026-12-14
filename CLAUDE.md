@@ -71,10 +71,15 @@ Stack: Python (main), basic web frontend later.
 - Data access requests (me): DadaGP email drafted in Gmail to p.p.sarmento@qmul.ac.uk (confirmed on his late-2025 papers) + emperorcj@gmail.com (CJ Carr, Dadabots; from the 2021 paper). GOAT (2025, same QMUL group: 5.9 h real electric guitar DI + tabs with string/fret, 29.5 h amp-augmented) -> request on zenodo.org/records/15690894. Also read: MIDI-to-Tab (arXiv 2408.05024), a Transformer for exactly our stage 2; no public code found yet.
 - Overnight Dec 13-14 (Claude alone; full report `docs/overnight_report.md`):
   - DP fixes: high-fret penalty W_HIGH 0.5 above fret 12 (Sweet Child 0/16 -> 16/16), W_HEIGHT 0.04 -> 0.001, first note pays its own cost, two-pass DP (notes with velocity < 60 can't steer the hand).
-  - Timbre (`timbre.py`, my week-1 idea: same note sounds different per string): overtone recipe -> MLP -> string probs, used as a DP cost. Strict GuitarSet DP 76.1 -> 87.2% (v2, decay features). On a new guitar (Guitar-TECHS P3) +11 only when also trained on Guitar-TECHS P1-P2. `--timbre`, opt-in (hurt our 2 YouTube clips).
+  - Timbre (`timbre.py`, my week-1 idea: same note sounds different per string): overtone recipe -> MLP -> string probs, used as a DP cost. Strict GuitarSet DP 76.1 -> 87.2% (v2, decay features). `--timbre`, opt-in.
   - YourMT3+ beats Basic Pitch on unseen GuitarSet progression 3: F1 86.5 vs 77.4. `tab.py --listener ymt3`.
   - Best pipeline (`tools/best_pipeline.py`): YourMT3+ -> DP x timbre = 73.7% end-to-end (Basic Pitch -> DP: 52.1%).
   - Demucs `--separate` (own venv): fake band mixes, Basic Pitch F1 65.9 -> 76.5 (clean 79.0). `tools/demucs_test.py`.
-  - The NN hybrid now adds little over the improved DP; `final_eval.py` is the one consistent scoreboard.
-- Next: decide default pipeline (YourMT3+ + timbre?) after checking real YouTube clips; more varied data for timbre and the NN (GOAT, DadaGP, EGDB); then video or web app.
+  - Final scoreboard (`final_eval.py`): DP x timbre is the best string picker (87.2% true notes, 64.0% end-to-end with Basic Pitch); stacking the NN on top hurts.
+  - Timbre v2 = decay features (open strings 86.8 -> 91.4%). Saved model trains on GuitarSet + Guitar-TECHS P1-P2 + EGDB (DI, Marshall, Mesa; clips 216-240 held out). New guitar (Guitar-TECHS P3): 56.5 -> 70.5%.
+  - EGDB downloaded (`tools/egdb_download.py`); string labels partly broken, `timbre.load_egdb` keeps 136/240 certain clips.
+  - YourMT3+ vs Basic Pitch on electric: much worse on Guitar-TECHS (F1 54 vs 69), about even on EGDB.
+  - YouTube proxy (`tools/degrade_test.py`): timbre survives degraded audio (84.4% vs DP 75.9%); training on degraded copies -> 86.9% but costs EGDB 2-5 pts, so not in the saved model.
+  - Timbre still flips our 2 unlabeled YouTube clips between versions -> stays opt-in.
+- Next: I record ~10 phone clips of known tabs = labeled YouTube-like test (also the video test set). Use it to decide defaults (listener, timbre, degraded augmentation). Then GOAT/DadaGP if they reply; then web app or video.
 - Note: Homebrew tools (yt-dlp, ffmpeg) live in /opt/homebrew/bin, which isn't on PATH in Claude's shell, so prefix commands with `export PATH=/opt/homebrew/bin:$PATH`.

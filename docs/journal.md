@@ -495,3 +495,15 @@ test that looks like YouTube covers (e.g. Nathan recording himself playing known
   (Basic Pitch) is the best string picker. Light hybrid × timbre 85.3 / 62.1, hybrid × timbre 81.7 / 58.4.
   The NN and timbre answer the same question (which string?); timbre answers it from evidence, the NN from
   habits of 5 players, so stacking the NN on top only adds noise. NN stays opt-in until DadaGP-sized data.
+
+### YouTube-proxy test: degrade GuitarSet like a phone + YouTube would (`tools/degrade_test.py`)
+ffmpeg: cut lows < 150 Hz and highs > 7 kHz (phone mic), short room echo, compressor, 64 kbps AAC. Labels stay
+exact because it's the same performance. Progression 3, each player held out, true notes:
+| | DP | timbre trained clean | timbre trained clean + degraded copies |
+|---|---|---|---|
+| degraded audio | 75.9% ± 6.4 | 84.4% ± 3.5 | **86.9% ± 1.7** |
+Good news: timbre survives bad audio (84% vs 87% on clean). Training on degraded copies ("augmentation", same
+idea as the capo copies for the NN) closes the gap. But adding those copies to the full model cost 2-5 points on
+EGDB's electric tests (JCjazz 54.6 → 52.7, Plexi 54.4 → 49.8; Guitar-TECHS unchanged). Not in the saved model yet;
+`timbre.degraded_features()` is ready for when real phone recordings can decide. Trade-offs like this are why a
+test set that matches the real use case matters more than any single score.

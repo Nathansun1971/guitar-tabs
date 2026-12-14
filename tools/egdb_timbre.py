@@ -2,7 +2,7 @@
 Train: (A) GuitarSet + Guitar-TECHS P1-P2 (the saved model's recipe) vs (B) A + EGDB clips 1-215 (DI + Marshall).
 Test: EGDB clips 216-240 through the JCjazz amp (new clips, new amp) and Guitar-TECHS P3 music (new guitar).
 Scores: string+fret accuracy on the true notes, DP vs DP x timbre.
-  .venv/bin/python tools/egdb_timbre.py [mesa]
+  .venv/bin/python tools/egdb_timbre.py [mesa] [degraded]
 """
 import glob
 import itertools
@@ -57,6 +57,10 @@ if __name__ == "__main__":
     models["timbre: GuitarSet + TECHS"] = timbre.train(base)
     torch.manual_seed(0)
     models["timbre: + EGDB DI, Marshall"] = timbre.train(base + egdb_train(("DI", "Marshall")))
+    if "degraded" in sys.argv:  # + YouTube-like degraded GuitarSet copies
+        torch.manual_seed(0)
+        deg = timbre.degraded_features(sorted(glob.glob("data/guitarset/0[0-4]_*.jams")))
+        models["timbre: + EGDB 3 tones + degraded"] = timbre.train(base + egdb_train(("DI", "Marshall", "Mesa")) + deg)
     if "mesa" in sys.argv:  # add the high-gain Mesa tone too (and Ftwin: all 4 of EGDB's training tones)
         torch.manual_seed(0)
         models["timbre: + EGDB DI, Marshall, Mesa"] = timbre.train(base + egdb_train(("DI", "Marshall", "Mesa")))

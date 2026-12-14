@@ -156,6 +156,26 @@ def egdb_features(amps=("DI", "Marshall", "Mesa")):
     return out
 
 
+DEGRADED = "data/guitarset/degraded"  # made by tools/degrade_test.py: phone-ish EQ, room echo, compressor, 64k AAC
+
+
+def degraded_features(jams_paths):
+    """Recipes from YouTube-like degraded copies of GuitarSet recordings (training augmentation, cached).
+    Degraded-audio test: timbre trained clean 84.4% -> clean + degraded 86.9% (journal)."""
+    out = []
+    for f in jams_paths:
+        name = os.path.basename(f)[:-5]
+        wav, cache = f"{DEGRADED}/{name}.wav", f"{DEGRADED}/{name}.npz"
+        if not os.path.exists(wav):
+            continue
+        if not os.path.exists(cache):
+            x, mask, y = file_features(wav, load_truth(f))
+            np.savez(cache, x=x.numpy(), mask=mask.numpy(), y=y.numpy())
+        d = np.load(cache)
+        out.append((torch.from_numpy(d["x"]), torch.from_numpy(d["mask"]), torch.from_numpy(d["y"])))
+    return out
+
+
 def file_features(wav, truth):
     """(features, valid-string mask, true string) for any recording + its (start, midi, (string, fret)) labels."""
     audio, sr = soundfile.read(wav, dtype="float32", always_2d=True)

@@ -48,6 +48,14 @@ Honest version, **leave-one-player-out cross-validation** (train on 4 guitarists
 | BiLSTM neural net (`neural.py`) | 76.9% ± 2.6% |
 | NN + DP hybrid (`tab.py --nn`) | 79.8% ± 2.7% |
 
+On **real audio** (`python audio_eval.py`: GuitarSet mic recordings -> Basic Pitch -> string picking, dev players):
+
+| | result |
+|---|---|
+| Basic Pitch, velocity >= 60 | precision 83.8%, recall 67.5%, F1 74.8% |
+| string+fret right, of notes heard correctly | naive 43.7%, DP 67.2%, hybrid 74.9% |
+| end-to-end (all real notes heard AND placed right) | naive 29.2%, DP 45.6%, hybrid 50.6% |
+
 Dev set (players 00-04, 53,761 notes). Player 05 is held out as the test set. To get the labels:
 ```
 mkdir -p data/guitarset && cd data/guitarset

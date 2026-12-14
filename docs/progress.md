@@ -38,6 +38,8 @@ Format: **what I said/asked → what we did → what happened → what I learned
 - **Asked how the NN runs so fast, and whether the BiLSTM knows what pitch (Hz) was played** → yes: every note's input includes its pitch (MIDI number = Hz on a log scale) and the fret it would need on each string. It's fast because it's tiny (149k numbers vs billions in a chatbot) and the data is small (54k notes as lists of numbers, no audio). Found a real gap: it sees the neighbouring *pitches* but not the *strings it picked* for them, so its choices can disagree with each other. That's exactly what the NN + DP hybrid fixes.
 - **Said the Hz should cut out every option that wasn't played, since the goal is listening, not guessing** → it already does: the pitch narrows ~126 fretboard spots to the 1–5 that make that exact Hz (the mask in neural.py, `positions()` in tab.py). The models only choose among those. The leftover choice is the real hard part: same Hz, different string.
 - **Said go on the NN + DP hybrid** → GuitarSet labels: 76.9% → **79.8%**, always playable. But on our 2 real YouTube clips it looked worse than the hand-built DP. Lesson: a score on clean data isn't a score on the real product. The NN is opt-in (`--nn`) until it wins on real audio.
+- **Pointed out: same Hz from a different spot sounds (almost) the same, so tabs don't have to match the original exactly. Easy tabs that sound like the song are fine** → a real product decision: the goal can be "right notes + easy to play" instead of "copy the original guitarist". That makes stage 1 (hearing the right notes) matter more than stage 2, and favours the hand-built DP, which already minimises effort.
+- **Said go on measuring Basic Pitch** → on GuitarSet mic audio it hears 67.5% of real notes and 84% of what it hears is real. End-to-end the hybrid gets 50.6% of all notes fully right. **Stage 1 is the bottleneck**, so that's where to work next (it fits my "sounds right matters most" point).
 
 ---
 
@@ -47,4 +49,5 @@ Format: **what I said/asked → what we did → what happened → what I learned
 - How an LSTM actually reads a sequence
 - Training loop: forward pass → loss → backprop → optimizer step, and what an epoch is
 - Saving a trained model to a file and loading it back (done: `models/stringnet.pt`; how state_dict works)
+- Precision vs recall vs F1
 - Why −log(probability) turns "most likely" into "cheapest"

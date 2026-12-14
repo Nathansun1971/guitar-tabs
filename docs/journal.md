@@ -231,3 +231,28 @@ Likely reasons: **domain shift** (GuitarSet's 5 players play jazz/funk/bossa com
 open position) and **noisy input** (Basic Pitch's extra/missing notes and odd timing feed the NN features it never saw
 in clean labels). Two clips is a tiny sample, but they're the real use case. So the NN is opt-in (`--nn`) until it wins
 on real audio. Lesson: a score on clean labels is not a score on the product.
+
+## 2026-12-13: measuring the whole pipeline on real audio (`audio_eval.py`)
+
+**What:** GuitarSet also has microphone recordings of the same 300 dev performances. We run Basic Pitch on them
+(cached in data/guitarset/bp/) and compare with the real notes. A heard note "counts" if it has the right pitch and starts
+within 50 ms of a real note (the standard tolerance in music transcription research).
+
+**Two new words:**
+- **precision** = of the notes Basic Pitch *heard*, how many were real (the rest are ghosts/overtones)
+- **recall** = of the *real* notes, how many Basic Pitch heard (the rest were missed)
+- **F1** = one number balancing both. Raising the loudness cutoff trades recall for precision.
+
+**Stage 1 (Basic Pitch) at our cutoff (velocity ≥ 60):** precision 83.8%, recall 67.5%, F1 74.8%. The cutoff 60 was a
+decent guess: F1 is flat from 45 to 60 and drops after. **A third of real notes are lost before stage 2 even starts.**
+
+**Stage 2 on Basic Pitch's notes** (of the real notes it heard correctly, right string+fret? leave-one-player-out):
+naive 43.7%, DP 67.2% ± 6.8%, **hybrid 74.9% ± 3.0%**. Compared with clean labels (DP 71.4%, hybrid 79.8%), noisy input
+costs about 4–5%. The hybrid still wins clearly here, so its bad look on our YouTube clips is more about *style*
+(GuitarSet's jazz/bossa vs a beginner song or rock riff) than about noise.
+
+**End-to-end** (% of all real notes heard AND placed right): naive 29.2%, DP 45.6%, hybrid **50.6%**.
+
+**The bottleneck is stage 1:** it drops ~32% of notes; stage 2 then gets ~25% of the rest wrong. And since "easy tabs
+that sound right" is a fine goal, wrong/missing *notes* hurt more than a different-but-easy string.
+Caveat: GuitarSet mics are clean studio recordings, so YouTube audio is probably worse.

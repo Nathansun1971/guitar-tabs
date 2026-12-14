@@ -61,5 +61,7 @@ Stack: Python (main), basic web frontend later.
 - NN done: `neural.py` BiLSTM (note features + pitch embedding, masked to valid strings) -> 76.9% ± 2.6% leave-one-player-out (DP 71.4% ± 7.5%). Overfits: train ~93%.
 - NN + DP hybrid done: DP cost += W_NN × −log(NN prob), W_NN=1 -> 79.8% ± 2.7% leave-one-player-out on labels. Model saved to `models/stringnet.pt` (`python neural.py save`), used by `tab.py --nn` (opt-in).
 - Problem: on our 2 real YouTube clips the hybrid looked worse than hand-built (Happy Birthday moved to frets 5-8; Sweet Child riff scattered 7-17). Domain shift + noisy Basic Pitch input.
-- Next: run Basic Pitch on GuitarSet audio, score stage 1 (missed/extra/wrong notes) and score every stage-2 method on Basic Pitch output instead of clean labels. That's the honest end-to-end number. Then bigger tab dataset / cleanup / video.
+- Product decision (my idea): "easy tabs that sound right" is a valid goal, not just copying the original player's positions. Hand-built DP stays the default.
+- `audio_eval.py` done (GuitarSet mic audio in data/guitarset/mic, Basic Pitch cached in data/guitarset/bp): stage 1 at velocity>=60: precision 83.8%, recall 67.5%, F1 74.8%. Stage 2 on BP notes: DP 67.2%, hybrid 74.9% ± 3.0%. End-to-end: DP 45.6%, hybrid 50.6%. Bottleneck = stage 1 (a third of real notes missed).
+- Next: improve stage 1, measured with audio_eval.py: Basic Pitch thresholds (onset/frame/min note length), cleanup of ghost/duplicate notes, maybe Demucs for YouTube. Then bigger tab dataset (fixes the NN's style problem), then video.
 - Note: Homebrew tools (yt-dlp, ffmpeg) live in /opt/homebrew/bin, which isn't on PATH in Claude's shell, so prefix commands with `export PATH=/opt/homebrew/bin:$PATH`.

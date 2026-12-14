@@ -440,3 +440,22 @@ Tried merging (YourMT3+ notes + Basic Pitch notes it didn't hear): never beats t
 (GuitarSet 82.5-85.9 vs 86.5; Guitar-TECHS 59.6-61.9 vs 68.8). Extra notes bring as many fakes as real ones.
 **Rule for now: acoustic → `--listener ymt3`; amped electric → Basic Pitch (default).**
 Lesson: "best model on the benchmark" ≠ best on your audio. Test every model on audio like your real use case.
+
+### The string NN stopped earning its place (for now)
+Strict test, hybrid vs the *new* DP (fold by fold): player 00 DP 85.5 vs hybrid 84.0, player 01 78.3 vs 75.4,
+player 02 70.6 vs 75.5. The NN helped when the DP was weak; after tonight's DP fixes it mostly adds noise, and on
+real audio DP × timbre (63.7%) beats hybrid × timbre (60.0%). Why: the NN learned *GuitarSet players' habits*
+from ~50k notes of 5 people; the DP's costs are general physics of a hand. The NN needs far more players' tabs
+(DadaGP: 26k songs) before it can beat simple rules. That's the normal story in ML: small data → hand-built wins.
+
+### Timbre vs open strings (why Happy Birthday's open B moved to G fret 4)
+On GuitarSet, DP alone gets 97.8% of open-string notes right; DP × timbre only 89.0% (fretted notes: 76.7 → 85.4).
+Tried boosting the open-string option ×2..×16 before the DP: overall accuracy went *down* every time
+(players 00-02: 86.2 → 83.6%, checked on 03-04 too). Timbre's open-string mistakes are the price of its bigger wins.
+A real fix would be features that hear "open string" directly (open strings ring longer and have no finger
+damping), not a fudge factor.
+
+### EGDB (electric guitar, 240 clips, 6 amp tones)
+Public Google Drive (`tools/egdb_download.py`; Drive rate-limits, so rerun to fill gaps). One MIDI track per
+string, BUT empty strings are dropped and many files have unnamed tracks, and some labels are impossible
+(a "G string" note below G). Kept only the 136 clips whose string mapping is certain. Plain DP on them: 73.3%.

@@ -209,3 +209,25 @@ Concepts and processes, in the order we hit them. Newest session at the bottom.
 - **Why it's better:** it learns its own features (licks, scale shapes, how a phrase moves) instead of our 4 hand-written ones. It's also **much more consistent across players** (±2.6 vs ±7.5): it handled player 02 (DP's worst) far better.
 - **Overfitting is visible:** train ~93% vs held-out ~77%. The model memorizes the 4 training players' habits beyond what transfers. That's the "only 5 people" problem. A big tab dataset is the fix.
 - **Not yet guaranteed playable:** the NN picks each note's string independently at the end, so two simultaneous notes could land on one string. The hybrid (NN scores + DP constraints) fixes that.
+
+## 2026-12-13: NN + DP hybrid, and the first real-audio reality check
+
+**What:** the NN gives each note a probability per string ("G 70%, D 25%..."). The DP now adds a cost for each pick:
+`W_NN × −log(probability)`. A 90% pick costs 0.1, a 10% pick costs 2.3, a 1% pick costs 4.6. So the DP follows the NN
+unless that would mean a big jump or an impossible chord, and the output is always playable (one note per string, span ≤ 4).
+
+**Why −log:** probabilities multiply along a path, costs add. Taking −log turns "most likely path" into "cheapest path",
+which is exactly what the DP already finds. (Same trick as in speech recognition's Viterbi.)
+
+**Result on GuitarSet labels (leave-one-player-out):** NN alone 76.9% ± 2.6% → hybrid **79.8% ± 2.7%** (W_NN=1).
+W_NN 1, 3 and 10 were within 1% of each other: noise. W_NN was chosen on the same folds, so that's slightly optimistic.
+
+**Saving a model:** `python neural.py save` trains on all 5 dev players and writes the 149k learned numbers to
+`models/stringnet.pt` (600 KB). `tab.py --nn` loads it instead of retraining: train once, use many times.
+
+**Reality check on our 2 real YouTube clips (Basic Pitch output):** the hybrid looked *worse*. Happy Birthday moved
+from open position to frets 5–8; the Sweet Child riff (really at frets 12–15) got spread over frets 7–17 with big jumps.
+Likely reasons: **domain shift** (GuitarSet's 5 players play jazz/funk/bossa comping mid-neck; a beginner song is
+open position) and **noisy input** (Basic Pitch's extra/missing notes and odd timing feed the NN features it never saw
+in clean labels). Two clips is a tiny sample, but they're the real use case. So the NN is opt-in (`--nn`) until it wins
+on real audio. Lesson: a score on clean labels is not a score on the product.

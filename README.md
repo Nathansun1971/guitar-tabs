@@ -46,6 +46,7 @@ Honest version, **leave-one-player-out cross-validation** (train on 4 guitarists
 |---|---|
 | DP, weights learned on the other players | 71.4% ± 7.5% |
 | BiLSTM neural net (`neural.py`) | 76.9% ± 2.6% |
+| NN + DP hybrid (`tab.py --nn`) | 79.8% ± 2.7% |
 
 Dev set (players 00-04, 53,761 notes). Player 05 is held out as the test set. To get the labels:
 ```

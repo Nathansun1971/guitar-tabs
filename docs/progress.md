@@ -35,6 +35,9 @@ Format: **what I said/asked → what we did → what happened → what I learned
 - **Pushed for a neural net instead of hoping features help** → BiLSTM: **76.9% ± 2.6%**, beating the hand-built DP and much more consistent across players.
 - **Asked whether Basic Pitch's errors are a dead end** → no: tune its settings, clean up its output, Demucs, fine-tuning, and measure stage 1 on GuitarSet audio.
 - **Decided:** the architecture is modular (hand features or NN, plus video as an extra cost), so we don't need max accuracy before starting video.
+- **Asked how the NN runs so fast, and whether the BiLSTM knows what pitch (Hz) was played** → yes: every note's input includes its pitch (MIDI number = Hz on a log scale) and the fret it would need on each string. It's fast because it's tiny (149k numbers vs billions in a chatbot) and the data is small (54k notes as lists of numbers, no audio). Found a real gap: it sees the neighbouring *pitches* but not the *strings it picked* for them, so its choices can disagree with each other. That's exactly what the NN + DP hybrid fixes.
+- **Said the Hz should cut out every option that wasn't played, since the goal is listening, not guessing** → it already does: the pitch narrows ~126 fretboard spots to the 1–5 that make that exact Hz (the mask in neural.py, `positions()` in tab.py). The models only choose among those. The leftover choice is the real hard part: same Hz, different string.
+- **Said go on the NN + DP hybrid** → GuitarSet labels: 76.9% → **79.8%**, always playable. But on our 2 real YouTube clips it looked worse than the hand-built DP. Lesson: a score on clean data isn't a score on the real product. The NN is opt-in (`--nn`) until it wins on real audio.
 
 ---
 
@@ -42,3 +45,6 @@ Format: **what I said/asked → what we did → what happened → what I learned
 - How the DP's "state" works (why it had to include hand position)
 - The difference between the training/validation/test split and cross-validation
 - How an LSTM actually reads a sequence
+- Training loop: forward pass → loss → backprop → optimizer step, and what an epoch is
+- Saving a trained model to a file and loading it back (done: `models/stringnet.pt`; how state_dict works)
+- Why −log(probability) turns "most likely" into "cheapest"

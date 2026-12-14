@@ -1,6 +1,8 @@
 """A small neural net for stage 2 (notes -> which string), judged by leave-one-player-out CV.
 
-python neural.py   -> for each dev player: train on the other 4, score the held-out one
+python neural.py        -> for each dev player: train on the other 4, score the held-out one
+                           (NN alone, and NN + DP hybrid at a few NN weights)
+python neural.py save   -> train on all dev players (00-04) and save to models/stringnet.pt for tab.py
 
 Model: each note becomes a small vector of facts (pitch, interval from the last note, time gap,
 chord size, which strings are possible and at what fret). A BiLSTM reads the whole sequence
@@ -12,19 +14,27 @@ import glob
 import math
 import os
 import statistics
+import sys
 import torch
 from torch import nn
 from eval import TEST_PLAYER, load_truth
+import tab
 from tab import OPEN_STRINGS, MAX_FRET, group_notes
 
 torch.manual_seed(0)
 N_FEATS = 4 + 6  # pitch, interval, gap, chord size + the fret on each string (or -1)
+MODEL_PATH = "models/stringnet.pt"
 
 
 def featurize(path):
     """A GuitarSet recording -> (features [n, N_FEATS], pitch ids [n], valid-string mask [n, 6], true string [n])."""
     truth = load_truth(path)
-    notes = [(t, m) for t, m, _ in truth]
+    return featurize_notes([(t, m) for t, m, _ in truth]) + (torch.tensor([s for _, _, (s, _) in truth]),)
+
+
+def featurize_notes(notes):
+    """Time-sorted (start_s, midi) notes -> (features, pitch ids, valid-string mask). Works on any notes,
+    GuitarSet labels or Basic Pitch output."""
     chord_size = [0] * len(notes)
     for g in group_notes(notes):
         for i in g:
@@ -36,8 +46,8 @@ def featurize(path):
         feats.append([(m - 40) / 44, max(-24, min(24, m - prev_m)) / 24, math.log1p(t - prev_t),
                       chord_size[i] / 6] + [f / MAX_FRET for f in frets])
         mask.append([f >= 0 for f in frets])
-    return (torch.tensor(feats, dtype=torch.float32), torch.tensor([m for _, m in notes]),
-            torch.tensor(mask), torch.tensor([s for _, _, (s, _) in truth]))
+    return (torch.tensor(feats, dtype=torch.float32), torch.tensor([min(127, max(0, m)) for _, m in notes]),
+            torch.tensor(mask))
 
 
 class StringNet(nn.Module):
@@ -84,6 +94,39 @@ def accuracy(model, data):
     return right / total
 
 
+def string_probs(model, notes):
+    """-> list (one per note) of 6 probabilities: how likely the NN thinks each string is."""
+    model.eval()
+    with torch.no_grad():
+        f, p, m = featurize_notes(notes)
+        return model(f[None], p[None], m[None])[0].softmax(-1).tolist()
+
+
+def hybrid_accuracy(model, paths, w_nn):
+    """NN + DP: the DP picks a playable path, using the NN's probabilities as one more cost (weight w_nn)."""
+    old, tab.W_NN = tab.W_NN, w_nn
+    right = total = 0
+    for path in paths:
+        truth = load_truth(path)
+        notes = [(t, m) for t, m, _ in truth]
+        pred = [spot for g in tab.assign(notes, string_probs(model, notes)) for _, spot in g]
+        right += sum(p == h for p, (_, _, h) in zip(pred, truth))
+        total += len(truth)
+    tab.W_NN = old
+    return right / total
+
+
+def save(model, path=MODEL_PATH):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    torch.save(model.state_dict(), path)
+
+
+def load_model(path=MODEL_PATH):
+    model = StringNet()
+    model.load_state_dict(torch.load(path))
+    return model.eval()
+
+
 def train(train_data, epochs=12, batch=32, lr=3e-3):
     model = StringNet()
     opt = torch.optim.Adam(model.parameters(), lr=lr)
@@ -101,13 +144,21 @@ def train(train_data, epochs=12, batch=32, lr=3e-3):
 
 if __name__ == "__main__":
     dev = sorted({f"{p:02d}" for p in range(6)} - {TEST_PLAYER})
-    data = {p: [featurize(f) for f in sorted(glob.glob(f"data/guitarset/{p}_*.jams"))] for p in dev}
-    data = {p: [d for d in ds if len(d[3])] for p, ds in data.items()}
-    scores = []
+    paths = {p: [f for f in sorted(glob.glob(f"data/guitarset/{p}_*.jams")) if load_truth(f)] for p in dev}
+    data = {p: [featurize(f) for f in fs] for p, fs in paths.items()}
+    if sys.argv[1:] == ["save"]:
+        save(train([d for p in dev for d in data[p]]))
+        print(f"saved {MODEL_PATH} (trained on players {', '.join(dev)})")
+        sys.exit()
+    W_NNS = (1, 3, 10)  # 1 was best (79.8%); differences between them are within noise  # how much the NN's opinion counts vs the hand-effort costs
+    scores = {"NN alone": []} | {f"hybrid W_NN={w}": [] for w in W_NNS}
     for held in dev:
         train_data = [d for p in dev if p != held for d in data[p]]
         model = train(train_data)
-        scores.append(accuracy(model, data[held]))
-        print(f"held-out {held}: train {accuracy(model, train_data):.1%}   held-out {scores[-1]:.1%}", flush=True)
-    print(f"NN mean {statistics.mean(scores):.1%} ± {statistics.stdev(scores):.1%} across players "
-          f"(note: string match = string+fret match, since the pitch fixes the fret)")
+        scores["NN alone"].append(accuracy(model, data[held]))
+        for w in W_NNS:
+            scores[f"hybrid W_NN={w}"].append(hybrid_accuracy(model, paths[held], w))
+        print(f"held-out {held}: train {accuracy(model, train_data):.1%}   "
+              + "   ".join(f"{k} {v[-1]:.1%}" for k, v in scores.items()), flush=True)
+    for k, v in scores.items():
+        print(f"{k:16} mean {statistics.mean(v):.1%} ± {statistics.stdev(v):.1%} across players")

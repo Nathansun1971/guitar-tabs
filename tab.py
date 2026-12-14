@@ -1,5 +1,6 @@
 import argparse
 import csv
+import math
 import os
 import subprocess
 
@@ -14,6 +15,7 @@ W_JUMP = 1.95    # per fret the hand moves
 W_STRING = 0.39  # per string crossed
 W_HEIGHT = 0.04  # per fret up the neck (0.3 pushed solos too low)
 W_SPAN = 1.0     # per fret between lowest and highest fretted finger in a shape
+W_NN = 1         # per unit of NN "surprise" (-log probability) when a trained model is used (neural.py)
 
 CHORD_WINDOW = 0.05  # notes starting within 50 ms of each other are played together (one hand shape)
 MAX_SPAN = 4         # a hand shape can't cover more than this many frets (fret 5 to 9 = span 4)
@@ -167,16 +169,19 @@ def path_cost(path):
     return sum(f * w for f, w in zip(path_features(path), weights()))
 
 
-def best_path(options_per_step):
+def best_path(options_per_step, shape_cost=None):
     """Viterbi/DP: one shape per step (a note or a chord), minimising the total cost over the whole song.
-    DP state = (shape, hand position): the same shape can be reached with the hand in different places."""
+    DP state = (shape, hand position): the same shape can be reached with the hand in different places.
+    shape_cost(step, shape) -> extra cost for using that shape at that step (e.g. the NN's opinion)."""
+    extra = shape_cost or (lambda k, sh: 0)
     # layer[(shape, hand)] = (cheapest total cost to reach this state, previous state it came from)
-    layers = [{(sh, first_hand(sh)): (0, None) for sh in options_per_step[0]}]
-    for options in options_per_step[1:]:
+    layers = [{(sh, first_hand(sh)): (extra(0, sh), None) for sh in options_per_step[0]}]
+    for k, options in enumerate(options_per_step[1:], 1):
         layer = {}
         for (prev, hand), (cost, _) in layers[-1].items():
             for sh in options:
                 c, new_hand = step_cost(prev, hand, sh)
+                c += extra(k, sh)
                 key = (sh, new_hand)
                 if key not in layer or cost + c < layer[key][0]:
                     layer[key] = (cost + c, (prev, hand))
@@ -204,6 +209,9 @@ assert step_features(((5, 0),), 15, ((5, 3),))[0][0] == 12
 # reach window: index at 5 covers 5..7, so fret 7 needs no hand move but fret 10 shifts the hand to 8
 assert step_features(((2, 5),), 5, ((2, 7),)) == ((0, 0, 7, 0), 5)
 assert step_features(((2, 5),), 5, ((2, 10),)) == ((3, 0, 10, 0), 8)
+# an extra per-shape cost (the NN's opinion) can override the effort costs: force the open G string
+assert best_path([single([(3, 0), (2, 5)]), single([(3, 2), (2, 7)])],
+                 lambda k, sh: 0 if sh[0][0] == 3 else 50) == [((3, 0),), ((3, 2),)]
 
 
 def group_notes(notes):
@@ -226,10 +234,15 @@ def group_notes(notes):
     return steps
 
 
-def assign(notes):
-    """(start_s, midi) notes, time-sorted -> groups of [(midi, (string, fret)), ...], chords as one hand shape."""
+def assign(notes, probs=None):
+    """(start_s, midi) notes, time-sorted -> groups of [(midi, (string, fret)), ...], chords as one hand shape.
+    probs: optional NN string probabilities per note; then picking an unlikely string costs W_NN * -log(p)."""
     steps = group_notes(notes)
-    path = best_path([shapes([notes[i][1] for i in g]) for g in steps])
+    nn_cost = None
+    if probs is not None:
+        def nn_cost(k, shape):
+            return W_NN * sum(-math.log(probs[i][s] + 1e-6) for i, (s, _) in zip(steps[k], shape))
+    path = best_path([shapes([notes[i][1] for i in g]) for g in steps], nn_cost)
     return [[(notes[i][1], spot) for i, spot in zip(g, shape)] for g, shape in zip(steps, path)]
 
 
@@ -251,6 +264,7 @@ if __name__ == "__main__":
     ap.add_argument("source", help="YouTube URL, audio file, or Basic Pitch note-events .csv")
     ap.add_argument("--start", type=float, default=0, help="seconds to skip (e.g. a talking intro)")
     ap.add_argument("--length", type=float, help="seconds to transcribe (default: to the end)")
+    ap.add_argument("--nn", action="store_true", help="add the trained NN's string opinions to the DP (experimental)")
     args = ap.parse_args()
 
     if args.source.endswith(".csv"):
@@ -258,6 +272,12 @@ if __name__ == "__main__":
     else:
         notes = transcribe(get_audio(args.source, args.start, args.length))
 
-    columns = [[spot for _, spot in group] for group in assign(notes)]
+    probs = None
+    # shortcut: NN is opt-in; on our 2 real YouTube clips it did worse than hand-built costs despite +3% on
+    # GuitarSet labels. Make it the default once it wins on Basic Pitch output of real audio.
+    if args.nn:  # model trained by `python neural.py save`
+        from neural import load_model, string_probs
+        probs = string_probs(load_model(), notes)
+    columns = [[spot for _, spot in group] for group in assign(notes, probs)]
     for i in range(0, len(columns), 32):  # 32 columns per line so it fits the terminal
         print(render(columns[i:i + 32]) + "\n")

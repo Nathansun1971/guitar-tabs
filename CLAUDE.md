@@ -59,5 +59,7 @@ Stack: Python (main), basic web frontend later.
 - Cross-validation (`tune.py cv`, leave-one-player-out): honest audio-only score 71.4% ± 7.5% across players; current weights look like 74.3% but were tuned with leakage. Learned weights vary a lot by fold (fitting player quirks).
 - Decided: architecture is modular. Stage 2 scorer = hand features or NN; video = extra cost term in the DP, works with either. Don't need max accuracy before video.
 - NN done: `neural.py` BiLSTM (note features + pitch embedding, masked to valid strings) -> 76.9% ± 2.6% leave-one-player-out (DP 71.4% ± 7.5%). Overfits: train ~93%.
-- Next: NN + DP hybrid (NN string probabilities as DP cost, so output is always playable); then bigger tab dataset; Basic Pitch measurement/cleanup on GuitarSet audio; video.
+- NN + DP hybrid done: DP cost += W_NN × −log(NN prob), W_NN=1 -> 79.8% ± 2.7% leave-one-player-out on labels. Model saved to `models/stringnet.pt` (`python neural.py save`), used by `tab.py --nn` (opt-in).
+- Problem: on our 2 real YouTube clips the hybrid looked worse than hand-built (Happy Birthday moved to frets 5-8; Sweet Child riff scattered 7-17). Domain shift + noisy Basic Pitch input.
+- Next: run Basic Pitch on GuitarSet audio, score stage 1 (missed/extra/wrong notes) and score every stage-2 method on Basic Pitch output instead of clean labels. That's the honest end-to-end number. Then bigger tab dataset / cleanup / video.
 - Note: Homebrew tools (yt-dlp, ffmpeg) live in /opt/homebrew/bin, which isn't on PATH in Claude's shell, so prefix commands with `export PATH=/opt/homebrew/bin:$PATH`.

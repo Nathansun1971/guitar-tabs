@@ -355,3 +355,28 @@ against it: `tab F1 = 2 × right / (heard + real)`. Our old "end-to-end" only pu
   everything. (Future fix: cost for notes Basic Pitch is unsure about, or let the DP skip low-confidence notes.)
 - Speed: a **9-minute song (Sweet Child full video) takes 39 s** end to end on the Mac (Basic Pitch + DP), with
   other experiments running. The intro riff lands at frets 12-15 like the real tab.
+
+### Fixes found by a unit test: isolated notes and ties (DP)
+With the height cost at 0, a lone G3 went to fret 15 on the low E: the first note's own costs were never counted, and
+exact ties had nothing preferring the easier spot. Fix: the first shape pays its own cost (span, high frets), and a
+tiny tie-breaker W_HEIGHT=0.001 prefers lower frets. Costs 0.5 points on GuitarSet (its players often pick the higher
+of two equally easy spots), but a beginner tab should never put a lone open-G note at fret 15.
+
+### Two-pass DP (fixes the ghost-note fragility)
+Plan the hand path on confident notes (velocity ≥ 60) only, then put quieter notes on the spot nearest the hand.
+End-to-end GuitarSet 52.4% → 53.3%, Guitar-TECHS unchanged, and the Happy Birthday CSV is back in open position.
+After tonight's cost fixes, **one-pass DP end-to-end: GuitarSet 50.0% → 52.4%, Guitar-TECHS 31.7% → 38.4%.**
+
+### Timbre: hearing which string (step 12, your week-1 idea)
+For each note, measure the "harmonic recipe" from the mic audio: loudness of overtones 2x..12x relative to the main
+note, and how sharp each overtone drifts (stiffer, thicker strings drift more: *inharmonicity*). Small classifier:
+recipe + pitch -> string. Acoustic-trained timbre on Guitar-TECHS **electric** single notes (2 unseen players):
+41-50% right vs 35% for the lowest-fret rule. It partly transfers across instruments.
+- **DP + timbre, strict GuitarSet test: 76.1% → 86.7%** (every player +7 to +15). Big, but...
+- ...on a **different guitar** (Guitar-TECHS electric): only +2.4 (true notes 56.5 → 58.9; end-to-end 38.4 → 40.6).
+  All GuitarSet players used the same guitar and mic, so timbre partly learned *that guitar*.
+- Per-recording normalization (subtract each recording's average recipe) HURT on both sets. Not used.
+- On our 2 YouTube clips it made the tabs worse (Sweet Child riff scattered over frets 7-15).
+- Decision: `tab.py --timbre` is opt-in, like `--nn`. To make timbre work for real it needs training audio from
+  many guitars and mics: GOAT (amp-augmented), EGDB, Guitar-TECHS players 1-2.
+  Lesson: a +10 that comes from one guitar is really "+10 on that guitar". Always test on a different source.

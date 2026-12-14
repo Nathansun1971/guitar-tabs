@@ -4,7 +4,8 @@ The same pitch on a thick vs thin string has a different "harmonic recipe": how 
 are compared with the main note, and how far they drift sharp (thicker, stiffer strings drift more: inharmonicity).
 For every note we measure that recipe from the mic audio, then train a small classifier: recipe + pitch -> string.
 
-python timbre.py   -> strict test on GuitarSet (new player AND new songs): timbre alone, and timbre + hybrid
+python timbre.py        -> strict test on GuitarSet (new player AND new songs): timbre alone, and timbre + hybrid
+python timbre.py save   -> train on all dev players (00-04) and save models/timbre.pt for tab.py
 """
 import glob
 import os
@@ -63,6 +64,19 @@ def recording_features(jams_path):
     return torch.from_numpy(d["x"]), torch.from_numpy(d["mask"]), torch.from_numpy(d["y"])
 
 
+NORMALIZE = False  # tried: subtracting each recording's average recipe HURT (Guitar-TECHS 58.9 -> 54.3%, GuitarSet 86.7 -> 83.1%)
+
+
+def normalize(x):
+    """Per-recording normalization: keep how each note differs from this recording's average recipe.
+    The last column (pitch) is left alone."""
+    if not NORMALIZE or len(x) == 0:
+        return x
+    x = x.clone()
+    x[:, :-1] -= x[:, :-1].mean(0, keepdim=True)
+    return x
+
+
 class TimbreNet(nn.Module):
     def __init__(self, n_in=2 * N_HARM + 1):
         super().__init__()
@@ -73,7 +87,7 @@ class TimbreNet(nn.Module):
 
 
 def train(data, epochs=30, lr=3e-3):
-    x = torch.cat([d[0] for d in data])
+    x = torch.cat([normalize(d[0]) for d in data])
     mask = torch.cat([d[1] for d in data])
     y = torch.cat([d[2] for d in data])
     model = TimbreNet()
@@ -88,15 +102,44 @@ def train(data, epochs=30, lr=3e-3):
     return model.eval()
 
 
+MODEL_PATH = "models/timbre.pt"
+
+
+def save(model, path=MODEL_PATH):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    torch.save(model.state_dict(), path)
+
+
+def load_model(path=MODEL_PATH):
+    model = TimbreNet()
+    model.load_state_dict(torch.load(path))
+    return model.eval()
+
+
+def audio_probs(model, wav, notes):
+    """String probabilities from the sound of each note: (start_s, midi) notes in a wav file -> 6 probs per note."""
+    if not notes:
+        return []
+    audio, sr = soundfile.read(wav, dtype="float32", always_2d=True)
+    audio = audio.mean(1)
+    x = torch.from_numpy(np.stack([harmonic_features(audio, sr, t, m) for t, m in notes]))
+    mask = torch.tensor([[0 <= m - o <= tab.MAX_FRET for o in tab.OPEN_STRINGS] for _, m in notes])
+    return probs(model, x, mask).tolist()
+
+
 def probs(model, x, mask):
     with torch.no_grad():
-        return model(x, mask).softmax(-1)
+        return model(normalize(x), mask).softmax(-1)
 
 
 if __name__ == "__main__":
     import neural
     dev = sorted({f"{p:02d}" for p in range(6)} - {TEST_PLAYER})
     paths = [f for f in sorted(glob.glob("data/guitarset/*.jams")) if os.path.basename(f)[:2] in dev and load_truth(f)]
+    if sys.argv[1:] == ["save"]:
+        torch.manual_seed(0)
+        save(train([recording_features(f) for f in paths]))
+        sys.exit(f"saved {MODEL_PATH} (trained on players {', '.join(dev)})")
     print(f"measuring harmonic recipes for {len(paths)} recordings (cached after the first run)...", flush=True)
     feats = {f: recording_features(f) for f in paths}
     song = lambda f: os.path.basename(f).split("_")[1].split("-")[0][-1]

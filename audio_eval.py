@@ -279,7 +279,7 @@ if __name__ == "__main__":
         sys.exit()
     if sys.argv[1:] == ["techs"]:
         def ymt3_techs(wav):
-            f = os.path.join("data/guitar-techs/ymt3", os.path.basename(wav)[:-4] + ".csv")
+            f = os.path.join("data/guitar-techs/ymt3_micamp", os.path.basename(wav)[:-4] + ".csv")
             if not os.path.exists(f):
                 return None
             with open(f) as fh:

@@ -402,3 +402,31 @@ Installed in its own venv (`third_party/demucs-venv`), model htdemucs_6s has a "
 audio on the Mac (with other jobs running). Added `tab.py --separate`. **Not measured**: we have no labeled band
 recordings, and I won't call it a win from one clip. A proper test needs mixed songs with known guitar notes
 (e.g. mix GuitarSet/Guitar-TECHS guitar with other stems, or a dataset with stems).
+
+### YourMT3+ vs Basic Pitch (the "better listener" test) — big win
+Test: GuitarSet progression 3, which YourMT3+'s checkpoint never trained on (it saw progressions 1-2).
+Basic Pitch trained on all of GuitarSet, so this test is *tilted toward Basic Pitch* and YourMT3+ still wins:
+| listener | precision | recall | F1 | end-to-end (DP) |
+|---|---|---|---|---|
+| Basic Pitch (tuned) | 79.8% | 75.2% | 77.4% | 51.6% |
+| **YourMT3+** | **86.5%** | **86.5%** | **86.5%** | **65.7%** |
+Why it's better: it's a big Transformer (audio → note "words", like translating a sentence) trained on many
+datasets and instruments; Basic Pitch is a tiny CNN built to run in a browser. Trade-off: ~1-4 s of compute per
+second of audio on the Mac CPU vs Basic Pitch's ~0.1 s. For an app that's fine (process once, then cache).
+
+### Demucs, measured (fake band mixes with known notes)
+10 GuitarSet recordings + real-song accompaniment (Sweet Child minus its guitar), equally loud. Basic Pitch F1:
+clean guitar 79.0% | guitar + band 65.9% | **Demucs(guitar + band) 76.5%**. Separation recovers most of the loss.
+How the test works: we can't label a real band recording, so we *make* one where we already know the guitar notes.
+
+### Best pipeline so far: YourMT3+ → DP × timbre = 74.7% end-to-end
+`tools/best_pipeline.py`, GuitarSet progression 3 (no model trained on it), each player held out:
+| listener | string picker | end-to-end | tab F1 |
+|---|---|---|---|
+| Basic Pitch | DP | 52.1% | 53.5% |
+| Basic Pitch | DP × timbre | 61.5% | 63.1% |
+| YourMT3+ | DP | 65.5% | 65.5% |
+| **YourMT3+** | **DP × timbre** | **74.7%** | **74.7%** |
+The two upgrades stack: a better listener (+13) and hearing the string (+9). Neither was "tweak the DP";
+both were "use a better model / better evidence". Caveat again: GuitarSet = one guitar, so timbre's share is
+flattered; on a new guitar expect less (see Guitar-TECHS).

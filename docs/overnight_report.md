@@ -11,10 +11,32 @@ the plan I worked from is `docs/night_plan.md`; the research review is `docs/lit
   fixed lone notes landing on fret 15, and made it robust to ghost notes.
 - **First test on data nobody trained on** (Guitar-TECHS: new player, new songs, electric guitar): scores drop a lot.
   Everything we built learned GuitarSet's 5 players. The data requests (DadaGP, GOAT) matter most now.
-- **YourMT3+** (the better listener): see the scoreboard below.
+- **YourMT3+ is a much better listener:** F1 86.5% vs Basic Pitch 77.4% on audio it never trained on (Basic Pitch did).
+- **Best full pipeline: YourMT3+ → DP × timbre = 74.7% end-to-end** (yesterday's best: 56%). `tools/best_pipeline.py`.
+- **Demucs works:** on fake band mixes it brings Basic Pitch F1 from 65.9% back to 76.5% (clean guitar: 79.0%).
 
-## Scoreboard
-(filled in at the end of the night)
+## Scoreboard (`python final_eval.py`)
+GuitarSet players 00-04, strict: every number is a **new player AND new songs**. End-to-end = audio → Basic Pitch →
+two-pass DP, % of all real notes heard and put on the right string+fret. Tab F1 also punishes fake notes.
+
+| method | true notes | end-to-end (audio) | tab F1 (audio) |
+|---|---|---|---|
+| DP | 76.1% ± 6.1 | 53.1% ± 5.6 | 54.7% ± 4.8 |
+| **DP × timbre** | **86.7% ± 2.6** | **63.7% ± 6.8** | **65.5% ± 5.1** |
+| hybrid (NN + DP) | 77.7% ± 5.1 | 55.7% ± 3.3 | 57.4% ± 2.1 |
+| hybrid × timbre | 82.3% ± 4.4 | 60.0% ± 4.6 | 61.8% ± 3.0 |
+
+Yesterday's best end-to-end was 56.1%, on a test that leaked songs. Caveat: every GuitarSet player used the same
+guitar, which flatters timbre. On an unseen player/guitar (Guitar-TECHS P3 music), true notes:
+DP 56.5% → DP × timbre (trained on GuitarSet + Guitar-TECHS P1-P2) **67.6%**; end-to-end 38.4% → 46.4%.
+
+### Best pipeline (`python tools/best_pipeline.py`, progression 3, new player AND new songs)
+| listener | string picker | end-to-end | tab F1 |
+|---|---|---|---|
+| Basic Pitch | DP | 52.1% | 53.5% |
+| Basic Pitch | DP × timbre | 61.5% | 63.1% |
+| YourMT3+ | DP | 65.5% | 65.5% |
+| **YourMT3+** | **DP × timbre** | **74.7%** | **74.7%** |
 
 ## What changed in the app (`tab.py`)
 - New default costs: high-fret penalty, no height push, first-note cost, low-fret tie-break.

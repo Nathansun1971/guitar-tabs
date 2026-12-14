@@ -210,7 +210,8 @@ if __name__ == "__main__":
         opts = {k: (float if k in ("dropout", "lr") else int)(v) for k, v in (a.split("=") for a in sys.argv[2:] if "=" in a)}
         # song group = progression number in the file name (00_BN1-129-Eb_comp -> "1"): 3 groups of 10 excerpts
         song = lambda f: os.path.basename(f).split("_")[1].split("-")[0][-1]
-        res = {k: {p: [0, 0] for p in dev} for k in ("NN alone", "hybrid")}
+        hyb_w = (0.3, 1)  # the hybrid at a few NN weights: the DP got much better overnight, so the NN may need less say
+        res = {k: {p: [0, 0] for p in dev} for k in ["DP alone", "NN alone"] + [f"hybrid W_NN={w}" for w in hyb_w]}
         for held in dev:
             for g in "123":
                 train_paths = [f for p in dev if p != held for f in paths[p] if song(f) != g]
@@ -219,7 +220,9 @@ if __name__ == "__main__":
                 model = train(train_data, **opts)
                 n = sum(len(d[3]) for _, d in test)
                 res["NN alone"][held][0] += accuracy(model, [d for _, d in test]) * n
-                res["hybrid"][held][0] += hybrid_accuracy(model, [f for f, _ in test], 1) * n
+                res["DP alone"][held][0] += hybrid_accuracy(model, [f for f, _ in test], 0) * n
+                for w in hyb_w:
+                    res[f"hybrid W_NN={w}"][held][0] += hybrid_accuracy(model, [f for f, _ in test], w) * n
                 for k in res:
                     res[k][held][1] += n
             print(f"held-out {held}: " + "   ".join(f"{k} {r[held][0] / r[held][1]:.1%}" for k, r in res.items()), flush=True)
@@ -228,7 +231,8 @@ if __name__ == "__main__":
             print(f"{k:10} mean {statistics.mean(accs):.1%} ± {statistics.stdev(accs):.1%}  (new player AND new songs"
                   + (", capo augmentation)" if aug else ")"))
         sys.exit()
-    W_NNS = (1, 3, 10)  # 1 was best (79.8%); differences between them are within noise  # how much the NN's opinion counts vs the hand-effort costs
+    # plain leave-one-player-out (leaks songs: prefer `strict`). How much the NN's opinion counts vs the effort costs:
+    W_NNS = (1, 3, 10)  # 1 was best (79.8%); differences between them were within noise
     scores = {"NN alone": []} | {f"hybrid W_NN={w}": [] for w in W_NNS}
     for held in dev:
         train_data = [d for p in dev if p != held for d in data[p]]

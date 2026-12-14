@@ -86,7 +86,8 @@ If a camera told the DP roughly where the hand is (the player's average fret ove
 76.7% → **91.7%** on GuitarSet and 56.5% → **72.9%** on a new guitar. That's a ceiling (perfect camera), but it's a
 bigger lever than timbre, and it targets exactly the errors that remain. With realistic tracking error of ±2 frets
 it still gets 86.2% / 68.2% (mean of 5 random draws); at ±4 frets the gain mostly disappears. **Target for the video work: know where the
-hand is within ~2 frets.** Strong case for Phase 2.75.
+hand is within ~2 frets.** And it stacks with timbre: on the new guitar, timbre 70.9% → timbre + video(±2) 76.1%.
+Strong case for Phase 2.75.
 
 ## Re-run tonight's numbers
 ```

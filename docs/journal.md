@@ -563,3 +563,8 @@ whether a big feature is worth building *before* building it.
   (no video: 76.7% / 56.5%). **Design target for Phase 2.75: hand position within ~2 frets.** And the noisier
   the tracking, the less the DP should trust it (lower W): at ±4, W=1 makes GuitarSet *worse* (72.7%).
   Same lesson as timbre and the NN: an extra opinion helps only if its weight matches how reliable it is.
+- Do video and timbre stack? Guitar-TECHS P3, true notes: DP 56.5% | DP × timbre 70.9% | DP + video(±2) 65.6% |
+  **DP × timbre + video(±2) 75.2%**. Yes, they add up (they catch partly different mistakes).
+  Caveat found along the way: "DP + video(±2)" was 70.2% in the previous run and 65.6% here; the only difference
+  is which random tracking errors were drawn. One random draw can swing ±5 points, so noisy-oracle numbers need
+  several seeds averaged before trusting them (not done tonight).

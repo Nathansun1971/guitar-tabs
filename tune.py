@@ -42,7 +42,7 @@ def accuracy(data):
 
 
 def set_weights(w):
-    tab.W_JUMP, tab.W_STRING, tab.W_HEIGHT, tab.W_SPAN = w
+    tab.W_JUMP, tab.W_STRING, tab.W_HEIGHT, tab.W_SPAN, tab.W_HIGH = w
 
 
 def learn(train, val, start, rounds=3, factors=(0, 0.5, 0.8, 1.25, 2), verbose=True):

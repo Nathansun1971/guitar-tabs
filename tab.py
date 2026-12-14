@@ -19,6 +19,8 @@ W_JUMP = 1.95    # per fret the hand moves
 W_STRING = 0.39  # per string crossed
 W_HEIGHT = 0.04  # per fret up the neck (0.3 pushed solos too low)
 W_SPAN = 1.0     # per fret between lowest and highest fretted finger in a shape
+W_HIGH = 0.5     # per fret above HIGH_FROM. Fixed Sweet Child 0/16 -> 16/16; GuitarSet 75.0 -> 75.7, Guitar-TECHS 54.5 -> 56.6
+HIGH_FROM = 12
 W_NN = 1         # per unit of NN "surprise" (-log probability) when a trained model is used (neural.py)
 
 CHORD_WINDOW = 0.05  # notes starting within 50 ms of each other are played together (one hand shape)
@@ -129,7 +131,7 @@ assert ((1, 3), (2, 2), (3, 0), (4, 1), (5, 0)) in shapes([48, 52, 55, 60, 64]) 
 assert all(len({s for s, _ in sh}) == 5 for sh in shapes([48, 52, 55, 60, 64]))  # never two notes on one string
 
 
-FEATURES = ("jump", "strings", "height", "span")
+FEATURES = ("jump", "strings", "height", "span", "high")
 
 
 def step_features(prev_shape, hand, shape):
@@ -138,7 +140,8 @@ def step_features(prev_shape, hand, shape):
     so notes inside that window need fingers, not a hand move. Returns (features, new hand position)."""
     fretted = [f for _, f in shape if f > 0]
     if not fretted:                   # all open strings: no fingers needed, the hand stays where it was
-        return (0, strings_between(prev_shape, shape), max(f for _, f in shape), 0), hand
+        top = max(f for _, f in shape)
+        return (0, strings_between(prev_shape, shape), top, 0, max(0, top - HIGH_FROM)), hand
     lo, hi = min(fretted), max(fretted)
     if hand is None:
         new_hand = lo
@@ -150,7 +153,7 @@ def step_features(prev_shape, hand, shape):
         new_hand = hand
     jump = abs(new_hand - hand) if hand is not None else 0
     span = hi - lo
-    return (jump, strings_between(prev_shape, shape), hi, span), new_hand
+    return (jump, strings_between(prev_shape, shape), hi, span, max(0, hi - HIGH_FROM)), new_hand
 
 
 def strings_between(prev_shape, shape):
@@ -159,7 +162,7 @@ def strings_between(prev_shape, shape):
 
 
 def weights():
-    return (W_JUMP, W_STRING, W_HEIGHT, W_SPAN)
+    return (W_JUMP, W_STRING, W_HEIGHT, W_SPAN, W_HIGH)
 
 
 def step_cost(prev_shape, hand, shape):
@@ -223,8 +226,9 @@ assert best_path([single([(3, 0), (2, 5)]), single([(3, 2), (2, 7)]), single([(4
 # teleport check: fret 15 -> open string -> fret 3 still costs the 12-fret jump
 assert step_features(((5, 0),), 15, ((5, 3),))[0][0] == 12
 # reach window: index at 5 covers 5..7, so fret 7 needs no hand move but fret 10 shifts the hand to 8
-assert step_features(((2, 5),), 5, ((2, 7),)) == ((0, 0, 7, 0), 5)
-assert step_features(((2, 5),), 5, ((2, 10),)) == ((3, 0, 10, 0), 8)
+assert step_features(((2, 5),), 5, ((2, 7),)) == ((0, 0, 7, 0, 0), 5)
+assert step_features(((2, 5),), 5, ((2, 10),)) == ((3, 0, 10, 0, 0), 8)
+assert step_features(((2, 15),), 15, ((2, 17),))[0][4] == 5  # fret 17 is 5 above HIGH_FROM
 # an extra per-shape cost (the NN's opinion) can override the effort costs: force the open G string
 assert best_path([single([(3, 0), (2, 5)]), single([(3, 2), (2, 7)])],
                  lambda k, sh: 0 if sh[0][0] == 3 else 50) == [((3, 0),), ((3, 2),)]

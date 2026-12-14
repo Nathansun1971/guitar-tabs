@@ -3,6 +3,8 @@
 python neural.py        -> for each dev player: train on the other 4, score the held-out one
                            (NN alone, and NN + DP hybrid at a few NN weights)
 python neural.py save   -> train on all dev players (00-04) and save to models/stringnet.pt for tab.py
+python neural.py strict -> new player AND new songs: GuitarSet players all play the same 30 songs, so plain
+                           leave-one-player-out lets the NN see the test songs (played by others) in training
 
 Model: each note becomes a small vector of facts (pitch, interval from the last note, time gap,
 chord size, which strings are possible and at what fret). A BiLSTM reads the whole sequence
@@ -149,6 +151,25 @@ if __name__ == "__main__":
     if sys.argv[1:] == ["save"]:
         save(train([d for p in dev for d in data[p]]))
         print(f"saved {MODEL_PATH} (trained on players {', '.join(dev)})")
+        sys.exit()
+    if sys.argv[1:] == ["strict"]:
+        # song group = progression number in the file name (00_BN1-129-Eb_comp -> "1"): 3 groups of 10 excerpts
+        song = lambda f: os.path.basename(f).split("_")[1].split("-")[0][-1]
+        res = {k: {p: [0, 0] for p in dev} for k in ("NN alone", "hybrid")}
+        for held in dev:
+            for g in "123":
+                train_data = [d for p in dev if p != held for f, d in zip(paths[p], data[p]) if song(f) != g]
+                test = [(f, d) for f, d in zip(paths[held], data[held]) if song(f) == g]
+                model = train(train_data)
+                n = sum(len(d[3]) for _, d in test)
+                res["NN alone"][held][0] += accuracy(model, [d for _, d in test]) * n
+                res["hybrid"][held][0] += hybrid_accuracy(model, [f for f, _ in test], 1) * n
+                for k in res:
+                    res[k][held][1] += n
+            print(f"held-out {held}: " + "   ".join(f"{k} {r[held][0] / r[held][1]:.1%}" for k, r in res.items()), flush=True)
+        for k, r in res.items():
+            accs = [a / n for a, n in r.values()]
+            print(f"{k:10} mean {statistics.mean(accs):.1%} ± {statistics.stdev(accs):.1%}  (new player AND new songs)")
         sys.exit()
     W_NNS = (1, 3, 10)  # 1 was best (79.8%); differences between them are within noise  # how much the NN's opinion counts vs the hand-effort costs
     scores = {"NN alone": []} | {f"hybrid W_NN={w}": [] for w in W_NNS}

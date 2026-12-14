@@ -43,6 +43,8 @@ Format: **what I said/asked → what we did → what happened → what I learned
 - **Said "continue making progress"** → tuned Basic Pitch's own settings on GuitarSet audio. The big find: its default drops notes shorter than 128 ms, which kills fast solo notes. Recall 67.5% → 75.3%; end-to-end DP 45.6% → 50.0%, hybrid 50.6% → 56.1%.
 - **Asked whether my input actually matters or if Claude could build it alone** → Claude can write the code, but my calls changed the project: reach window, the overfitting worry → cross-validation, "easy tabs" product goal. My job: decide what the product is for, play-test tabs, record test videos, understand it well enough to defend it in interviews.
 - **Said ready for ghost-note cleanup** → sorted the 9,923 fake notes by cause, then checked what each rule would wrongly delete. The overtone rule deletes as many real octaves as fakes. No rule added. Lesson: count what a filter wrongly removes, not just what it catches.
+- **Decided: my only goal is making the model as accurate as possible** → first checked whether our tests were honest. Found the NN had partly memorized songs (all players play the same 30): strict test NN 76.9% → 70.9%, hybrid 79.8% → 76.5%.
+- **Said "find a bunch of datasets and combine them"** → right instinct: the data is the limit. Found DadaGP (26k tabs), SynthTab (~13k hours synthesized audio + tabs), GAPS (14 h classical), EGDB (electric). Plan: cheapest wins first (try better existing listeners), request DadaGP for the NN.
 
 ---
 
@@ -53,5 +55,6 @@ Format: **what I said/asked → what we did → what happened → what I learned
 - Training loop: forward pass → loss → backprop → optimizer step, and what an epoch is
 - Saving a trained model to a file and loading it back (done: `models/stringnet.pt`; how state_dict works)
 - Precision vs recall vs F1
+- Leakage through shared songs, not just shared players
 - Basic Pitch's two grids (sounding vs starting) and what the thresholds do
 - Why −log(probability) turns "most likely" into "cheapest"

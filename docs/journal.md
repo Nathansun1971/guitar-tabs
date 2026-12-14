@@ -297,3 +297,19 @@ other/unexplained 45%, repeat of same pitch 19%, overtone 18.5%, right pitch but
 loudness). Telling them apart needs a better *listener* (e.g. a transcription model trained on guitar), not rules on its
 output. **Lesson:** always count what a filter wrongly removes, not just what it correctly removes. A rule that sounds
 obviously right ("overtones are fake") can be a wash.
+
+## 2026-12-13: the song-memory leak (`neural.py strict`)
+
+All 6 GuitarSet players play **the same 30 songs**. So "leave one player out" still trains on the test songs, played
+by the other 4 players. The NN could be memorizing songs, and a YouTube song is always new.
+Strict test: hold out a player AND a third of the songs (3 groups by progression number), train on the rest.
+
+| | new player | new player + new songs |
+|---|---|---|
+| NN alone | 76.9% | **70.9% ± 6.0%** |
+| hybrid (NN + DP) | 79.8% | **76.5% ± 5.3%** |
+
+(The strict version also trains on 1/3 less data, so part of the drop is that.) The hybrid holds up best because the DP's
+physical rules don't depend on memory. The DP itself (71.4%) has 4 weights and can't memorize songs.
+**Lesson:** leakage can hide in *what's shared* between train and test (songs), not just *who* is in them.
+The data is the limit, so the next move is more data.

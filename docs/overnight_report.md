@@ -62,6 +62,10 @@ DP 56.5% → DP × timbre trained on GuitarSet + Guitar-TECHS P1-P2: 67.6% → +
   strings are certain. Plain DP on them: 73.3%. Training timbre on its distorted Mesa tone helped most on another
   distorted tone it never heard (Plexi: 49.7 → 54.4%); a 4th clean-ish tone added nothing.
 
+- **YouTube-quality proxy** (GuitarSet degraded with phone EQ + echo + compression + 64k AAC): timbre still helps
+  (DP 75.9% → 84.4%), YourMT3+ still leads Basic Pitch (F1 82.5 vs 72.8), full pipeline on player 00: 74.9%.
+  For acoustic YouTube covers the evidence says `--listener ymt3 --timbre`; your own recordings should confirm it.
+
 ## What didn't work (and why that's useful)
 - Boosting open strings by hand before the DP: lower accuracy at every boost size. Features beat fudge factors.
 - Merging YourMT3+ and Basic Pitch notes: extra notes = as many fakes as real ones.

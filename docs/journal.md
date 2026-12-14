@@ -507,3 +507,13 @@ idea as the capo copies for the NN) closes the gap. But adding those copies to t
 EGDB's electric tests (JCjazz 54.6 → 52.7, Plexi 54.4 → 49.8; Guitar-TECHS unchanged). Not in the saved model yet;
 `timbre.degraded_features()` is ready for when real phone recordings can decide. Trade-offs like this are why a
 test set that matches the real use case matters more than any single score.
+
+### Listeners + full pipeline on YouTube-like audio (`tools/degrade_listeners.py`, player 00, progression 3)
+| | clean F1 | degraded F1 |
+|---|---|---|
+| Basic Pitch | 74.3% | 72.8% |
+| YourMT3+ | 86.2% | **82.5%** |
+YourMT3+ keeps a ~10-point lead on phone-quality audio. Full pipeline on the degraded audio, end-to-end:
+YourMT3+ → DP 71.4%, → DP × timbre 74.4% (trained clean), 74.9% (trained clean + degraded).
+One player (the easiest one, DP 85.5% on clean), so treat it as a sanity check, not a final number.
+For acoustic YouTube covers the evidence now points at: `--listener ymt3 --timbre`.

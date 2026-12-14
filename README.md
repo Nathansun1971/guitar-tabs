@@ -25,6 +25,9 @@ YouTube URL -> yt-dlp/ffmpeg -> audio clip
             -> ASCII tab
 ```
 
+`--best` = YourMT3+ + timbre: tries to match where the original player played (most accurate on our tests, slower).
+The default gives the easiest playable positions.
+
 A pitch tells you *what* note was played but not *where* on the neck. G3 can be played in 4 different places that
 all sound the same. Choosing positions is an optimization problem: each move between notes has a **cost** (fret
 jumps, strings crossed, hand stretch, very high frets), and a DP finds the sequence with the lowest total cost. It

@@ -347,9 +347,14 @@ if __name__ == "__main__":
     ap.add_argument("--nn", action="store_true", help="add the trained NN's string opinions to the DP (experimental)")
     ap.add_argument("--listener", choices=("basic-pitch", "ymt3"), default="basic-pitch",
                     help="which model hears the notes (ymt3 = YourMT3+, needs third_party/ setup, slower)")
+    ap.add_argument("--best", action="store_true",
+                    help="try to match where the original player played (YourMT3+ listener + timbre; slower). "
+                         "Without it you get the easiest playable positions.")
     ap.add_argument("--separate", action="store_true", help="isolate the guitar from a band recording first (Demucs)")
     ap.add_argument("--timbre", action="store_true", help="also use the sound of each note to guess its string (experimental)")
     args = ap.parse_args()
+    if args.best:  # 73.7% end-to-end on GuitarSet's unseen progression vs 52.1% for the default (journal)
+        args.listener, args.timbre = "ymt3", True
 
     wav = None
     if args.source.endswith(".csv"):

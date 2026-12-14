@@ -12,7 +12,7 @@ the plan I worked from is `docs/night_plan.md`; the research review is `docs/lit
 - **First test on data nobody trained on** (Guitar-TECHS: new player, new songs, electric guitar): scores drop a lot.
   Everything we built learned GuitarSet's 5 players. The data requests (DadaGP, GOAT) matter most now.
 - **YourMT3+ is a much better listener:** F1 86.5% vs Basic Pitch 77.4% on audio it never trained on (Basic Pitch did).
-- **Best full pipeline: YourMT3+ → DP × timbre = 74.7% end-to-end** (yesterday's best: 56%). `tools/best_pipeline.py`.
+- **Best full pipeline: YourMT3+ → DP × timbre = 73.7% end-to-end** (yesterday's best: 56%). `tools/best_pipeline.py`.
 - **Demucs works:** on fake band mixes it brings Basic Pitch F1 from 65.9% back to 76.5% (clean guitar: 79.0%).
 
 ## Scoreboard (`python final_eval.py`)
@@ -34,9 +34,9 @@ DP 56.5% → DP × timbre (trained on GuitarSet + Guitar-TECHS P1-P2) **67.6%**;
 | listener | string picker | end-to-end | tab F1 |
 |---|---|---|---|
 | Basic Pitch | DP | 52.1% | 53.5% |
-| Basic Pitch | DP × timbre | 61.5% | 63.1% |
+| Basic Pitch | DP × timbre | 60.7% | 62.3% |
 | YourMT3+ | DP | 65.5% | 65.5% |
-| **YourMT3+** | **DP × timbre** | **74.7%** | **74.7%** |
+| **YourMT3+** | **DP × timbre** | **73.7%** | **73.7%** |
 
 ## What changed in the app (`tab.py`)
 - New default costs: high-fret penalty, no height push, first-note cost, low-fret tie-break.

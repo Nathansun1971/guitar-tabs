@@ -73,7 +73,7 @@ Stack: Python (main), basic web frontend later.
   - DP fixes: high-fret penalty W_HIGH 0.5 above fret 12 (Sweet Child 0/16 -> 16/16), W_HEIGHT 0.04 -> 0.001, first note pays its own cost, two-pass DP (notes with velocity < 60 can't steer the hand).
   - Timbre (`timbre.py`, my week-1 idea: same note sounds different per string): overtone recipe -> MLP -> string probs, used as a DP cost. Strict GuitarSet DP 76.1 -> 86.7%. On a new guitar (Guitar-TECHS P3) +11 only when also trained on Guitar-TECHS P1-P2. `--timbre`, opt-in (hurt our 2 YouTube clips).
   - YourMT3+ beats Basic Pitch on unseen GuitarSet progression 3: F1 86.5 vs 77.4. `tab.py --listener ymt3`.
-  - Best pipeline (`tools/best_pipeline.py`): YourMT3+ -> DP x timbre = 74.7% end-to-end (Basic Pitch -> DP: 52.1%).
+  - Best pipeline (`tools/best_pipeline.py`): YourMT3+ -> DP x timbre = 73.7% end-to-end (Basic Pitch -> DP: 52.1%).
   - Demucs `--separate` (own venv): fake band mixes, Basic Pitch F1 65.9 -> 76.5 (clean 79.0). `tools/demucs_test.py`.
   - The NN hybrid now adds little over the improved DP; `final_eval.py` is the one consistent scoreboard.
 - Next: decide default pipeline (YourMT3+ + timbre?) after checking real YouTube clips; more varied data for timbre and the NN (GOAT, DadaGP, EGDB); then video or web app.

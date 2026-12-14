@@ -46,9 +46,9 @@ right string+fret.
 | listener | string picker | end-to-end | tab F1 |
 |---|---|---|---|
 | Basic Pitch | DP | 52.1% | 53.5% |
-| Basic Pitch | DP × timbre | 61.5% | 63.1% |
+| Basic Pitch | DP × timbre | 60.7% | 62.3% |
 | YourMT3+ | DP | 65.5% | 65.5% |
-| **YourMT3+** | **DP × timbre** | **74.7%** | **74.7%** |
+| **YourMT3+** | **DP × timbre** | **73.7%** | **73.7%** |
 
 **Listeners** (`python audio_eval.py compare`, same recordings): Basic Pitch F1 77.4%, YourMT3+ F1 86.5%.
 

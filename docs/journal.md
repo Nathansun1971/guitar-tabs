@@ -489,3 +489,5 @@ test that looks like YouTube covers (e.g. Nathan recording himself playing known
   something different on the unlabeled YouTube clips. **The missing piece is a labeled test that sounds like a
   YouTube cover** (phone/camera mic, room sound, acoustic). Nathan recording ~10 short clips of known tabs would fix
   that, and it's the same test set the video plan needs.
+- Best pipeline rerun with timbre v2 (decay): YourMT3+ → DP × timbre 73.7% ± 4.5 (v1: 74.7%). Within noise;
+  v2 kept because it transfers better to new guitars. README/report now quote the current-code number.

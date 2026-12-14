@@ -17,48 +17,58 @@ D|---------------------------12-12-------------------------
 
 ```
 YouTube URL -> yt-dlp/ffmpeg -> audio clip
-            -> Basic Pitch (Spotify's neural net) -> notes (pitch + timing)
+            -> (--separate) Demucs: keep only the guitar from a band recording
+            -> listener: Basic Pitch (default, fast) or YourMT3+ (--listener ymt3, much more accurate) -> notes
             -> every (string, fret) each note could be played at
+            -> (--timbre) each note's overtone "recipe" -> how likely each string is
             -> dynamic programming (Viterbi) -> the least-effort fingering for the whole song
             -> ASCII tab
 ```
 
-A pitch tells you *what* note was played but not *where* on the neck. G3 can be played in 4 different places that all sound the same. Choosing positions is an optimization problem: each move between notes has a **cost** (fret jumps, strings crossed, how high up the neck), and a DP finds the sequence with the lowest total cost. It plans the whole phrase at once instead of picking note by note, so it keeps the hand in one position when later notes need to be up the neck.
+A pitch tells you *what* note was played but not *where* on the neck. G3 can be played in 4 different places that
+all sound the same. Choosing positions is an optimization problem: each move between notes has a **cost** (fret
+jumps, strings crossed, hand stretch, very high frets), and a DP finds the sequence with the lowest total cost. It
+plans the whole phrase at once instead of picking note by note. Thick and thin strings also *sound* slightly
+different at the same pitch (timbre), so a small classifier listens to each note's overtones and adds its opinion
+as one more cost.
 
-`python viz.py` writes `viz.html`, which charts the hand's path for the naive "lowest fret" rule, the DP and a real human tab, so you can see the difference.
+`python viz.py` writes `viz.html`, which charts the hand's path for the naive "lowest fret" rule, the DP and a real
+human tab.
 
-## Evaluation
+## Results
 
-`python eval.py` scores the fret assignment against [GuitarSet](https://guitarset.weebly.com/), 360 recordings where every note's true string is known: what % of notes we place on the same string and fret as the real guitarist.
+All numbers are **strict**: tested on a guitarist AND songs the model never saw (GuitarSet, players 00-04;
+player 05 is kept untouched as the final test). "End-to-end" = % of all real notes that were heard AND put on the
+right string+fret.
 
-| method | solo | comp | all |
+**Full pipeline** (`python tools/best_pipeline.py`, GuitarSet progression 3, which no model trained on):
+
+| listener | string picker | end-to-end | tab F1 |
 |---|---|---|---|
-| naive (lowest fret) | 32.5% | 52.0% | 46.7% |
-| DP, first hand-picked weights | 36.4% | 58.4% | 52.4% |
-| DP, weights tuned on dev | 44.0% | 72.3% | 64.6% |
-| DP + chord shapes and hand span | 43.9% | 81.6% | 71.3% |
-| + weights learned on train split | 45.3% | 81.7% | 71.8% |
-| + hand reach window (positions) | 53.3% | 83.2% | 75.0% |
+| Basic Pitch | DP | 52.1% | 53.5% |
+| Basic Pitch | DP × timbre | 61.5% | 63.1% |
+| YourMT3+ | DP | 65.5% | 65.5% |
+| **YourMT3+** | **DP × timbre** | **74.7%** | **74.7%** |
 
-Honest version, **leave-one-player-out cross-validation** (train on 4 guitarists, test on the 5th):
+**Listeners** (`python audio_eval.py compare`, same recordings): Basic Pitch F1 77.4%, YourMT3+ F1 86.5%.
 
-| method | mean ± spread across players |
-|---|---|
-| DP, weights learned on the other players | 71.4% ± 7.5% |
-| BiLSTM neural net (`neural.py`) | 76.9% ± 2.6% |
-| NN + DP hybrid (`tab.py --nn`) | 79.8% ± 2.7% |
+**String pickers given the true notes** (`python final_eval.py`):
 
-On **real audio** (`python audio_eval.py`: GuitarSet mic recordings -> Basic Pitch -> string picking, dev players):
-
-| | result |
-|---|---|
-| | Basic Pitch defaults | tuned (`audio_eval.py tune`) |
+| method | true notes | end-to-end (Basic Pitch) |
 |---|---|---|
-| Basic Pitch: precision / recall / F1 | 83.8% / 67.5% / 74.8% | 80.3% / 75.3% / 77.7% |
-| string+fret right, of notes heard correctly (DP / hybrid) | 67.2% / 74.9% | 66.0% / 74.5% |
-| end-to-end: all real notes heard AND placed right (DP / hybrid) | 45.6% / 50.6% | **50.0% / 56.1%** |
+| naive (lowest fret) | 46.7% | |
+| DP (hand-built costs) | 76.1% ± 6.1 | 53.1% |
+| **DP × timbre** | **86.7% ± 2.6** | **63.7%** |
+| BiLSTM NN + DP (`--nn`) | 77.7% ± 5.1 | 55.7% |
 
-Dev set (players 00-04, 53,761 notes). Player 05 is held out as the test set. To get the labels:
+**A different guitar** (Guitar-TECHS player 3: electric, new player, new songs): DP 56.5% → DP × timbre 67.6% on
+true notes, when timbre also trains on Guitar-TECHS players 1-2. Everything drops on a new source; more varied
+training data is the main lever left.
+
+**Band recordings:** on fake band mixes with known guitar notes, Basic Pitch F1 drops 79.0% → 65.9%; Demucs
+separation first (`--separate`) brings it back to 76.5%.
+
+To get the labels:
 ```
 mkdir -p data/guitarset && cd data/guitarset
 curl -L -o annotation.zip "https://zenodo.org/records/3371780/files/annotation.zip?download=1" && unzip annotation.zip
@@ -71,6 +81,7 @@ python3.11 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 brew install yt-dlp ffmpeg
 ```
+YourMT3+ and Demucs each live in their own venv under `third_party/` (see `tools/ymt3_transcribe.py`).
 
 ## Status
 
@@ -79,9 +90,13 @@ brew install yt-dlp ffmpeg
 - [x] DP fret assignment with a hand-built cost function
 - [x] Track hand position + hand-span cost
 - [x] Chords as one hand shape (one note per string, limited span)
-- [ ] Clean up noisy notes
+- [x] Better listener (YourMT3+) and guitar separation (Demucs)
+- [x] Hear the string from the sound (timbre)
+- [ ] Clean up noisy notes (rules failed; a better listener helped instead)
 - [x] Evaluate against human tabs (GuitarSet)
 - [x] Learn the cost weights from data (`tune.py`)
+- [x] Neural string picker (`neural.py`)
+- [ ] More training data (DadaGP, GOAT requested)
 - [ ] Web app
 
 Learning notes for every concept along the way: [`docs/journal.md`](docs/journal.md).

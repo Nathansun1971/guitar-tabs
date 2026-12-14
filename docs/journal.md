@@ -430,3 +430,4 @@ How the test works: we can't label a real band recording, so we *make* one where
 The two upgrades stack: a better listener (+13) and hearing the string (+9). Neither was "tweak the DP";
 both were "use a better model / better evidence". Caveat again: GuitarSet = one guitar, so timbre's share is
 flattered; on a new guitar expect less (see Guitar-TECHS).
+- Timbre weight sweep (0.5 / 1 / 2 / 4): W=1 is best or tied on GuitarSet (74.7%) and Guitar-TECHS (67.6-67.8%). Kept 1.

@@ -65,12 +65,16 @@ right string+fret.
 | BiLSTM NN + DP (`--nn`) | 77.7% ± 4.8 | 54.7% |
 | NN (light) + DP × timbre | 85.3% ± 3.5 | 62.1% |
 
-**A different guitar** (Guitar-TECHS player 3: electric, new player, new songs): DP 56.5% → DP × timbre 67.6% on
-true notes, when timbre also trains on Guitar-TECHS players 1-2. Everything drops on a new source; more varied
-training data is the main lever left.
+**A different guitar** (Guitar-TECHS player 3: electric, new player, new songs): DP 56.5% → DP × timbre 70.5% on
+true notes, with timbre trained on GuitarSet + Guitar-TECHS players 1-2 + EGDB (3 amp tones). Everything drops on a
+new source; more varied training data keeps helping.
+
+**Video (planned):** `python tools/video_oracle.py` simulates a camera that knows roughly where the fretting hand
+is. With ±2 frets of tracking error it lifts the DP from 76.7% to 86.2% (GuitarSet) and 56.5% to 68.2% (new
+guitar), and it stacks with timbre (70.9% → 76.1% on the new guitar).
 
 **Band recordings:** on fake band mixes with known guitar notes, Basic Pitch F1 drops 79.0% → 65.9%; Demucs
-separation first (`--separate`) brings it back to 76.5%.
+separation first (`--separate`) brings it back to 76.5%, and it does no harm on solo guitar.
 
 To get the labels:
 ```

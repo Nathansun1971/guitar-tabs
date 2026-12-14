@@ -541,3 +541,16 @@ Both are legit; they're different features. So `tab.py` now has: default = easie
 So the remaining error is mostly "this player sits higher up the neck than our hand model likes". That's style,
 not physics → good next ideas: a per-song "position" estimate (the video plan does exactly this: the hand's
 position on the neck tells the DP where to be), or a user knob ("easy / as played / high position").
+
+### Upper bound for the video idea (`tools/video_oracle.py`)
+"Oracle" experiment: pretend a camera tells the DP roughly where the fretting hand is (the real player's average
+fretted position over a 2-second window, so smooth and coarse like hand tracking would be). Extra DP cost:
+W_VIDEO × |lowest fret of the shape − hint| (open strings free). True notes, no timbre/NN:
+| | no video | W=0.2 | W=0.5 | W=1 |
+|---|---|---|---|---|
+| GuitarSet dev | 76.7% | 87.5% | 90.4% | **91.7%** |
+| Guitar-TECHS P3 (new guitar) | 56.5% | 63.6% | 70.5% | **72.9%** |
+This is the *ceiling*: a perfect camera. Real MediaPipe tracking will be noisier, so the real gain is smaller.
+But it says the video plan is aimed at the right problem: the remaining errors are mostly "wrong area of the
+neck", and that's what a camera sees and audio can't. An oracle test like this is a cheap way to decide
+whether a big feature is worth building *before* building it.

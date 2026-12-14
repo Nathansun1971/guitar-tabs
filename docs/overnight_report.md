@@ -81,6 +81,11 @@ DP 56.5% → DP × timbre trained on GuitarSet + Guitar-TECHS P1-P2: 67.6% → +
 - Check email for DadaGP / GOAT replies.
 - Read the scoreboard and the journal's overnight section; the "still fuzzy on" list in `docs/progress.md` grew.
 
+## Last experiment: is your video idea worth building? (`tools/video_oracle.py`)
+If a camera told the DP roughly where the hand is (the player's average fret over 2 s), the plain DP would go
+76.7% → **91.7%** on GuitarSet and 56.5% → **72.9%** on a new guitar. That's a ceiling (perfect camera), but it's a
+bigger lever than timbre, and it targets exactly the errors that remain. Strong case for Phase 2.75.
+
 ## Re-run tonight's numbers
 ```
 python final_eval.py                 # string-picker scoreboard (GuitarSet, strict)
@@ -90,6 +95,7 @@ python audio_eval.py techs           # both listeners on Guitar-TECHS (electric)
 python tools/egdb_timbre.py mesa     # timbre trained on more guitars, tested on unseen amps/guitar
 python tools/degrade_test.py         # YouTube-like audio proxy
 python tools/demucs_test.py          # Demucs on fake band mixes
+python tools/video_oracle.py         # how much a hand-position hint (video) could help
 ```
 (Use `.venv/bin/python`. YourMT3+ / Demucs runs need their own venvs under `third_party/`.)
 

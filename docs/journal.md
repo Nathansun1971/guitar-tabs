@@ -525,3 +525,5 @@ Happy Birthday, the default (DP alone) gives open-position chords near the nut; 
 moves to frets 5-7 because it *hears* that the notes sound like they're on thicker strings higher up.
 Both are legit; they're different features. So `tab.py` now has: default = easiest playable positions;
 `--best` = try to copy the original player. A future web app could show both ("easy version" / "as played").
+- Decay window gap sweep: 60 ms 87.5% / 100 ms 87.2% / 150 ms 87.3% (open strings 89.2 / 91.4 / 90.9). Noise-level;
+  kept 100 ms. When every setting scores the same, the feature matters, the exact knob doesn't.

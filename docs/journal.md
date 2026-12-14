@@ -527,3 +527,6 @@ Both are legit; they're different features. So `tab.py` now has: default = easie
 `--best` = try to copy the original player. A future web app could show both ("easy version" / "as played").
 - Decay window gap sweep: 60 ms 87.5% / 100 ms 87.2% / 150 ms 87.3% (open strings 89.2 / 91.4 / 90.9). Noise-level;
   kept 100 ms. When every setting scores the same, the feature matters, the exact knob doesn't.
+- Demucs on audio that's already solo guitar (10 GuitarSet recordings, Basic Pitch F1): clean 79.0 → 79.4,
+  YouTube-like degraded 78.2 → 77.9. Neutral on solo guitar, +10.6 on band mixes → `--separate` is safe to use
+  whenever there might be other instruments. Cost: ~1-2 s per second of audio. Could become the default.

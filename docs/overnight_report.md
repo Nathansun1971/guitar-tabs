@@ -14,7 +14,7 @@ the plan I worked from is `docs/night_plan.md`; the research review is `docs/lit
   Everything we built learned GuitarSet's 5 players. The data requests (DadaGP, GOAT) matter most now.
 - **YourMT3+ is a much better listener:** F1 86.5% vs Basic Pitch 77.4% on audio it never trained on (Basic Pitch did).
 - **Best full pipeline: YourMT3+ → DP × timbre = 73.7% end-to-end** (yesterday's best: 56%). `tools/best_pipeline.py`.
-- **Demucs works:** on fake band mixes it brings Basic Pitch F1 from 65.9% back to 76.5% (clean guitar: 79.0%).
+- **Demucs works:** on fake band mixes it brings Basic Pitch F1 from 65.9% back to 76.5% (clean guitar: 79.0%), and it does no harm on solo guitar (79.0 → 79.4), so `--separate` is safe on anything.
 
 ## Scoreboard (`python final_eval.py`)
 GuitarSet players 00-04, strict: every number is a **new player AND new songs**. End-to-end = audio → Basic Pitch →

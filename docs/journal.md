@@ -380,3 +380,19 @@ recipe + pitch -> string. Acoustic-trained timbre on Guitar-TECHS **electric** s
 - Decision: `tab.py --timbre` is opt-in, like `--nn`. To make timbre work for real it needs training audio from
   many guitars and mics: GOAT (amp-augmented), EGDB, Guitar-TECHS players 1-2.
   Lesson: a +10 that comes from one guitar is really "+10 on that guitar". Always test on a different source.
+
+### Re-learning the DP weights with the new high-fret cost
+Coordinate descent (`tune.py learn`) halved W_JUMP and W_STRING: GuitarSet +0.3, Guitar-TECHS +0.4, but the Sweet
+Child riff dropped 16/16 → 11/16. Gains that small are noise; a clear regression on a real riff isn't. Kept the
+current weights. The DP's hand-built weights are near their limit: the remaining gains are in data and timbre.
+
+### Timbre trained on more guitars (the fix for "it learned one guitar")
+Added Guitar-TECHS players 1-2 (single notes + scales, mic and direct input: 14,742 notes, other guitars/amps) to
+the timbre training. Test: Guitar-TECHS player 3's music (unseen player and songs):
+| P3 music, mic | no timbre | GuitarSet-only timbre | GuitarSet + TECHS P1-P2 |
+|---|---|---|---|
+| true notes | 56.5% | 58.9% | **67.6%** |
+| end-to-end (Basic Pitch) | 38.4% | 40.6% | **46.4%** |
+**More guitars in training = timbre transfers.** (Caveat: Guitar-TECHS players may share some recording gear.)
+Still scrambles our 2 YouTube clips, and the Sweet Child clip is a full band with distortion: other instruments'
+overtones pollute each note's recipe. Timbre stays opt-in; isolating the guitar first (Demucs) is the likely next step.

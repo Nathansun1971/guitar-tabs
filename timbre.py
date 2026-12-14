@@ -103,6 +103,28 @@ def train(data, epochs=30, lr=3e-3):
 
 
 MODEL_PATH = "models/timbre.pt"
+TECHS_TRAIN = "data/guitar-techs/P[12]_*"  # Guitar-TECHS players 1-2 (single notes, scales): other guitars/amps
+
+
+def techs_features():
+    """Recipes from Guitar-TECHS players 1-2 (mic and direct-input versions of every recording). Training on more
+    than one guitar is what makes timbre transfer: P3 music true notes 58.9% -> 67.6% (journal)."""
+    from audio_eval import load_techs
+    out = []
+    for d in sorted(glob.glob(TECHS_TRAIN)):
+        for mid in sorted(glob.glob(d + "/midi/*.mid")):
+            truth = load_techs(mid)
+            tag = os.path.basename(mid)[len("midi_"):-4]
+            for kind in ("micamp", "directinput"):
+                wav = f"{d}/audio/{kind}/{kind}_{tag}.wav"
+                if truth and os.path.exists(wav):
+                    notes = [(t, m) for t, m, _ in truth]
+                    audio, sr = soundfile.read(wav, dtype="float32", always_2d=True)
+                    audio = audio.mean(1)
+                    x = torch.from_numpy(np.stack([harmonic_features(audio, sr, t, m) for t, m in notes]))
+                    mask = torch.tensor([[0 <= m - o <= tab.MAX_FRET for o in tab.OPEN_STRINGS] for _, m in notes])
+                    out.append((x, mask, torch.tensor([s for _, _, (s, _) in truth])))
+    return out
 
 
 def save(model, path=MODEL_PATH):
@@ -138,8 +160,9 @@ if __name__ == "__main__":
     paths = [f for f in sorted(glob.glob("data/guitarset/*.jams")) if os.path.basename(f)[:2] in dev and load_truth(f)]
     if sys.argv[1:] == ["save"]:
         torch.manual_seed(0)
-        save(train([recording_features(f) for f in paths]))
-        sys.exit(f"saved {MODEL_PATH} (trained on players {', '.join(dev)})")
+        extra = techs_features()
+        save(train([recording_features(f) for f in paths] + extra))
+        sys.exit(f"saved {MODEL_PATH} (GuitarSet players {', '.join(dev)} + {len(extra)} Guitar-TECHS P1-P2 recordings)")
     print(f"measuring harmonic recipes for {len(paths)} recordings (cached after the first run)...", flush=True)
     feats = {f: recording_features(f) for f in paths}
     song = lambda f: os.path.basename(f).split("_")[1].split("-")[0][-1]

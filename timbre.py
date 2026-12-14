@@ -142,9 +142,9 @@ def load_egdb(clip):
     return sorted((n.start, n.pitch, (s, n.pitch - tab.OPEN_STRINGS[s])) for i, s in zip(ins, strings) for n in i.notes)
 
 
-def egdb_features(amps=("DI", "Marshall")):
-    """Recipes from EGDB training clips (electric guitar; clean DI + a Marshall amp tone). Guitar-TECHS P3:
-    67.8 -> 70.2% when added (journal)."""
+def egdb_features(amps=("DI", "Marshall", "Mesa")):
+    """Recipes from EGDB training clips (electric guitar; clean DI + Marshall + high-gain Mesa amp). Guitar-TECHS P3:
+    67.8 -> 70.5%, unseen Plexi amp 43.1 -> 54.4% when added (journal)."""
     out = []
     for f in sorted(glob.glob(f"{EGDB}/audio_label/*.midi")):
         clip = int(os.path.basename(f).split(".")[0])

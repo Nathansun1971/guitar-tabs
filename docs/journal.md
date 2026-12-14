@@ -475,3 +475,12 @@ test that looks like YouTube covers (e.g. Nathan recording himself playing known
 - Listener rematch on EGDB test clips (electric, JCjazz amp): Basic Pitch F1 74.3%, YourMT3+ 75.3% (end-to-end
   DP 36.4 vs 39.5%). So YourMT3+ ≥ Basic Pitch on 2 of 3 test sets; its collapse is Guitar-TECHS-specific.
   Updated rule: YourMT3+ for acoustic (+9 F1); for electric it's a coin flip, test on your own audio.
+- More EGDB amp tones in timbre training (`tools/egdb_timbre.py mesa`), true notes, DP × timbre:
+  | training adds | JCjazz (unseen amp) | Plexi (unseen crunchy amp) | Guitar-TECHS P3 |
+  |---|---|---|---|
+  | nothing (no timbre at all) | 51.5% | 51.5% | 56.5% |
+  | DI + Marshall | 52.4% | 49.7% | 70.2% |
+  | **DI + Marshall + Mesa (high gain)** | **54.6%** | **54.4%** | **70.5%** |
+  | all 4 tones (+ Ftwin, clean-ish) | 53.0% | 52.4% | 70.2% |
+  The distorted tone (Mesa) helped most on the other distorted tone (Plexi). The 4th clean-ish tone added nothing:
+  variety matters, not just volume. Saved model uses DI + Marshall + Mesa.

@@ -60,6 +60,12 @@ Format: **what I said/asked → what we did → what happened → what I learned
   - Biggest open problem: no labeled audio that sounds like a YouTube cover → I should record myself playing
     known tabs (also needed for the video idea).
 
+## 2026-12-14: Scope decision
+- I said: make it acoustic-only. Electric (distortion, amps) is where the listener and timbre fall apart.
+- Decided: target = acoustic guitar (solo or with a band via `--separate`). Electric stays "might work, not promised".
+- Keep the electric data (EGDB, Guitar-TECHS) in timbre training anyway: more guitars made it generalize better.
+- Next: phone clips (acoustic, filmed with the neck in view) decide the acoustic defaults (`--best` or not).
+
 ---
 
 ## Things I'm still fuzzy on (revisit)

@@ -517,3 +517,11 @@ YourMT3+ keeps a ~10-point lead on phone-quality audio. Full pipeline on the deg
 YourMT3+ → DP 71.4%, → DP × timbre 74.4% (trained clean), 74.9% (trained clean + degraded).
 One player (the easiest one, DP 85.5% on clean), so treat it as a sanity check, not a final number.
 For acoustic YouTube covers the evidence now points at: `--listener ymt3 --timbre`.
+
+### Two different goals: "easy to play" vs "where the original player played"
+Every score in this project measures goal 2: did we put each note where the *recording's* guitarist did?
+Your product idea from earlier was goal 1: a tab that sounds right and is easy to play. The two disagree: on
+Happy Birthday, the default (DP alone) gives open-position chords near the nut; `--best` (YourMT3+ + timbre)
+moves to frets 5-7 because it *hears* that the notes sound like they're on thicker strings higher up.
+Both are legit; they're different features. So `tab.py` now has: default = easiest playable positions;
+`--best` = try to copy the original player. A future web app could show both ("easy version" / "as played").

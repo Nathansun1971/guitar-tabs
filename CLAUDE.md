@@ -71,7 +71,7 @@ Stack: Python (main), basic web frontend later.
 - Data access requests (me): DadaGP email drafted in Gmail to p.p.sarmento@qmul.ac.uk (confirmed on his late-2025 papers) + emperorcj@gmail.com (CJ Carr, Dadabots; from the 2021 paper). GOAT (2025, same QMUL group: 5.9 h real electric guitar DI + tabs with string/fret, 29.5 h amp-augmented) -> request on zenodo.org/records/15690894. Also read: MIDI-to-Tab (arXiv 2408.05024), a Transformer for exactly our stage 2; no public code found yet.
 - Overnight Dec 13-14 (Claude alone; full report `docs/overnight_report.md`):
   - DP fixes: high-fret penalty W_HIGH 0.5 above fret 12 (Sweet Child 0/16 -> 16/16), W_HEIGHT 0.04 -> 0.001, first note pays its own cost, two-pass DP (notes with velocity < 60 can't steer the hand).
-  - Timbre (`timbre.py`, my week-1 idea: same note sounds different per string): overtone recipe -> MLP -> string probs, used as a DP cost. Strict GuitarSet DP 76.1 -> 86.7%. On a new guitar (Guitar-TECHS P3) +11 only when also trained on Guitar-TECHS P1-P2. `--timbre`, opt-in (hurt our 2 YouTube clips).
+  - Timbre (`timbre.py`, my week-1 idea: same note sounds different per string): overtone recipe -> MLP -> string probs, used as a DP cost. Strict GuitarSet DP 76.1 -> 87.2% (v2, decay features). On a new guitar (Guitar-TECHS P3) +11 only when also trained on Guitar-TECHS P1-P2. `--timbre`, opt-in (hurt our 2 YouTube clips).
   - YourMT3+ beats Basic Pitch on unseen GuitarSet progression 3: F1 86.5 vs 77.4. `tab.py --listener ymt3`.
   - Best pipeline (`tools/best_pipeline.py`): YourMT3+ -> DP x timbre = 73.7% end-to-end (Basic Pitch -> DP: 52.1%).
   - Demucs `--separate` (own venv): fake band mixes, Basic Pitch F1 65.9 -> 76.5 (clean 79.0). `tools/demucs_test.py`.

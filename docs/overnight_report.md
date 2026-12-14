@@ -22,9 +22,14 @@ two-pass DP, % of all real notes heard and put on the right string+fret. Tab F1 
 | method | true notes | end-to-end (audio) | tab F1 (audio) |
 |---|---|---|---|
 | DP | 76.1% ± 6.1 | 53.1% ± 5.6 | 54.7% ± 4.8 |
-| **DP × timbre** | **86.7% ± 2.6** | **63.7% ± 6.8** | **65.5% ± 5.1** |
-| hybrid (NN + DP) | 77.7% ± 5.1 | 55.7% ± 3.3 | 57.4% ± 2.1 |
-| hybrid × timbre | 82.3% ± 4.4 | 60.0% ± 4.6 | 61.8% ± 3.0 |
+| **DP × timbre** | **87.2% ± 2.9** | **64.0% ± 7.1** | **65.8% ± 5.4** |
+| hybrid (NN + DP) | 77.7% ± 4.8 | 54.7% ± 4.1 | 56.3% ± 3.8 |
+| hybrid × timbre | 81.7% ± 3.7 | 58.4% ± 4.3 | 60.1% ± 3.0 |
+| light hybrid × timbre (NN weight 0.3) | 85.3% ± 3.5 | 62.1% ± 5.7 | 63.9% ± 4.0 |
+
+Timbre = v2 (decay features). NN = hidden 128, dropout 0.4, capo copies + Basic Pitch's messy notes.
+Once timbre is in, the NN only gets in the way: timbre already says what the NN was guessing (which string), and
+says it from actual sound instead of from other players' habits.
 
 Yesterday's best end-to-end was 56.1%, on a test that leaked songs. Caveat: every GuitarSet player used the same
 guitar, which flatters timbre. On an unseen player/guitar (Guitar-TECHS P3 music), true notes:

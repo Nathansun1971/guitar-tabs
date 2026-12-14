@@ -491,3 +491,7 @@ test that looks like YouTube covers (e.g. Nathan recording himself playing known
   that, and it's the same test set the video plan needs.
 - Best pipeline rerun with timbre v2 (decay): YourMT3+ → DP × timbre 73.7% ± 4.5 (v1: 74.7%). Within noise;
   v2 kept because it transfers better to new guitars. README/report now quote the current-code number.
+- Final scoreboard (`final_eval.py`, timbre v2, bigger NN): DP × timbre 87.2% true notes / 64.0% end-to-end
+  (Basic Pitch) is the best string picker. Light hybrid × timbre 85.3 / 62.1, hybrid × timbre 81.7 / 58.4.
+  The NN and timbre answer the same question (which string?); timbre answers it from evidence, the NN from
+  habits of 5 players, so stacking the NN on top only adds noise. NN stays opt-in until DadaGP-sized data.

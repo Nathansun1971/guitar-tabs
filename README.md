@@ -58,8 +58,9 @@ right string+fret.
 |---|---|---|
 | naive (lowest fret) | 46.7% | |
 | DP (hand-built costs) | 76.1% ± 6.1 | 53.1% |
-| **DP × timbre** | **86.7% ± 2.6** | **63.7%** |
-| BiLSTM NN + DP (`--nn`) | 77.7% ± 5.1 | 55.7% |
+| **DP × timbre** | **87.2% ± 2.9** | **64.0%** |
+| BiLSTM NN + DP (`--nn`) | 77.7% ± 4.8 | 54.7% |
+| NN (light) + DP × timbre | 85.3% ± 3.5 | 62.1% |
 
 **A different guitar** (Guitar-TECHS player 3: electric, new player, new songs): DP 56.5% → DP × timbre 67.6% on
 true notes, when timbre also trains on Guitar-TECHS players 1-2. Everything drops on a new source; more varied

@@ -75,11 +75,11 @@ def featurize_notes(notes):
 
 
 class StringNet(nn.Module):
-    def __init__(self, hidden=64):
+    def __init__(self, hidden=64, dropout=0.2):
         super().__init__()
         self.pitch = nn.Embedding(128, 16)  # a learned vector per MIDI pitch
         self.lstm = nn.LSTM(N_FEATS + 16, hidden, num_layers=2, batch_first=True,
-                            bidirectional=True, dropout=0.2)
+                            bidirectional=True, dropout=dropout)
         self.out = nn.Linear(2 * hidden, 6)
 
     def forward(self, feats, pitch, mask):
@@ -119,11 +119,13 @@ def accuracy(model, data):
 
 
 def string_probs(model, notes):
-    """-> list (one per note) of 6 probabilities: how likely the NN thinks each string is."""
-    model.eval()
+    """-> list (one per note) of 6 probabilities: how likely the NN thinks each string is.
+    model can be a list of models (an ensemble): their probabilities are averaged."""
+    models = model if isinstance(model, list) else [model]
+    f, p, m = featurize_notes(notes)
     with torch.no_grad():
-        f, p, m = featurize_notes(notes)
-        return model(f[None], p[None], m[None])[0].softmax(-1).tolist()
+        out = sum(mod.eval()(f[None], p[None], m[None])[0].softmax(-1) for mod in models) / len(models)
+    return out.tolist()
 
 
 def hybrid_accuracy(model, paths, w_nn):
@@ -140,19 +142,30 @@ def hybrid_accuracy(model, paths, w_nn):
     return right / total
 
 
-def save(model, path=MODEL_PATH):
+def save(model, path=MODEL_PATH, **settings):
+    """Save one model or an ensemble (list), plus the settings needed to rebuild it."""
+    models = model if isinstance(model, list) else [model]
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    torch.save(model.state_dict(), path)
+    torch.save({"settings": settings, "states": [m.state_dict() for m in models]}, path)
 
 
 def load_model(path=MODEL_PATH):
-    model = StringNet()
-    model.load_state_dict(torch.load(path))
-    return model.eval()
+    """-> a model, or a list of models if an ensemble was saved."""
+    saved = torch.load(path)
+    if "states" not in saved:  # old single-model file
+        model = StringNet()
+        model.load_state_dict(saved)
+        return model.eval()
+    models = []
+    for state in saved["states"]:
+        model = StringNet(**saved["settings"])
+        model.load_state_dict(state)
+        models.append(model.eval())
+    return models if len(models) > 1 else models[0]
 
 
-def train(train_data, epochs=12, batch=32, lr=3e-3):
-    model = StringNet()
+def train(train_data, epochs=12, batch=32, lr=3e-3, hidden=64, dropout=0.2):
+    model = StringNet(hidden, dropout)
     opt = torch.optim.Adam(model.parameters(), lr=lr)
     loss_fn = nn.CrossEntropyLoss(ignore_index=-100)
     win = windows(train_data)
@@ -170,12 +183,31 @@ if __name__ == "__main__":
     dev = sorted({f"{p:02d}" for p in range(6)} - {TEST_PLAYER})
     paths = {p: [f for f in sorted(glob.glob(f"data/guitarset/{p}_*.jams")) if load_truth(f)] for p in dev}
     data = {p: [featurize(f) for f in fs] for p, fs in paths.items()}
-    if sys.argv[1:] == ["save"]:
-        save(train([d for p in dev for d in data[p]]))
-        print(f"saved {MODEL_PATH} (trained on players {', '.join(dev)})")
+    if sys.argv[1:2] == ["save"]:
+        # python neural.py save [aug] [noisy] [ensemble=3] [hidden=..] [dropout=..] [epochs=..]
+        opts = {k: (float if k in ("dropout", "lr") else int)(v) for k, v in (a.split("=") for a in sys.argv[2:] if "=" in a)}
+        n_models = opts.pop("ensemble", 1)
+        all_paths = [f for p in dev for f in paths[p]]
+        train_data = augmented(all_paths) if "aug" in sys.argv else [featurize(f) for f in all_paths]
+        if "noisy" in sys.argv:  # Basic Pitch's messy notes too (needs the cached raw grids, see audio_eval.py)
+            from audio_eval import noisy_example, raw_output, MIC_DIR
+            for f in all_paths:
+                notes = tab.notes_from_raw(*raw_output(os.path.join(MIC_DIR, os.path.basename(f)[:-5] + "_mic.wav")))
+                if notes:
+                    train_data.append(noisy_example(load_truth(f), notes))
+        models = []
+        for k in range(n_models):
+            torch.manual_seed(k)
+            models.append(train(train_data, **opts))
+        settings = {k: v for k, v in opts.items() if k in ("hidden", "dropout")}
+        save(models, **settings)
+        print(f"saved {MODEL_PATH}: {n_models} model(s), trained on players {', '.join(dev)} "
+              f"({len(train_data)} sequences{', capo' if 'aug' in sys.argv else ''}{', noisy' if 'noisy' in sys.argv else ''})")
         sys.exit()
     if sys.argv[1:2] == ["strict"]:
         aug = "aug" in sys.argv  # python neural.py strict aug -> train on capo-shifted copies too
+        # model settings from the command line, e.g. python neural.py strict aug hidden=128 dropout=0.4 epochs=20
+        opts = {k: (float if k in ("dropout", "lr") else int)(v) for k, v in (a.split("=") for a in sys.argv[2:] if "=" in a)}
         # song group = progression number in the file name (00_BN1-129-Eb_comp -> "1"): 3 groups of 10 excerpts
         song = lambda f: os.path.basename(f).split("_")[1].split("-")[0][-1]
         res = {k: {p: [0, 0] for p in dev} for k in ("NN alone", "hybrid")}
@@ -184,7 +216,7 @@ if __name__ == "__main__":
                 train_paths = [f for p in dev if p != held for f in paths[p] if song(f) != g]
                 train_data = augmented(train_paths) if aug else [featurize(f) for f in train_paths]
                 test = [(f, d) for f, d in zip(paths[held], data[held]) if song(f) == g]
-                model = train(train_data)
+                model = train(train_data, **opts)
                 n = sum(len(d[3]) for _, d in test)
                 res["NN alone"][held][0] += accuracy(model, [d for _, d in test]) * n
                 res["hybrid"][held][0] += hybrid_accuracy(model, [f for f, _ in test], 1) * n

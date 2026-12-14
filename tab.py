@@ -9,6 +9,7 @@ OPEN_STRINGS = [40, 45, 50, 55, 59, 64]  # standard tuning, low E -> high e, as 
 MAX_FRET = 20
 # shortcut: fixed velocity cutoff drops quiet overtones; tune per recording if real notes go missing
 MIN_VELOCITY = 45  # tuned with Basic Pitch settings below (was 60)
+STRONG_VELOCITY = 60  # quieter notes are kept but can't steer the hand (assign_two_pass): +0.9 end-to-end
 # Basic Pitch's own settings, tuned by `python audio_eval.py tune` on GuitarSet mic audio (defaults 0.5, 0.3, 11)
 ONSET_THRESH = 0.6   # how sure it must be that a note STARTS here (0-1)
 FRAME_THRESH = 0.2   # how sure it must be that a note is still SOUNDING (0-1)
@@ -17,7 +18,7 @@ MIN_NOTE_LEN = 6     # shortest note kept, in frames (1 frame = 11.6 ms, so 6 = 
 # cost weights: how much each kind of effort counts (only the ratios matter). Learned by `python tune.py learn`.
 W_JUMP = 1.95    # per fret the hand moves
 W_STRING = 0.39  # per string crossed
-W_HEIGHT = 0     # per fret up the neck. 0.04 biased picks low (79% of errors were too low); W_HIGH does its job
+W_HEIGHT = 0.001  # per fret up the neck: only a tie-breaker now. 0.04 biased picks low (79% of errors were too low)
 W_SPAN = 1.0     # per fret between lowest and highest fretted finger in a shape
 W_HIGH = 0.5     # per fret above HIGH_FROM. Fixed Sweet Child 0/16 -> 16/16; GuitarSet 75.0 -> 75.7, Guitar-TECHS 54.5 -> 56.6
 HIGH_FROM = 12
@@ -28,24 +29,25 @@ MAX_SPAN = 4         # a hand shape can't cover more than this many frets (fret 
 REACH = 2            # index finger at fret h reaches h..h+2 without moving the hand (tuned on dev: 0-5 tried)
 
 
-def load_notes(path):
-    """Read Basic Pitch's note-events CSV -> list of (start_s, midi), sorted by time."""
+def load_notes(path, with_amp=False):
+    """Read Basic Pitch's note-events CSV -> list of (start_s, midi), sorted by time (+ amplitude 0-1 if asked)."""
     with open(path) as f:
         rows = list(csv.reader(f))[1:]  # skip header
-    return sorted((float(r[0]), int(r[2])) for r in rows if int(r[3]) >= MIN_VELOCITY)
+    notes = sorted((float(r[0]), int(r[2]), int(r[3]) / 127) for r in rows if int(r[3]) >= MIN_VELOCITY)
+    return notes if with_amp else [(t, m) for t, m, _ in notes]
 
 
-def transcribe(audio_path):
+def transcribe(audio_path, with_amp=False):
     """Run Basic Pitch on an audio file -> same (start_s, midi) list as load_notes."""
     from basic_pitch.inference import predict  # slow import (loads the model), so only when needed
     import contextlib, io
     print(f"Transcribing {audio_path} ...")
     with contextlib.redirect_stdout(io.StringIO()):  # Basic Pitch prints debug spam
         raw, _, _ = predict(audio_path)
-    return notes_from_raw(raw["note"], raw["onset"])
+    return notes_from_raw(raw["note"], raw["onset"], with_amp)
 
 
-def notes_from_raw(frames, onsets):
+def notes_from_raw(frames, onsets, with_amp=False):
     """Basic Pitch's raw grids (time x 88 pitches: "is a note sounding?" and "does a note start?", 0-1)
     -> (start_s, midi) notes, using the settings above. Shared by tab.py and audio_eval.py."""
     from basic_pitch.note_creation import output_to_notes_polyphonic, model_frames_to_time
@@ -54,8 +56,9 @@ def notes_from_raw(frames, onsets):
                                         max_freq=None, melodia_trick=True)
     times = model_frames_to_time(frames.shape[0])
     # amplitude is 0-1; "velocity" is that x 127. Notes no guitar string can play are dropped too.
-    return sorted((float(times[s]), int(p)) for s, _, p, amp in events
-                  if round(127 * amp) >= MIN_VELOCITY and positions(int(p)))
+    notes = sorted((float(times[s]), int(p), float(amp)) for s, _, p, amp in events
+                   if round(127 * amp) >= MIN_VELOCITY and positions(int(p)))
+    return notes if with_amp else [(t, m) for t, m, _ in notes]
 
 
 def get_audio(source, start, length):
@@ -194,7 +197,9 @@ def best_path(options_per_step, shape_cost=None):
     shape_cost(step, shape) -> extra cost for using that shape at that step (e.g. the NN's opinion)."""
     extra = shape_cost or (lambda k, sh: 0)
     # layer[(shape, hand)] = (cheapest total cost to reach this state, previous state it came from)
-    layers = [{(sh, first_hand(sh)): (extra(0, sh), None) for sh in options_per_step[0]}]
+    # the first shape pays its own costs too (span, high frets), as if arriving from nowhere
+    layers = [{(sh, first_hand(sh)): (step_cost(sh, first_hand(sh), sh)[0] + extra(0, sh), None)
+               for sh in options_per_step[0]}]
     for k, options in enumerate(options_per_step[1:], 1):
         layer = {}
         for (prev, hand), (cost, _) in layers[-1].items():
@@ -266,6 +271,34 @@ def assign(notes, probs=None):
     return [[(notes[i][1], spot) for i, spot in zip(g, shape)] for g, shape in zip(steps, path)]
 
 
+def assign_two_pass(notes, amps, strong_velocity, probs=None):
+    """Like assign, but quiet notes (velocity < strong_velocity) can't steer the hand: the DP plans the path on
+    the confident notes only, then each quiet note goes on the spot closest to where the hand is at that moment.
+    Protects against a few ghost notes dragging the whole song somewhere else. -> one (string, fret) per note."""
+    strong = [i for i, a in enumerate(amps) if round(127 * a) >= strong_velocity]
+    spot = {}
+    if strong:
+        sub = [notes[i] for i in strong]
+        sub_probs = [probs[i] for i in strong] if probs is not None else None
+        for g, group in zip(group_notes(sub), assign(sub, sub_probs)):
+            for k, (_, s) in zip(g, group):
+                spot[strong[k]] = s
+    # shortcut: a quiet note in a chord is placed on its own, so it could share a string with a confident one;
+    # check against the chord's strings if tabs show collisions
+    times = [notes[i][0] for i in strong]
+    for i, (t, m) in enumerate(notes):
+        if i in spot or not positions(m):
+            continue
+        frets = [spot[strong[k]][1] for k in range(len(strong)) if abs(times[k] - t) <= 1.0 and spot[strong[k]][1] > 0]
+        here = sum(frets) / len(frets) if frets else 0  # the hand's rough position around this note
+        spot[i] = min(positions(m), key=lambda p: (abs(p[1] - here) if p[1] else abs(here - 0) * 0.5, p[1]))
+    return [spot.get(i) for i in range(len(notes))]
+
+
+assert assign([(0, 55)]) == [[(55, (3, 0))]]  # a lone G3: open G, not fret 15 on the low E
+assert assign_two_pass([(0, 55), (0.5, 57)], [0.9, 0.1], 60) == [(3, 0), (3, 2)]
+
+
 def render(columns):
     """List of columns, each a list of (string, fret) played together -> 6-line ASCII tab."""
     lines = []
@@ -288,9 +321,10 @@ if __name__ == "__main__":
     args = ap.parse_args()
 
     if args.source.endswith(".csv"):
-        notes = load_notes(args.source)
+        with_amp = load_notes(args.source, with_amp=True)
     else:
-        notes = transcribe(get_audio(args.source, args.start, args.length))
+        with_amp = transcribe(get_audio(args.source, args.start, args.length), with_amp=True)
+    notes = [(t, m) for t, m, _ in with_amp]
 
     probs = None
     # shortcut: NN is opt-in; on our 2 real YouTube clips it did worse than hand-built costs despite +3% on
@@ -298,6 +332,7 @@ if __name__ == "__main__":
     if args.nn:  # model trained by `python neural.py save`
         from neural import load_model, string_probs
         probs = string_probs(load_model(), notes)
-    columns = [[spot for _, spot in group] for group in assign(notes, probs)]
+    spots = assign_two_pass(notes, [a for *_, a in with_amp], STRONG_VELOCITY, probs)
+    columns = [[spots[i] for i in g] for g in group_notes(notes)]
     for i in range(0, len(columns), 32):  # 32 columns per line so it fits the terminal
         print(render(columns[i:i + 32]) + "\n")

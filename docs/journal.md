@@ -347,3 +347,11 @@ Lesson: look at *what kind* of mistakes a model makes before tuning; the pattern
 ### Note-level tab F1 (step 13)
 Added the metric papers use: a note counts only if onset, pitch AND string/fret are right, and fake notes count
 against it: `tab F1 = 2 × right / (heard + real)`. Our old "end-to-end" only punished missed notes.
+
+### Real clips with the new costs (steps 15-16)
+- Happy Birthday through the real app path stays in open position (average fret 1.0).
+- **Fragility found:** the old Happy Birthday CSV at the new loudness cutoff has 2 quiet ghost notes, and those 2 notes
+  flip the *whole song* to frets 7-12. The DP optimizes the whole path at once, so a few junk notes can drag
+  everything. (Future fix: cost for notes Basic Pitch is unsure about, or let the DP skip low-confidence notes.)
+- Speed: a **9-minute song (Sweet Child full video) takes 39 s** end to end on the Mac (Basic Pitch + DP), with
+  other experiments running. The intro riff lands at frets 12-15 like the real tab.

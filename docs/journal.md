@@ -441,21 +441,22 @@ Tried merging (YourMT3+ notes + Basic Pitch notes it didn't hear): never beats t
 **Rule for now: acoustic → `--listener ymt3`; amped electric → Basic Pitch (default).**
 Lesson: "best model on the benchmark" ≠ best on your audio. Test every model on audio like your real use case.
 
-### The string NN stopped earning its place (for now)
-Strict test, hybrid vs the *new* DP (fold by fold): player 00 DP 85.5 vs hybrid 84.0, player 01 78.3 vs 75.4,
-player 02 70.6 vs 75.5. The NN helped when the DP was weak; after tonight's DP fixes it mostly adds noise, and on
-real audio DP × timbre (63.7%) beats hybrid × timbre (60.0%). Why: the NN learned *GuitarSet players' habits*
-from ~50k notes of 5 people; the DP's costs are general physics of a hand. The NN needs far more players' tabs
-(DadaGP: 26k songs) before it can beat simple rules. That's the normal story in ML: small data → hand-built wins.
+### The string NN vs the new DP (strict, 5 players)
+| | DP alone | NN alone | hybrid W_NN=0.3 | hybrid W_NN=1 |
+|---|---|---|---|---|
+| NN hidden 128, dropout 0.4, capo copies | 76.1% ± 6.1 | 76.2% ± 2.9 | **79.5% ± 4.1** | 78.9% ± 3.8 |
+The NN still helps on average (+3.4), but unevenly: players 03/04 gain ~10, players 00/01 lose 1-3. A bigger NN
+with more dropout plus a *lighter* weight (0.3) works best now that the DP is stronger: the NN should nudge, not
+steer. Earlier draft of this entry said the NN "stopped earning its place": that was from 3 of 5 folds. Lesson:
+don't conclude before all folds are in.
 
-### Timbre vs open strings (why Happy Birthday's open B moved to G fret 4)
-On GuitarSet, DP alone gets 97.8% of open-string notes right; DP × timbre only 89.0% (fretted notes: 76.7 → 85.4).
-Tried boosting the open-string option ×2..×16 before the DP: overall accuracy went *down* every time
-(players 00-02: 86.2 → 83.6%, checked on 03-04 too). Timbre's open-string mistakes are the price of its bigger wins.
-A real fix would be features that hear "open string" directly (open strings ring longer and have no finger
-damping), not a fudge factor.
-
-### EGDB (electric guitar, 240 clips, 6 amp tones)
-Public Google Drive (`tools/egdb_download.py`; Drive rate-limits, so rerun to fill gaps). One MIDI track per
-string, BUT empty strings are dropped and many files have unnamed tracks, and some labels are impossible
-(a "G string" note below G). Kept only the 136 clips whose string mapping is certain. Plain DP on them: 73.3%.
+### Timbre v2: decay features (the "real fix" for open strings)
+Added, per note: how each harmonic's loudness changes from 20 ms to 120 ms after the pluck, plus the overall
+loudness drop (38 features, was 25). Open strings ring longer, fretted ones get damped by the finger.
+- GuitarSet strict: open-string notes 86.8 → 91.4%, fretted 86.8 → 86.9%, overall DP × timbre 86.8 → 87.2%.
+- Guitar-TECHS P3 (different guitar): GuitarSet-only timbre 58.9 → 62.6%; with Guitar-TECHS training ~same (67.8%).
+- Happy Birthday YouTube clip with `--timbre`: now identical to the clean open-B tab (v1 moved it to G fret 4/5).
+- Sweet Child (distorted Les Paul in a band): still scrambled, even after Demucs. Timbre has never heard
+  distortion → EGDB's amp-rendered versions are the next training data.
+Bug caught on the way: notes at the very end of a file gave an empty audio slice → NaN features → training would
+silently break. Now asserted (`np.isfinite`).

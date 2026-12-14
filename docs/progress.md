@@ -71,6 +71,9 @@ Format: **what I said/asked → what we did → what happened → what I learned
 - Built `tabparse.py` (text tab -> string+fret, 300/300 GuitarSet round-trip) and `score_clip.py`
   (recording + text tab -> heard / placement / end-to-end, matched by order). Ready for my phone clips.
 
+- Decided (me): the person tells the tool the capo (`--capo N`); the model never guesses it. Audio alone can't tell
+  "capo 3" from "same song, 3 semitones higher" (identical pitches). Capo songs are fine to test on.
+
 ---
 
 ## Things I'm still fuzzy on (revisit)

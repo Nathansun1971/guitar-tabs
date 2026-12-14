@@ -17,7 +17,7 @@ MIN_NOTE_LEN = 6     # shortest note kept, in frames (1 frame = 11.6 ms, so 6 = 
 # cost weights: how much each kind of effort counts (only the ratios matter). Learned by `python tune.py learn`.
 W_JUMP = 1.95    # per fret the hand moves
 W_STRING = 0.39  # per string crossed
-W_HEIGHT = 0.04  # per fret up the neck (0.3 pushed solos too low)
+W_HEIGHT = 0     # per fret up the neck. 0.04 biased picks low (79% of errors were too low); W_HIGH does its job
 W_SPAN = 1.0     # per fret between lowest and highest fretted finger in a shape
 W_HIGH = 0.5     # per fret above HIGH_FROM. Fixed Sweet Child 0/16 -> 16/16; GuitarSet 75.0 -> 75.7, Guitar-TECHS 54.5 -> 56.6
 HIGH_FROM = 12

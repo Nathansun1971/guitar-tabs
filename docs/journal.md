@@ -313,3 +313,37 @@ Strict test: hold out a player AND a third of the songs (3 groups by progression
 physical rules don't depend on memory. The DP itself (71.4%) has 4 weights and can't memorize songs.
 **Lesson:** leakage can hide in *what's shared* between train and test (songs), not just *who* is in them.
 The data is the limit, so the next move is more data.
+
+## 2026-12-14 (overnight): experiments while Nathan slept
+
+### Guitar-TECHS: the first test on data nobody trained on
+Guitar-TECHS (ICASSP 2025, CC BY 4.0) has 12 musical excerpts by a 3rd professional player on **electric guitar**,
+recorded through an amp + mic, with MIDI per string (so string labels). New player, new songs, new instrument.
+- Basic Pitch: F1 68.8% (GuitarSet: 77.7%). The literature review explains part of the gap: **Basic Pitch was
+  trained on GuitarSet**, so its GuitarSet scores were flattered.
+- String picking with perfect notes: DP 54.5%, hybrid 55.9% (GuitarSet: ~71-76%). This player plays higher on the neck
+  (average fret 7.8 vs 5.3) and uses the G string a lot. Our pickers learned GuitarSet players' habits.
+  Research sees the same: a model trained on GuitarSet drops to ~55 on other datasets. **More varied data is the fix.**
+
+### High-fret penalty (fixes the Sweet Child regression)
+New DP cost: `W_HIGH × (frets above 12)`. Tested on 3 sets at once so it can't overfit one:
+W_HIGH=0.5: GuitarSet 75.0% → 75.7%, Guitar-TECHS 54.5% → 56.6%, **Sweet Child riff 0/16 → 16/16**.
+Lesson: test a change on several different datasets; a real improvement helps all of them.
+
+### Training the string NN on Basic Pitch's messy notes
+Heard notes that match a real note get its string as the label; ghost notes stay in the sequence as context with no
+label. Strict test (new player + new songs), end-to-end on Basic Pitch notes:
+DP 49.7%, hybrid trained on clean labels 52.3%, **trained on clean + messy 53.6%** (better for 4 of 5 players).
+Small but real: the NN learns to cope with the kind of input it'll actually get.
+
+### Error analysis → removing the height cost
+Of the DP's 13,090 wrong notes on GuitarSet dev: **90% are the right pitch one string over** (±5 frets), and
+**79% are LOWER on the neck than the human played**. Solo lines are 45% wrong vs 17% for chord playing (chord shapes
+constrain the choice; single-note lines don't). The height cost (0.04 per fret) was pushing every note down.
+With the new high-fret penalty handling really high frets, the plain height cost can go: W_HEIGHT 0.04 → 0:
+GuitarSet 75.7% → **77.2%**, Guitar-TECHS 56.6% → 56.4% (flat), Sweet Child still 16/16.
+Lesson: look at *what kind* of mistakes a model makes before tuning; the pattern points at the cause.
+
+### Note-level tab F1 (step 13)
+Added the metric papers use: a note counts only if onset, pitch AND string/fret are right, and fake notes count
+against it: `tab F1 = 2 × right / (heard + real)`. Our old "end-to-end" only punished missed notes.

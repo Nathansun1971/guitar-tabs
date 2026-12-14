@@ -64,6 +64,15 @@ def f1(right, n_heard, n_real):
     return p, r, 2 * p * r / max(1e-9, p + r)
 
 
+def tab_f1(right, n_heard, n_real):
+    """Note-level tab F1 (what papers like TART report): a note counts only if onset, pitch AND string/fret are
+    right. Like our end-to-end score, but also punishes fake notes."""
+    return 2 * right / max(1, n_heard + n_real)
+
+
+assert tab_f1(5, 10, 10) == 0.5
+
+
 def stage1(recs):
     """-> (precision, recall, F1, notes heard) with the current tab.* settings, over recordings."""
     right = heard = 0
@@ -157,10 +166,12 @@ def techs(listeners):
         else:
             p, r, f = f1(hits, heard, n_real)
             print(f"{name:12} {p:9.1%} {r:7.1%} {f:6.1%}   {'':>27} {ok['DP'] / max(1, hits):6.1%} {ok['hybrid'] / max(1, hits):7.1%}"
-                  f"   {ok['DP'] / n_real:>18.1%} {ok['hybrid'] / n_real:7.1%}", flush=True)
+                  f"   {ok['DP'] / n_real:>18.1%} {ok['hybrid'] / n_real:7.1%}   tab F1 {tab_f1(ok['DP'], heard, n_real):.1%}"
+                  f" / {tab_f1(ok['hybrid'], heard, n_real):.1%}", flush=True)
             continue
         print(f"{name:12} (no notes yet)")
-    print(f"\n{len(tracks)} excerpts, {n_real} real notes. (perfect) = string pickers given the true notes.")
+    print(f"\n{len(tracks)} excerpts, {n_real} real notes. (perfect) = string pickers given the true notes."
+          "\ntab F1 = DP / hybrid, note-level (onset + pitch + string all right; fake notes count against it)")
 
 
 def noisy_example(truth, notes):
@@ -246,8 +257,8 @@ def compare(recs, dev):
                 spot = {i: s for g, group in zip(steps, tab.assign(notes, pr)) for i, (_, s) in zip(g, group)}
                 e2e[m] += sum(spot.get(j) == truth[i][2] for i, j in pairs.items())
         p, r, f1_ = f1(right, heard, n_real)
-        print(f"{name:12} {p:9.1%} {r:7.1%} {f1_:6.1%}               {e2e['DP'] / n_real:6.1%} {e2e['hybrid'] / n_real:7.1%}",
-              flush=True)
+        print(f"{name:12} {p:9.1%} {r:7.1%} {f1_:6.1%}               {e2e['DP'] / n_real:6.1%} {e2e['hybrid'] / n_real:7.1%}"
+              f"   tab F1 {tab_f1(e2e['DP'], heard, n_real):.1%} / {tab_f1(e2e['hybrid'], heard, n_real):.1%}", flush=True)
     print("\nend-to-end = % of ALL real notes heard AND put on the right string+fret")
 
 

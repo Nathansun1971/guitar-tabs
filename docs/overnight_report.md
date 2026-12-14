@@ -80,3 +80,19 @@ DP 56.5% → DP × timbre trained on GuitarSet + Guitar-TECHS P1-P2: 67.6% → +
   we can't tell which version is right. Same clips = the test set for the video idea later.
 - Check email for DadaGP / GOAT replies.
 - Read the scoreboard and the journal's overnight section; the "still fuzzy on" list in `docs/progress.md` grew.
+
+## Re-run tonight's numbers
+```
+python final_eval.py                 # string-picker scoreboard (GuitarSet, strict)
+python tools/best_pipeline.py        # listener x picker, end-to-end
+python audio_eval.py compare         # Basic Pitch vs YourMT3+ (GuitarSet progression 3)
+python audio_eval.py techs           # both listeners on Guitar-TECHS (electric)
+python tools/egdb_timbre.py mesa     # timbre trained on more guitars, tested on unseen amps/guitar
+python tools/degrade_test.py         # YouTube-like audio proxy
+python tools/demucs_test.py          # Demucs on fake band mixes
+```
+(Use `.venv/bin/python`. YourMT3+ / Demucs runs need their own venvs under `third_party/`.)
+
+## Where it still fails
+On a never-heard guitar the best picker is 70.9% right; most misses are one string off and *lower* on the neck than
+the player. That's playing style, which is exactly what your video idea (hand position on the neck) would supply.

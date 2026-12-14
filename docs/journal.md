@@ -533,3 +533,11 @@ Both are legit; they're different features. So `tab.py` now has: default = easie
 - Sweet Child band clip, `--separate --best` (YourMT3+ + timbre on the Demucs guitar): YourMT3+ turns the riff's
   ringing notes into repeated re-plucks (B15 B15 B15...) → messy tab. Default Basic Pitch (with or without
   `--separate`) gives the right riff. Same lesson as the electric datasets: for distorted electric, use the default.
+
+### Where the best picker still fails on a new guitar (Guitar-TECHS P3, DP × saved timbre, true notes: 70.9%)
+- 25.7% of notes one string off, 2.5% two strings, <1% more.
+- Direction: 22.2% we played *lower* on the neck than the player, only 6.9% higher.
+- 5.6%: we picked an open string the player didn't use.
+So the remaining error is mostly "this player sits higher up the neck than our hand model likes". That's style,
+not physics → good next ideas: a per-song "position" estimate (the video plan does exactly this: the hand's
+position on the neck tells the DP where to be), or a user knob ("easy / as played / high position").

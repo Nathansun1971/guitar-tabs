@@ -472,3 +472,6 @@ The saved model now trains on GuitarSet + Guitar-TECHS P1-P2 + EGDB (except its 
 Honest caveat: on our 2 unlabeled YouTube clips timbre's choices flip between versions (Happy Birthday open B ↔
 G fret 4). Without labels for those, we can't say which is right. `--timbre` stays opt-in until we have a labeled
 test that looks like YouTube covers (e.g. Nathan recording himself playing known tabs; that's also the video plan).
+- Listener rematch on EGDB test clips (electric, JCjazz amp): Basic Pitch F1 74.3%, YourMT3+ 75.3% (end-to-end
+  DP 36.4 vs 39.5%). So YourMT3+ ≥ Basic Pitch on 2 of 3 test sets; its collapse is Guitar-TECHS-specific.
+  Updated rule: YourMT3+ for acoustic (+9 F1); for electric it's a coin flip, test on your own audio.

@@ -44,7 +44,18 @@ DP 56.5% → DP × timbre (trained on GuitarSet + Guitar-TECHS P1-P2) **67.6%**;
 - New options: `--listener ymt3` (YourMT3+), `--timbre` (hear the string), `--nn` (string NN). All opt-in until they
   win on real YouTube audio.
 
+## Later in the night
+- **YourMT3+ is worse on amped electric guitar** (Guitar-TECHS: F1 54% vs Basic Pitch 69%; it never hears 28% of
+  notes). Merging both listeners never beat the better one. Rule: acoustic → `--listener ymt3`, electric → default.
+- **Timbre v2 (decay features):** timbre used to wreck open strings (Happy Birthday's open B went to G fret 4).
+  Measuring how each overtone fades fixed most of it (open strings 86.8 → 91.4%) and Happy Birthday is right again.
+- **The NN, bigger + lighter:** hidden 128, dropout 0.4, weight 0.3 → hybrid 79.5% vs DP 76.1% (strict).
+- **EGDB** (electric, 5 amp tones) downloaded. Its string labels are partly broken; I kept the 136/240 clips whose
+  strings are certain. Plain DP on them: 73.3%.
+
 ## What didn't work (and why that's useful)
+- Boosting open strings by hand before the DP: lower accuracy at every boost size. Features beat fudge factors.
+- Merging YourMT3+ and Basic Pitch notes: extra notes = as many fakes as real ones.
 - Rules to remove ghost notes (yesterday): delete as many real notes as fakes.
 - Per-recording timbre normalization: hurt on both datasets.
 - REACH=1: great on Guitar-TECHS, worse on GuitarSet. That's a player-style difference, not a fix.

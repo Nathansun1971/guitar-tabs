@@ -18,36 +18,8 @@ import timbre
 from audio_eval import TECHS_DIR, load_techs
 from eval import load_truth
 
-EGDB = "data/egdb"
-TEST_CLIPS = range(216, 241)  # EGDB's own clip split (README: 216-241 for testing)
-
-
-def load_egdb(clip):
-    """EGDB label -> time-sorted (start_s, midi, (string, fret)), or None when the string labels aren't certain.
-    One MIDI track per string, high e first, but strings with no notes are left out, and some files name their
-    tracks "1".."6" (string number) while others leave them blank. Keep a clip only if its tracks are named, or
-    exactly one in-order string mapping puts every note on a playable fret.
-    # shortcut: some EGDB labels are wrong (e.g. clip 101's G track has pitch 52); we drop those clips, not fix them"""
-    ins = pretty_midi.PrettyMIDI(f"{EGDB}/audio_label/{clip}.midi").instruments
-    fits = lambda inst, s: all(0 <= n.pitch - tab.OPEN_STRINGS[s] <= tab.MAX_FRET for n in inst.notes)
-    if ins and all(i.name in ("1", "2", "3", "4", "5", "6") for i in ins):
-        strings = [6 - int(i.name) for i in ins]  # name 1 = high e = our string 5
-        if not all(fits(i, s) for i, s in zip(ins, strings)):
-            return None
-    else:
-        ok = [c for c in itertools.combinations(range(6), len(ins)) if all(fits(i, 5 - k) for i, k in zip(ins, c))]
-        if len(ok) != 1:
-            return None
-        strings = [5 - k for k in ok[0]]
-    return sorted((n.start, n.pitch, (s, n.pitch - tab.OPEN_STRINGS[s])) for i, s in zip(ins, strings) for n in i.notes)
-
-
-def feats(wav, truth):
-    audio, sr = sf.read(wav, dtype="float32", always_2d=True)
-    audio = audio.mean(1)
-    x = torch.from_numpy(np.stack([timbre.harmonic_features(audio, sr, t, m) for t, m, _ in truth]))
-    mask = torch.tensor([[0 <= m - o <= tab.MAX_FRET for o in tab.OPEN_STRINGS] for _, m, _ in truth])
-    return x, mask, torch.tensor([s for _, _, (s, _) in truth])
+EGDB = timbre.EGDB
+TEST_CLIPS = timbre.EGDB_TEST
 
 
 def accuracy(tm, items):
@@ -64,7 +36,7 @@ def accuracy(tm, items):
 
 if __name__ == "__main__":
     clips = sorted(int(os.path.basename(f).split(".")[0]) for f in glob.glob(f"{EGDB}/audio_label/*.midi"))
-    labels = {c: load_egdb(c) for c in clips}
+    labels = {c: timbre.load_egdb(c) for c in clips}
     clips = [c for c in clips if labels[c]]
     print(f"{len(labels)} EGDB clips, {len(clips)} with certain string labels")
     gs = [timbre.recording_features(f) for f in sorted(glob.glob("data/guitarset/0[0-4]_*.jams")) if load_truth(f)]
@@ -77,7 +49,7 @@ if __name__ == "__main__":
         for amp in ("DI", "Marshall"):
             wav = f"{EGDB}/audio_{amp}/{c}.wav"
             if truth and os.path.exists(wav):
-                egdb_train.append(feats(wav, truth))
+                egdb_train.append(timbre.file_features(wav, truth))
     print(f"EGDB training recordings: {len(egdb_train)} ({sum(len(x[2]) for x in egdb_train)} notes)", flush=True)
     tests = {
         "EGDB 216-240, JCjazz amp": [(f"{EGDB}/audio_JCjazz/{c}.wav", labels[c]) for c in clips

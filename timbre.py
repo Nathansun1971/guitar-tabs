@@ -8,10 +8,12 @@ python timbre.py        -> strict test on GuitarSet (new player AND new songs): 
 python timbre.py save   -> train on all dev players (00-04) and save models/timbre.pt for tab.py
 """
 import glob
+import itertools
 import os
 import statistics
 import sys
 import numpy as np
+import pretty_midi
 import soundfile
 import torch
 from torch import nn
@@ -116,6 +118,53 @@ def train(data, epochs=30, lr=3e-3):
     return model.eval()
 
 
+EGDB = "data/egdb"
+EGDB_TEST = range(216, 241)  # EGDB's own test clips (README): never trained on, so tools/egdb_timbre.py stays fair
+
+
+def load_egdb(clip):
+    """EGDB label -> time-sorted (start_s, midi, (string, fret)), or None when the string labels aren't certain.
+    One MIDI track per string, high e first, but strings with no notes are left out, and some files name their
+    tracks "1".."6" (string number) while others leave them blank. Keep a clip only if its tracks are named, or
+    exactly one in-order string mapping puts every note on a playable fret.
+    # shortcut: some EGDB labels are wrong (e.g. clip 101's G track has pitch 52); we drop those clips, not fix them"""
+    ins = pretty_midi.PrettyMIDI(f"{EGDB}/audio_label/{clip}.midi").instruments
+    fits = lambda inst, s: all(0 <= n.pitch - tab.OPEN_STRINGS[s] <= tab.MAX_FRET for n in inst.notes)
+    if ins and all(i.name in ("1", "2", "3", "4", "5", "6") for i in ins):
+        strings = [6 - int(i.name) for i in ins]  # name 1 = high e = our string 5
+        if not all(fits(i, s) for i, s in zip(ins, strings)):
+            return None
+    else:
+        ok = [c for c in itertools.combinations(range(6), len(ins)) if all(fits(i, 5 - k) for i, k in zip(ins, c))]
+        if len(ok) != 1:
+            return None
+        strings = [5 - k for k in ok[0]]
+    return sorted((n.start, n.pitch, (s, n.pitch - tab.OPEN_STRINGS[s])) for i, s in zip(ins, strings) for n in i.notes)
+
+
+def egdb_features(amps=("DI", "Marshall")):
+    """Recipes from EGDB training clips (electric guitar; clean DI + a Marshall amp tone). Guitar-TECHS P3:
+    67.8 -> 70.2% when added (journal)."""
+    out = []
+    for f in sorted(glob.glob(f"{EGDB}/audio_label/*.midi")):
+        clip = int(os.path.basename(f).split(".")[0])
+        truth = None if clip in EGDB_TEST else load_egdb(clip)
+        for amp in amps:
+            wav = f"{EGDB}/audio_{amp}/{clip}.wav"
+            if truth and os.path.exists(wav):
+                out.append(file_features(wav, truth))
+    return out
+
+
+def file_features(wav, truth):
+    """(features, valid-string mask, true string) for any recording + its (start, midi, (string, fret)) labels."""
+    audio, sr = soundfile.read(wav, dtype="float32", always_2d=True)
+    audio = audio.mean(1)
+    x = torch.from_numpy(np.stack([harmonic_features(audio, sr, t, m) for t, m, _ in truth]))
+    mask = torch.tensor([[0 <= m - o <= tab.MAX_FRET for o in tab.OPEN_STRINGS] for _, m, _ in truth])
+    return x, mask, torch.tensor([s for _, _, (s, _) in truth])
+
+
 MODEL_PATH = "models/timbre.pt"
 TECHS_TRAIN = "data/guitar-techs/P[12]_*"  # Guitar-TECHS players 1-2 (single notes, scales): other guitars/amps
 
@@ -174,9 +223,10 @@ if __name__ == "__main__":
     paths = [f for f in sorted(glob.glob("data/guitarset/*.jams")) if os.path.basename(f)[:2] in dev and load_truth(f)]
     if sys.argv[1:] == ["save"]:
         torch.manual_seed(0)
-        extra = techs_features()
-        save(train([recording_features(f) for f in paths] + extra))
-        sys.exit(f"saved {MODEL_PATH} (GuitarSet players {', '.join(dev)} + {len(extra)} Guitar-TECHS P1-P2 recordings)")
+        extra, egdb = techs_features(), egdb_features()
+        save(train([recording_features(f) for f in paths] + extra + egdb))
+        sys.exit(f"saved {MODEL_PATH} (GuitarSet players {', '.join(dev)} + {len(extra)} Guitar-TECHS P1-P2 recordings"
+                 f" + {len(egdb)} EGDB recordings)")
     print(f"measuring harmonic recipes for {len(paths)} recordings (cached after the first run)...", flush=True)
     feats = {f: recording_features(f) for f in paths}
     song = lambda f: os.path.basename(f).split("_")[1].split("-")[0][-1]

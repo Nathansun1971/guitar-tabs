@@ -460,3 +460,15 @@ loudness drop (38 features, was 25). Open strings ring longer, fretted ones get 
   distortion → EGDB's amp-rendered versions are the next training data.
 Bug caught on the way: notes at the very end of a file gave an empty audio slice → NaN features → training would
 silently break. Now asserted (`np.isfinite`).
+
+### Timbre + EGDB (electric guitar, clean + Marshall amp)
+`tools/egdb_timbre.py`, true notes, DP vs DP × timbre:
+| test | no timbre | timbre: GuitarSet + TECHS | timbre: + EGDB |
+|---|---|---|---|
+| EGDB clips 216-240 via JCjazz amp (new clips, new amp) | 51.5% | 42.6% | 52.4% |
+| Guitar-TECHS P3 music (new guitar) | 56.5% | 67.8% | **70.2%** |
+Pattern all night: timbre trained on one kind of guitar hurts on another; each new guitar/tone added helps.
+The saved model now trains on GuitarSet + Guitar-TECHS P1-P2 + EGDB (except its test clips).
+Honest caveat: on our 2 unlabeled YouTube clips timbre's choices flip between versions (Happy Birthday open B ↔
+G fret 4). Without labels for those, we can't say which is right. `--timbre` stays opt-in until we have a labeled
+test that looks like YouTube covers (e.g. Nathan recording himself playing known tabs; that's also the video plan).

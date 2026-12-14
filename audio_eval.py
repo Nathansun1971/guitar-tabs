@@ -224,7 +224,7 @@ YMT3_DIR = "data/guitarset/ymt3"  # YourMT3+ notes, made by tools/ymt3_transcrib
 def ymt3_notes(name):
     """YourMT3+ notes for one recording -> time-sorted (start_s, midi), playable on guitar only."""
     with open(os.path.join(YMT3_DIR, name + "_mic.csv")) as f:
-        return sorted((float(t), int(p)) for t, p, _ in csv.reader(f) if tab.positions(int(p)))
+        return sorted((float(t), int(p)) for t, p, prog in csv.reader(f) if tab.positions(int(p)) and 24 <= int(prog) <= 31)
 
 
 def compare(recs, dev):
@@ -283,7 +283,7 @@ if __name__ == "__main__":
             if not os.path.exists(f):
                 return None
             with open(f) as fh:
-                return sorted((float(t), int(p)) for t, p, _ in csv.reader(fh) if tab.positions(int(p)))
+                return sorted((float(t), int(p)) for t, p, prog in csv.reader(fh) if tab.positions(int(p)) and 24 <= int(prog) <= 31)
         techs({"Basic Pitch": lambda wav: tab.notes_from_raw(*raw_output(wav, "data/guitar-techs/bp_raw")),
                "YourMT3+": ymt3_techs})
         sys.exit()

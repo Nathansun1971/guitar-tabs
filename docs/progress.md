@@ -45,6 +45,12 @@ Format: **what I said/asked → what we did → what happened → what I learned
 - **Said ready for ghost-note cleanup** → sorted the 9,923 fake notes by cause, then checked what each rule would wrongly delete. The overtone rule deletes as many real octaves as fakes. No rule added. Lesson: count what a filter wrongly removes, not just what it catches.
 - **Decided: my only goal is making the model as accurate as possible** → first checked whether our tests were honest. Found the NN had partly memorized songs (all players play the same 30): strict test NN 76.9% → 70.9%, hybrid 79.8% → 76.5%.
 - **Said "find a bunch of datasets and combine them"** → right instinct: the data is the limit. Found DadaGP (26k tabs), SynthTab (~13k hours synthesized audio + tabs), GAPS (14 h classical), EGDB (electric). Plan: cheapest wins first (try better existing listeners), request DadaGP for the NN.
+- **Asked for papers to be reviewed** → research agent wrote `docs/literature.md`. Biggest finding: Basic Pitch itself trained on GuitarSet, so our Basic Pitch scores were flattered.
+- **Said "keep working all night, run experiments and learn from them"** → overnight log in `docs/night_plan.md` and the journal. Highlights:
+  - Guitar-TECHS (new player, songs, electric guitar): everything drops. Our models learned GuitarSet's habits.
+  - High-fret penalty: Sweet Child riff 0/16 → 16/16, better on all 3 test sets.
+  - Error analysis: 90% of mistakes are one string off, 79% too low on the neck → removed the height cost → DP GuitarSet 77.2%.
+  - My week-1 idea (same note sounds different on different strings) works: timbre gives DP 76% → 87% on GuitarSet. But it learned GuitarSet's one guitar: only +2 on a new guitar, and it hurt the YouTube clips → opt-in until trained on many guitars.
 
 ---
 
@@ -56,5 +62,7 @@ Format: **what I said/asked → what we did → what happened → what I learned
 - Saving a trained model to a file and loading it back (done: `models/stringnet.pt`; how state_dict works)
 - Precision vs recall vs F1
 - Leakage through shared songs, not just shared players
+- Timbre / overtones / inharmonicity: why thick and thin strings sound different at the same pitch
+- Why a gain on one guitar or dataset doesn't carry over to another (domain shift)
 - Basic Pitch's two grids (sounding vs starting) and what the thresholds do
 - Why −log(probability) turns "most likely" into "cheapest"

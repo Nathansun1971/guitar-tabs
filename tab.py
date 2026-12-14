@@ -47,6 +47,21 @@ def transcribe(audio_path, with_amp=False):
     return notes_from_raw(raw["note"], raw["onset"], with_amp)
 
 
+YMT3_PYTHON = "third_party/ymt3-venv/bin/python"  # YourMT3+ lives in its own venv (see tools/ymt3_transcribe.py)
+
+
+def transcribe_ymt3(audio_path, with_amp=False):
+    """YourMT3+ instead of Basic Pitch -> same (start_s, midi) list. It gives no loudness, so every note counts
+    as confident (amplitude 1.0). Measured on GuitarSet progression 3: see audio_eval.py compare."""
+    out_dir = "audio/output/ymt3"
+    print(f"Transcribing {audio_path} with YourMT3+ ...")
+    subprocess.run([YMT3_PYTHON, "tools/ymt3_transcribe.py", out_dir, audio_path], check=True, capture_output=True)
+    with open(os.path.join(out_dir, os.path.splitext(os.path.basename(audio_path))[0] + ".csv")) as f:
+        # keep guitar instruments only (General MIDI programs 24-31); YourMT3+ also reports vocals, bass, ...
+        notes = sorted((float(t), int(m), 1.0) for t, m, prog in csv.reader(f) if positions(int(m)) and 24 <= int(prog) <= 31)
+    return notes if with_amp else [(t, m) for t, m, _ in notes]
+
+
 def notes_from_raw(frames, onsets, with_amp=False):
     """Basic Pitch's raw grids (time x 88 pitches: "is a note sounding?" and "does a note start?", 0-1)
     -> (start_s, midi) notes, using the settings above. Shared by tab.py and audio_eval.py."""
@@ -318,6 +333,8 @@ if __name__ == "__main__":
     ap.add_argument("--start", type=float, default=0, help="seconds to skip (e.g. a talking intro)")
     ap.add_argument("--length", type=float, help="seconds to transcribe (default: to the end)")
     ap.add_argument("--nn", action="store_true", help="add the trained NN's string opinions to the DP (experimental)")
+    ap.add_argument("--listener", choices=("basic-pitch", "ymt3"), default="basic-pitch",
+                    help="which model hears the notes (ymt3 = YourMT3+, needs third_party/ setup, slower)")
     ap.add_argument("--timbre", action="store_true", help="also use the sound of each note to guess its string (experimental)")
     args = ap.parse_args()
 
@@ -326,7 +343,7 @@ if __name__ == "__main__":
         with_amp = load_notes(args.source, with_amp=True)
     else:
         wav = get_audio(args.source, args.start, args.length)
-        with_amp = transcribe(wav, with_amp=True)
+        with_amp = (transcribe_ymt3 if args.listener == "ymt3" else transcribe)(wav, with_amp=True)
     notes = [(t, m) for t, m, _ in with_amp]
 
     probs = None

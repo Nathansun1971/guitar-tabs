@@ -52,9 +52,11 @@ On **real audio** (`python audio_eval.py`: GuitarSet mic recordings -> Basic Pit
 
 | | result |
 |---|---|
-| Basic Pitch, velocity >= 60 | precision 83.8%, recall 67.5%, F1 74.8% |
-| string+fret right, of notes heard correctly | naive 43.7%, DP 67.2%, hybrid 74.9% |
-| end-to-end (all real notes heard AND placed right) | naive 29.2%, DP 45.6%, hybrid 50.6% |
+| | Basic Pitch defaults | tuned (`audio_eval.py tune`) |
+|---|---|---|
+| Basic Pitch: precision / recall / F1 | 83.8% / 67.5% / 74.8% | 80.3% / 75.3% / 77.7% |
+| string+fret right, of notes heard correctly (DP / hybrid) | 67.2% / 74.9% | 66.0% / 74.5% |
+| end-to-end: all real notes heard AND placed right (DP / hybrid) | 45.6% / 50.6% | **50.0% / 56.1%** |
 
 Dev set (players 00-04, 53,761 notes). Player 05 is held out as the test set. To get the labels:
 ```

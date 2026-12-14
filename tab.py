@@ -8,7 +8,11 @@ NOTE_NAMES = "C C# D D# E F F# G G# A A# B".split()
 OPEN_STRINGS = [40, 45, 50, 55, 59, 64]  # standard tuning, low E -> high e, as MIDI numbers
 MAX_FRET = 20
 # shortcut: fixed velocity cutoff drops quiet overtones; tune per recording if real notes go missing
-MIN_VELOCITY = 60
+MIN_VELOCITY = 45  # tuned with Basic Pitch settings below (was 60)
+# Basic Pitch's own settings, tuned by `python audio_eval.py tune` on GuitarSet mic audio (defaults 0.5, 0.3, 11)
+ONSET_THRESH = 0.6   # how sure it must be that a note STARTS here (0-1)
+FRAME_THRESH = 0.2   # how sure it must be that a note is still SOUNDING (0-1)
+MIN_NOTE_LEN = 6     # shortest note kept, in frames (1 frame = 11.6 ms, so 6 = 70 ms; default 11 = 128 ms cut fast notes)
 
 # cost weights: how much each kind of effort counts (only the ratios matter). Learned by `python tune.py learn`.
 W_JUMP = 1.95    # per fret the hand moves
@@ -35,9 +39,21 @@ def transcribe(audio_path):
     import contextlib, io
     print(f"Transcribing {audio_path} ...")
     with contextlib.redirect_stdout(io.StringIO()):  # Basic Pitch prints debug spam
-        _, _, events = predict(audio_path)
-    # Basic Pitch gives amplitude 0-1; the CSV's "velocity" is that x 127
-    return sorted((start, pitch) for start, _, pitch, amp, _ in events if round(127 * amp) >= MIN_VELOCITY)
+        raw, _, _ = predict(audio_path)
+    return notes_from_raw(raw["note"], raw["onset"])
+
+
+def notes_from_raw(frames, onsets):
+    """Basic Pitch's raw grids (time x 88 pitches: "is a note sounding?" and "does a note start?", 0-1)
+    -> (start_s, midi) notes, using the settings above. Shared by tab.py and audio_eval.py."""
+    from basic_pitch.note_creation import output_to_notes_polyphonic, model_frames_to_time
+    events = output_to_notes_polyphonic(frames, onsets, onset_thresh=ONSET_THRESH, frame_thresh=FRAME_THRESH,
+                                        infer_onsets=True, min_note_len=MIN_NOTE_LEN, min_freq=None,
+                                        max_freq=None, melodia_trick=True)
+    times = model_frames_to_time(frames.shape[0])
+    # amplitude is 0-1; "velocity" is that x 127. Notes no guitar string can play are dropped too.
+    return sorted((float(times[s]), int(p)) for s, _, p, amp in events
+                  if round(127 * amp) >= MIN_VELOCITY and positions(int(p)))
 
 
 def get_audio(source, start, length):

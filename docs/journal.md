@@ -256,3 +256,26 @@ costs about 4–5%. The hybrid still wins clearly here, so its bad look on our Y
 **The bottleneck is stage 1:** it drops ~32% of notes; stage 2 then gets ~25% of the rest wrong. And since "easy tabs
 that sound right" is a fine goal, wrong/missing *notes* hurt more than a different-but-easy string.
 Caveat: GuitarSet mics are clean studio recordings, so YouTube audio is probably worse.
+
+## 2026-12-13: tuning Basic Pitch itself
+
+**How Basic Pitch decides on notes:** its neural net outputs two grids (time × 88 piano keys, values 0–1):
+"how sure am I a note is *sounding* here" and "how sure am I a note *starts* here". A second, non-learned step turns
+those grids into notes using thresholds. We had been using the defaults.
+
+**Trick to make tuning fast:** the neural-net part is the slow bit (≈0.3 s per recording) and doesn't depend on the
+thresholds. So we save the raw grids once (data/guitarset/bp_raw/, 196 MB) and re-run only the cheap note-making step
+(0.02 s) for each setting. 240 combinations in a few minutes instead of hours. (Caching the expensive step is a
+general habit: separate what's slow from what you want to change.)
+
+**Settings searched** (picked on players 00–03 by F1, checked on player 04):
+onset threshold, frame threshold, shortest note, loudness cutoff.
+Winner: onset 0.6 (was 0.5), frame 0.2 (was 0.3), **shortest note 70 ms (was 128 ms)**, velocity ≥ 45 (was 60).
+Every top setting had the shorter minimum note: the default was throwing away fast notes in solos.
+Player 04 (not used to choose): F1 70.7% → 75.7%.
+
+Also: notes no string can play (e.g. above fret 20 on the high e) are now dropped right away.
+`tab.py` and `audio_eval.py` share one function (`notes_from_raw`), so the test always measures what the app does.
+
+**Result (all dev players):** recall 67.5% → **75.3%**, precision 83.8% → 80.3%, F1 74.8% → 77.7%.
+End-to-end: DP 45.6% → **50.0%**, hybrid 50.6% → **56.1%**.

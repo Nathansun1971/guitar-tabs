@@ -1,35 +1,39 @@
 """End-to-end check on real audio: GuitarSet's microphone recordings -> Basic Pitch -> string picking.
 
-python audio_eval.py   -> (1) does Basic Pitch hear the right notes?  (2) how do the string pickers do on its notes?
+python audio_eval.py        -> (1) does Basic Pitch hear the right notes?  (2) how do the string pickers do on its notes?
+python audio_eval.py tune   -> search Basic Pitch's settings (tune on players 00-03, check on 04)
 
-Only dev players (00-04). Basic Pitch output is cached in data/guitarset/bp/ so re-runs take seconds.
+Only dev players (00-04). Basic Pitch's raw output (before it decides on notes) is cached in data/guitarset/bp_raw/,
+so trying new settings takes seconds instead of re-running the neural net. Notes come from tab.notes_from_raw,
+the same code tab.py uses on YouTube audio.
 The NN is scored leave-one-player-out (trained on the other 4 players' clean labels), same as neural.py.
 """
-import csv
 import glob
+import itertools
 import os
 import statistics
+import sys
+import numpy as np
 import tab
 from eval import TEST_PLAYER, load_truth
 
 MIC_DIR = "data/guitarset/mic"
-BP_DIR = "data/guitarset/bp"
+RAW_DIR = "data/guitarset/bp_raw"
 ONSET_TOL = 0.05  # a heard note counts if its start is within 50 ms of the real one (the standard tolerance)
 
 
-def bp_notes(wav, model):
-    """Basic Pitch on one wav -> [(start, midi, amplitude 0-1)], cached as CSV."""
-    out = os.path.join(BP_DIR, os.path.basename(wav)[:-4] + ".csv")
+def raw_output(wav):
+    """Basic Pitch's raw grids for one wav (frames, onsets), cached as .npz."""
+    out = os.path.join(RAW_DIR, os.path.basename(wav)[:-4] + ".npz")
     if not os.path.exists(out):
         import contextlib, io
         from basic_pitch.inference import predict
         with contextlib.redirect_stdout(io.StringIO()):
-            _, _, events = predict(wav, model)
-        os.makedirs(BP_DIR, exist_ok=True)
-        with open(out, "w", newline="") as f:
-            csv.writer(f).writerows((s, p, a) for s, _, p, a, _ in events)
-    with open(out) as f:
-        return sorted((float(s), int(p), float(a)) for s, p, a in csv.reader(f))
+            raw, _, _ = predict(wav)
+        os.makedirs(RAW_DIR, exist_ok=True)
+        np.savez_compressed(out, note=raw["note"].astype(np.float16), onset=raw["onset"].astype(np.float16))
+    d = np.load(out)
+    return d["note"].astype(np.float32), d["onset"].astype(np.float32)
 
 
 def match(truth, heard):
@@ -57,38 +61,68 @@ def f1(right, n_heard, n_real):
     return p, r, 2 * p * r / max(1e-9, p + r)
 
 
+def stage1(recs):
+    """-> (precision, recall, F1, notes heard) with the current tab.* settings, over recordings."""
+    right = heard = 0
+    for _, truth, raw in recs:
+        notes = tab.notes_from_raw(*raw)
+        right += len(match(truth, notes))
+        heard += len(notes)
+    return f1(right, heard, sum(len(t) for _, t, _ in recs)) + (heard,)
+
+
+SETTINGS = ("ONSET_THRESH", "FRAME_THRESH", "MIN_NOTE_LEN", "MIN_VELOCITY")
+
+
+def show(name):
+    return "  ".join(f"{k}={getattr(tab, k)}" for k in SETTINGS) + f"  ({name})"
+
+
+def tune(recs):
+    """Grid search on F1. Train = players 00-03, check = 04 (never used to choose)."""
+    train = [r for r in recs if r[0] != "04"]
+    val = [r for r in recs if r[0] == "04"]
+    grid = {"ONSET_THRESH": (0.3, 0.4, 0.5, 0.6, 0.7), "FRAME_THRESH": (0.2, 0.3, 0.4, 0.5),
+            "MIN_NOTE_LEN": (3, 6, 11), "MIN_VELOCITY": (0, 30, 45, 60)}
+    default = [getattr(tab, k) for k in SETTINGS]
+    results = []
+    for combo in itertools.product(*grid.values()):
+        for k, v in zip(SETTINGS, combo):
+            setattr(tab, k, v)
+        results.append((stage1(train)[2], combo))
+    results.sort(reverse=True)
+    print("best 5 on train (players 00-03), with their score on player 04:")
+    for score, combo in [(None, default)] + results[:5]:
+        for k, v in zip(SETTINGS, combo):
+            setattr(tab, k, v)
+        tp, tr, tf, _ = stage1(train)
+        vp, vr, vf, _ = stage1(val)
+        print(f"  {show('current' if score is None else 'candidate')}\n"
+              f"      train P {tp:.1%} R {tr:.1%} F1 {tf:.1%}   player 04: P {vp:.1%} R {vr:.1%} F1 {vf:.1%}",
+              flush=True)
+
+
 if __name__ == "__main__":
-    from basic_pitch import ICASSP_2022_MODEL_PATH
-    from basic_pitch.inference import Model
     import neural
 
     dev = sorted({f"{p:02d}" for p in range(6)} - {TEST_PLAYER})
-    recs = []  # (player, truth, basic pitch notes)
-    bp_model = None
+    recs = []  # (player, truth, Basic Pitch raw output)
     for path in sorted(glob.glob("data/guitarset/*.jams")):
         player, name = os.path.basename(path)[:2], os.path.basename(path)[:-5]
         wav = os.path.join(MIC_DIR, name + "_mic.wav")
-        if player not in dev or not os.path.exists(wav) or not load_truth(path):
-            continue
-        if bp_model is None and not os.path.exists(os.path.join(BP_DIR, name + "_mic.csv")):
-            print("running Basic Pitch on the recordings (first time only, a few minutes)...", flush=True)
-            bp_model = Model(ICASSP_2022_MODEL_PATH)
-        recs.append((player, load_truth(path), bp_notes(wav, bp_model or ICASSP_2022_MODEL_PATH)))
+        if player in dev and os.path.exists(wav) and load_truth(path):
+            recs.append((player, load_truth(path), raw_output(wav)))
     n_real = sum(len(t) for _, t, _ in recs)
     print(f"{len(recs)} recordings, {n_real} real notes\n")
+    if sys.argv[1:] == ["tune"]:
+        tune(recs)
+        sys.exit()
 
-    # (1) stage 1: does Basic Pitch hear the right notes? At several loudness cutoffs (tab.py uses 60).
-    print("STAGE 1: Basic Pitch vs the real notes (right pitch, start within 50 ms)")
-    print(f"{'min velocity':>12} {'heard':>7} {'precision':>10} {'recall':>8} {'F1':>6}")
-    for vmin in (0, 30, 45, 60, 75, 90):
-        right = heard = 0
-        for _, truth, bp in recs:
-            notes = [(s, p) for s, p, a in bp if round(127 * a) >= vmin]
-            right += len(match(truth, notes))
-            heard += len(notes)
-        p, r, f = f1(right, heard, n_real)
-        print(f"{vmin:>12} {heard:>7} {p:>10.1%} {r:>8.1%} {f:>6.1%}", flush=True)
-    print("precision = % of heard notes that are real; recall = % of real notes that were heard\n")
+    # (1) stage 1: does Basic Pitch hear the right notes?
+    p, r, f, heard = stage1(recs)
+    print(f"STAGE 1: Basic Pitch vs the real notes (right pitch, start within 50 ms)\n  {show('tab.py')}")
+    print(f"  heard {heard}   precision {p:.1%}   recall {r:.1%}   F1 {f:.1%}")
+    print("  precision = % of heard notes that are real; recall = % of real notes that were heard\n", flush=True)
 
     # (2) stage 2 on Basic Pitch's notes: of the real notes it heard correctly, did we pick the right string?
     nn_models = {}
@@ -99,17 +133,13 @@ if __name__ == "__main__":
     methods = ("naive", "DP", "hybrid")
     by_player = {m: {p: [0, 0] for p in dev} for m in methods}
     end_to_end = {m: 0 for m in methods}
-    for player, truth, bp in recs:
-        notes = [(s, p) for s, p, a in bp if round(127 * a) >= tab.MIN_VELOCITY]
+    for player, truth, raw in recs:
+        notes = tab.notes_from_raw(*raw)
         pairs = match(truth, notes)
-        spots = {
-            "naive": {i: tab.pick_lowest(tab.positions(m)) for i, (_, m) in enumerate(notes) if tab.positions(m)},
-            "DP": {},
-            "hybrid": {},
-        }
+        spots = {"naive": {i: tab.pick_lowest(tab.positions(m)) for i, (_, m) in enumerate(notes)}, "DP": {}, "hybrid": {}}
         probs = neural.string_probs(nn_models[player], notes)
+        steps = tab.group_notes(notes)
         for name, pr in (("DP", None), ("hybrid", probs)):
-            steps = tab.group_notes(notes)
             for g, group in zip(steps, tab.assign(notes, pr)):
                 for i, (_, spot) in zip(g, group):
                     spots[name][i] = spot
@@ -119,7 +149,7 @@ if __name__ == "__main__":
             by_player[m][player][1] += len(pairs)
             end_to_end[m] += ok
 
-    print("STAGE 2 on Basic Pitch's notes (velocity >= 60): right string+fret, of the real notes heard correctly")
+    print("STAGE 2 on Basic Pitch's notes: right string+fret, of the real notes heard correctly")
     print(f"{'method':8} " + " ".join(f"{p:>6}" for p in dev) + f" {'mean ± spread':>15} {'end-to-end':>11}")
     for m in methods:
         accs = [r / t for r, t in by_player[m].values()]

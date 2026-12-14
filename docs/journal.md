@@ -530,3 +530,6 @@ Both are legit; they're different features. So `tab.py` now has: default = easie
 - Demucs on audio that's already solo guitar (10 GuitarSet recordings, Basic Pitch F1): clean 79.0 → 79.4,
   YouTube-like degraded 78.2 → 77.9. Neutral on solo guitar, +10.6 on band mixes → `--separate` is safe to use
   whenever there might be other instruments. Cost: ~1-2 s per second of audio. Could become the default.
+- Sweet Child band clip, `--separate --best` (YourMT3+ + timbre on the Demucs guitar): YourMT3+ turns the riff's
+  ringing notes into repeated re-plucks (B15 B15 B15...) → messy tab. Default Basic Pitch (with or without
+  `--separate`) gives the right riff. Same lesson as the electric datasets: for distorted electric, use the default.

@@ -574,3 +574,20 @@ whether a big feature is worth building *before* building it.
   Even a very smooth, slow position estimate (8 s!) helps a lot; finer is better on the solo-heavy electric set.
   So the camera doesn't need to catch every note, just "which part of the neck, roughly, right now": that's
   exactly your week-1 plan (relative hand motion, calibrated by audio anchor notes).
+
+## 2026-12-14: Reading text tabs + scoring by order (alignment)
+- **Why:** to test on my own phone clips I need the real tab in a form the code can read. Typing Python lists
+  (like the Sweet Child riff in viz.py) doesn't scale.
+- **`tabparse.py`:** text tab -> columns of (string, fret). Each of the 6 lines is a string (top = high e), each
+  number is a fret, numbers in the same column are a chord, left-to-right is the order. Hammer-ons (`0h2`) and
+  slides (`5/7`) are two notes; a bend (`12b14`) is one note; `x`, `~`, `( )`, bar lines, chord names and lyrics
+  are ignored.
+  Self-test: all 300 dev GuitarSet tabs drawn by `render()` and read back come out identical.
+- **Text tabs have no timing**, so `score_clip.py` matches notes by ORDER: it lines up our pitch sequence with the
+  tab's so the most pitches agree (longest common subsequence: the same DP idea as our fret picker, on two
+  sequences). Then: heard = tab notes found, placement = of those, same string+fret, end-to-end = both.
+- **Checked against the real thing:** on 30 GuitarSet recordings, order matching scores ~2-3 points higher
+  than the strict 50 ms timing match (55.9 vs 53.8% end-to-end), because it can pair notes that are a bit off in
+  time. Fine for comparing settings, not for comparing to published numbers.
+- **Gotcha:** the tab must cover exactly what the clip plays. Sweet Child clip plays the riff ~6x, tab has it 2x:
+  100% end-to-end, 82 "extra" notes ignored.

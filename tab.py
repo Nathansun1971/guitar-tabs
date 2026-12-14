@@ -339,6 +339,35 @@ def render(columns):
     return "\n".join(lines)
 
 
+def make_tab(source, start=0, length=None, listener="basic-pitch", separate=False, timbre=False, nn=False):
+    """YouTube URL / audio file / Basic Pitch .csv -> (notes as (start_s, midi), one (string, fret) per note)."""
+    wav = None
+    if source.endswith(".csv"):
+        with_amp = load_notes(source, with_amp=True)
+    else:
+        wav = get_audio(source, start, length)
+        if separate:
+            wav = separate_guitar(wav)
+        with_amp = (transcribe_ymt3 if listener == "ymt3" else transcribe)(wav, with_amp=True)
+    notes = [(t, m) for t, m, _ in with_amp]
+
+    probs = None
+    # shortcut: timbre is opt-in. +10 points on GuitarSet's guitar, +2 on a new guitar (Guitar-TECHS), but it made
+    # our 2 YouTube clips worse (it learned one guitar). Make it default once trained on many guitars (GOAT etc.).
+    if wav and timbre:  # model trained by `python timbre.py save`
+        import timbre as timbre_model
+        probs = timbre_model.audio_probs(timbre_model.load_model(), wav, notes)
+    # shortcut: NN is opt-in; on our 2 real YouTube clips it did worse than hand-built costs despite +3% on
+    # GuitarSet labels. Make it the default once it wins on Basic Pitch output of real audio.
+    if nn:  # model trained by `python neural.py save`
+        from neural import load_model, string_probs
+        nn_probs = string_probs(load_model(), notes)
+        probs = nn_probs if probs is None else [[a * b / max(1e-9, sum(x * y for x, y in zip(p, q))) for a, b in zip(p, q)]
+                                                for p, q in zip(probs, nn_probs)]
+    spots = assign_two_pass(notes, [a for *_, a in with_amp], STRONG_VELOCITY, probs)
+    return notes, spots
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description="Audio -> guitar tab.")
     ap.add_argument("source", help="YouTube URL, audio file, or Basic Pitch note-events .csv")
@@ -356,30 +385,7 @@ if __name__ == "__main__":
     if args.best:  # 73.7% end-to-end on GuitarSet's unseen progression vs 52.1% for the default (journal)
         args.listener, args.timbre = "ymt3", True
 
-    wav = None
-    if args.source.endswith(".csv"):
-        with_amp = load_notes(args.source, with_amp=True)
-    else:
-        wav = get_audio(args.source, args.start, args.length)
-        if args.separate:
-            wav = separate_guitar(wav)
-        with_amp = (transcribe_ymt3 if args.listener == "ymt3" else transcribe)(wav, with_amp=True)
-    notes = [(t, m) for t, m, _ in with_amp]
-
-    probs = None
-    # shortcut: timbre is opt-in. +10 points on GuitarSet's guitar, +2 on a new guitar (Guitar-TECHS), but it made
-    # our 2 YouTube clips worse (it learned one guitar). Make it default once trained on many guitars (GOAT etc.).
-    if wav and args.timbre:  # model trained by `python timbre.py save`
-        import timbre
-        probs = timbre.audio_probs(timbre.load_model(), wav, notes)
-    # shortcut: NN is opt-in; on our 2 real YouTube clips it did worse than hand-built costs despite +3% on
-    # GuitarSet labels. Make it the default once it wins on Basic Pitch output of real audio.
-    if args.nn:  # model trained by `python neural.py save`
-        from neural import load_model, string_probs
-        nn_probs = string_probs(load_model(), notes)
-        probs = nn_probs if probs is None else [[a * b / max(1e-9, sum(x * y for x, y in zip(p, q))) for a, b in zip(p, q)]
-                                                for p, q in zip(probs, nn_probs)]
-    spots = assign_two_pass(notes, [a for *_, a in with_amp], STRONG_VELOCITY, probs)
+    notes, spots = make_tab(args.source, args.start, args.length, args.listener, args.separate, args.timbre, args.nn)
     columns = [[spots[i] for i in g] for g in group_notes(notes)]
     for i in range(0, len(columns), 32):  # 32 columns per line so it fits the terminal
         print(render(columns[i:i + 32]) + "\n")

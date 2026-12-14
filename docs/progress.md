@@ -66,6 +66,11 @@ Format: **what I said/asked → what we did → what happened → what I learned
 - Keep the electric data (EGDB, Guitar-TECHS) in timbre training anyway: more guitars made it generalize better.
 - Next: phone clips (acoustic, filmed with the neck in view) decide the acoustic defaults (`--best` or not).
 
+- I realized: how do we read tabs? Answer: GuitarSet labels already store string per note (one pickup per string);
+  text tabs weren't readable at all. I said: build a tab reader.
+- Built `tabparse.py` (text tab -> string+fret, 300/300 GuitarSet round-trip) and `score_clip.py`
+  (recording + text tab -> heard / placement / end-to-end, matched by order). Ready for my phone clips.
+
 ---
 
 ## Things I'm still fuzzy on (revisit)
@@ -81,4 +86,5 @@ Format: **what I said/asked → what we did → what happened → what I learned
 - Transformers for transcription (YourMT3+): how audio becomes a sequence of note "tokens"
 - Source separation (Demucs): how a model splits a mix into instruments
 - Basic Pitch's two grids (sounding vs starting) and what the thresholds do
+- Sequence alignment (longest common subsequence): matching two note lists with no timing
 - Why −log(probability) turns "most likely" into "cheapest"

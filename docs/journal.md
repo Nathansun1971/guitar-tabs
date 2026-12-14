@@ -554,3 +554,12 @@ This is the *ceiling*: a perfect camera. Real MediaPipe tracking will be noisier
 But it says the video plan is aimed at the right problem: the remaining errors are mostly "wrong area of the
 neck", and that's what a camera sees and audio can't. An oracle test like this is a cheap way to decide
 whether a big feature is worth building *before* building it.
+- Same oracle with tracking error (one random offset per 2-s chunk, like a camera drifting):
+  | error | GuitarSet best | Guitar-TECHS best |
+  |---|---|---|
+  | none | 91.7% (W=1) | 72.9% (W=1) |
+  | ±2 frets | 86.9% (W=0.5) | 70.2% (W=1) |
+  | ±4 frets | 81.4% (W=0.2) | 62.8% (W=0.5) |
+  (no video: 76.7% / 56.5%). **Design target for Phase 2.75: hand position within ~2 frets.** And the noisier
+  the tracking, the less the DP should trust it (lower W): at ±4, W=1 makes GuitarSet *worse* (72.7%).
+  Same lesson as timbre and the NN: an extra opinion helps only if its weight matches how reliable it is.

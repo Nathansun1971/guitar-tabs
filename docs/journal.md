@@ -569,3 +569,8 @@ whether a big feature is worth building *before* building it.
   (they catch partly different mistakes).
   Caveat found along the way: with a single random draw, "DP + video(±2)" came out 70.2% in one script and 65.6%
   in another. One draw can swing ±2-5 points, so all noisy numbers above are now averaged over 5 draws.
+- How often must the camera update? Perfect hint averaged over a window (W=0.5):
+  1 s 91.1% / 72.0% | 2 s 90.4% / 70.5% | 4 s 89.7% / 66.3% | 8 s 87.9% / 64.6% (GuitarSet / Guitar-TECHS).
+  Even a very smooth, slow position estimate (8 s!) helps a lot; finer is better on the solo-heavy electric set.
+  So the camera doesn't need to catch every note, just "which part of the neck, roughly, right now": that's
+  exactly your week-1 plan (relative hand motion, calibrated by audio anchor notes).

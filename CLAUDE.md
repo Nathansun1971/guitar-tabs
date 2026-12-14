@@ -69,5 +69,12 @@ Stack: Python (main), basic web frontend later.
 - Song-memory leak found: all GuitarSet players play the same 30 songs. `neural.py strict` (new player AND new songs): NN alone 70.9% ± 6.0%, hybrid 76.5% ± 5.3%. Use strict numbers from now on.
 - Next: more data. Stage 2: DadaGP (26k Guitar Pro songs, access by emailing the authors, research use). Stage 1: first try newer pretrained transcribers (MuScriptor 2026 open weights; Riley et al. guitar model) in audio_eval.py; later train on SynthTab (synthesized, ~2 TB, CC BY-NC), GAPS (14 h classical), EGDB (electric). Keep GuitarSet player 05 untouched as final test.
 - Data access requests (me): DadaGP email drafted in Gmail to p.p.sarmento@qmul.ac.uk (confirmed on his late-2025 papers) + emperorcj@gmail.com (CJ Carr, Dadabots; from the 2021 paper). GOAT (2025, same QMUL group: 5.9 h real electric guitar DI + tabs with string/fret, 29.5 h amp-augmented) -> request on zenodo.org/records/15690894. Also read: MIDI-to-Tab (arXiv 2408.05024), a Transformer for exactly our stage 2; no public code found yet.
-- In progress: YourMT3+ (open, Apache-2.0) downloaded to third_party/ (own venv), runner `tools/ymt3_transcribe.py`. Its default model trained on GuitarSet progressions 1-2 only, so compare vs Basic Pitch on progression 3. Running it needs my OK (Claude Code blocks running downloaded code).
+- Overnight Dec 13-14 (Claude alone; full report `docs/overnight_report.md`):
+  - DP fixes: high-fret penalty W_HIGH 0.5 above fret 12 (Sweet Child 0/16 -> 16/16), W_HEIGHT 0.04 -> 0.001, first note pays its own cost, two-pass DP (notes with velocity < 60 can't steer the hand).
+  - Timbre (`timbre.py`, my week-1 idea: same note sounds different per string): overtone recipe -> MLP -> string probs, used as a DP cost. Strict GuitarSet DP 76.1 -> 86.7%. On a new guitar (Guitar-TECHS P3) +11 only when also trained on Guitar-TECHS P1-P2. `--timbre`, opt-in (hurt our 2 YouTube clips).
+  - YourMT3+ beats Basic Pitch on unseen GuitarSet progression 3: F1 86.5 vs 77.4. `tab.py --listener ymt3`.
+  - Best pipeline (`tools/best_pipeline.py`): YourMT3+ -> DP x timbre = 74.7% end-to-end (Basic Pitch -> DP: 52.1%).
+  - Demucs `--separate` (own venv): fake band mixes, Basic Pitch F1 65.9 -> 76.5 (clean 79.0). `tools/demucs_test.py`.
+  - The NN hybrid now adds little over the improved DP; `final_eval.py` is the one consistent scoreboard.
+- Next: decide default pipeline (YourMT3+ + timbre?) after checking real YouTube clips; more varied data for timbre and the NN (GOAT, DadaGP, EGDB); then video or web app.
 - Note: Homebrew tools (yt-dlp, ffmpeg) live in /opt/homebrew/bin, which isn't on PATH in Claude's shell, so prefix commands with `export PATH=/opt/homebrew/bin:$PATH`.

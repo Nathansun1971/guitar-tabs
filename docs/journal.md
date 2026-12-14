@@ -431,3 +431,12 @@ The two upgrades stack: a better listener (+13) and hearing the string (+9). Nei
 both were "use a better model / better evidence". Caveat again: GuitarSet = one guitar, so timbre's share is
 flattered; on a new guitar expect less (see Guitar-TECHS).
 - Timbre weight sweep (0.5 / 1 / 2 / 4): W=1 is best or tied on GuitarSet (74.7%) and Guitar-TECHS (67.6-67.8%). Kept 1.
+
+### YourMT3+ on electric guitar: worse than Basic Pitch (the domain-shift lesson again)
+Guitar-TECHS P3 (electric through an amp, mic'd): Basic Pitch F1 68.8% vs **YourMT3+ 54.2%** (recall only 43.6%).
+Diagnosis of the 945 missed notes: 546 never heard at all, 218 heard 50-200 ms off, 149 heard as another pitch,
+32 octave errors. Even counting notes it labeled as piano/bass only raises recall to 51%.
+Tried merging (YourMT3+ notes + Basic Pitch notes it didn't hear): never beats the better single listener
+(GuitarSet 82.5-85.9 vs 86.5; Guitar-TECHS 59.6-61.9 vs 68.8). Extra notes bring as many fakes as real ones.
+**Rule for now: acoustic → `--listener ymt3`; amped electric → Basic Pitch (default).**
+Lesson: "best model on the benchmark" ≠ best on your audio. Test every model on audio like your real use case.

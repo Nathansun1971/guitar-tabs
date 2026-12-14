@@ -396,3 +396,9 @@ the timbre training. Test: Guitar-TECHS player 3's music (unseen player and song
 **More guitars in training = timbre transfers.** (Caveat: Guitar-TECHS players may share some recording gear.)
 Still scrambles our 2 YouTube clips, and the Sweet Child clip is a full band with distortion: other instruments'
 overtones pollute each note's recipe. Timbre stays opt-in; isolating the guitar first (Demucs) is the likely next step.
+
+### Demucs (separate the guitar from a band)
+Installed in its own venv (`third_party/demucs-venv`), model htdemucs_6s has a "guitar" stem. ~2 s per second of
+audio on the Mac (with other jobs running). Added `tab.py --separate`. **Not measured**: we have no labeled band
+recordings, and I won't call it a win from one clip. A proper test needs mixed songs with known guitar notes
+(e.g. mix GuitarSet/Guitar-TECHS guitar with other stems, or a dataset with stems).

@@ -47,6 +47,18 @@ def transcribe(audio_path, with_amp=False):
     return notes_from_raw(raw["note"], raw["onset"], with_amp)
 
 
+DEMUCS_PYTHON = "third_party/demucs-venv/bin/python"  # Demucs (Meta, MIT) lives in its own venv too
+
+
+def separate_guitar(wav):
+    """Demucs htdemucs_6s: split a band recording and keep only the guitar track. -> path to guitar.wav.
+    # shortcut: untested on labeled band recordings (we have none yet); opt-in with --separate"""
+    out = "audio/output/demucs"
+    subprocess.run([DEMUCS_PYTHON, "-m", "demucs", "-n", "htdemucs_6s", "--two-stems", "guitar", "-o", out, wav],
+                   check=True, capture_output=True)
+    return os.path.join(out, "htdemucs_6s", os.path.splitext(os.path.basename(wav))[0], "guitar.wav")
+
+
 YMT3_PYTHON = "third_party/ymt3-venv/bin/python"  # YourMT3+ lives in its own venv (see tools/ymt3_transcribe.py)
 
 
@@ -335,6 +347,7 @@ if __name__ == "__main__":
     ap.add_argument("--nn", action="store_true", help="add the trained NN's string opinions to the DP (experimental)")
     ap.add_argument("--listener", choices=("basic-pitch", "ymt3"), default="basic-pitch",
                     help="which model hears the notes (ymt3 = YourMT3+, needs third_party/ setup, slower)")
+    ap.add_argument("--separate", action="store_true", help="isolate the guitar from a band recording first (Demucs)")
     ap.add_argument("--timbre", action="store_true", help="also use the sound of each note to guess its string (experimental)")
     args = ap.parse_args()
 
@@ -343,6 +356,8 @@ if __name__ == "__main__":
         with_amp = load_notes(args.source, with_amp=True)
     else:
         wav = get_audio(args.source, args.start, args.length)
+        if args.separate:
+            wav = separate_guitar(wav)
         with_amp = (transcribe_ymt3 if args.listener == "ymt3" else transcribe)(wav, with_amp=True)
     notes = [(t, m) for t, m, _ in with_amp]
 

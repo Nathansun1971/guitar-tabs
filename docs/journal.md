@@ -714,3 +714,19 @@ whether a big feature is worth building *before* building it.
 - My guess (two-pass hurts on real covers) was wrong overall: 2 songs got worse, others better. Plain is never best.
 - Cutoff 55 is best or tied on every row -> `STRONG_VELOCITY = 55`. Biggest effect with timbre on real covers.
 - Lesson: a 2-song pattern isn't a conclusion; run the sweep.
+
+## 2026-12-14: Local web app (`web/`)
+- Goal (me): a demo for a project video + GitHub, not a public site. Runs on my Mac: `.venv/bin/python web/server.py`,
+  open http://127.0.0.1:8000. 127.0.0.1 means only this computer can reach it.
+- **Server** (`web/server.py`, FastAPI): a small Python program that waits for requests from the page.
+  `/api/transcribe` takes a file or link and runs the same `tab.make_tab` as the command line; `/api/score` runs the
+  same alignment as `score_clip.py`, so the page and the scripts give the same numbers (Bad Romance: 88.6% both).
+  Uploads get converted to wav with ffmpeg first (phone .m4a/.mov work).
+- **Page** (`web/static/`, plain HTML/CSS/JS, no framework): layout ideas from Klangio (one drop box, then options)
+  and Songsterr (play along with a moving cursor, slow down, loop).
+- **Why not alphaTab yet:** it needs rhythm (quarter/eighth notes) and we only know note start times. So the tab is
+  drawn by time: each note sits where it happens. Real notation = a later "rhythm" project.
+- **"Our tab" playback:** Karplus-Strong synthesis. Fill a short loop with random noise, then keep averaging
+  neighbors; the noise smooths into a pitch that fades like a plucked string. Loop length = 1/frequency.
+  Lets me hear if the tab sounds right without a guitar.
+- Bug I hit: uploading a .wav made ffmpeg read and write the same filename. Fix: save the upload as `<id>_upload.wav`.

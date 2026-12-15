@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Guitar Tab Generator</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand"><span class="logo">𝄞</span>Guitar Tab Generator</div>
+    <div class="pipeline">audio <b>→</b> notes <b>→</b> strings &amp; frets <b>→</b> tab</div>
+  </header>
+
+  <main>
+    <section class="card" id="input">
+      <h2><span class="step">1</span>Your audio</h2>
+      <label class="drop" id="drop">
+        <input type="file" id="file" accept="audio/*,video/*" hidden>
+        <div class="drop-icon">⬆</div>
+        <div class="drop-main" id="dropText">Drop an audio or video file here</div>
+        <div class="drop-sub">or click to browse · .m4a .mp3 .wav .mov</div>
+      </label>
+      <div class="or"><span>or</span></div>
+      <input class="text" id="url" placeholder="Paste a YouTube link" autocomplete="off">
+
+      <div class="options">
+        <label class="field">Capo
+          <select id="capo"><option value="0">None</option></select>
+        </label>
+        <label class="field">Start <input id="start" placeholder="0:00"></label>
+        <label class="field">End <input id="end" placeholder="end"></label>
+        <div class="field">Quality
+          <div class="seg" id="quality">
+            <button data-v="fast" class="on" title="Basic Pitch: a few seconds">Fast</button>
+            <button data-v="best" title="YourMT3+ + timbre: slower, more accurate">Best</button>
+          </div>
+        </div>
+      </div>
+      <button class="primary" id="go">Make tab</button>
+      <div class="status" id="status"></div>
+    </section>
+
+    <section class="card hidden" id="result">
+      <h2><span class="step">2</span>Your tab <span class="meta" id="meta"></span></h2>
+      <div class="toolbar">
+        <button class="play" id="play" title="Play / pause (space)">▶</button>
+        <div class="seg" id="source">
+          <button data-v="audio" class="on" title="The recording">Original</button>
+          <button data-v="synth" title="Our tab, played by a synthesized guitar">Our tab</button>
+        </div>
+        <label class="field inline">Speed
+          <select id="speed"><option value="0.5">50%</option><option value="0.75">75%</option><option value="1" selected>100%</option></select>
+        </label>
+        <button class="ghost" id="loop" title="Repeat the line the cursor is on">⟲ Loop line</button>
+        <span class="time" id="time">0:00</span>
+        <span class="spacer"></span>
+        <button class="ghost" id="download">Download .txt</button>
+      </div>
+      <div class="legend hidden" id="legend">
+        <span class="dot right"></span>matches the real tab
+        <span class="dot wrong"></span>right note, different spot
+        <span class="dot extra"></span>not in the real tab
+      </div>
+      <div id="tab"></div>
+      <audio id="audio" preload="auto"></audio>
+    </section>
+
+    <section class="card hidden" id="check">
+      <h2><span class="step">3</span>Check against the real tab</h2>
+      <p class="hint">Paste the tab you actually played (6 lines like <code>e|--0--1--|</code>, written out in full, no "x4").
+        Notes get colored, and you get a score.</p>
+      <textarea id="truth" spellcheck="false" placeholder="e|-----0-------0---|&#10;B|---1---1-------1-|&#10;G|-2-------2-------|&#10;D|-----------------|&#10;A|-----------------|&#10;E|-----------------|"></textarea>
+      <button class="primary" id="score">Check</button>
+      <div class="stats" id="stats"></div>
+    </section>
+  </main>
+
+  <footer>Runs on this Mac only. Basic Pitch / YourMT3+ listen, a dynamic-programming picker chooses strings.</footer>
+  <script src="app.js"></script>
+</body>
+</html>

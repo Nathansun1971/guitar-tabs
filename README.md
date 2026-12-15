@@ -82,6 +82,15 @@ mkdir -p data/guitarset && cd data/guitarset
 curl -L -o annotation.zip "https://zenodo.org/records/3371780/files/annotation.zip?download=1" && unzip annotation.zip
 ```
 
+## Web app (local)
+```
+.venv/bin/python web/server.py
+```
+Then open http://127.0.0.1:8000. Drop in a recording or paste a YouTube link, set the capo, pick Fast (Basic Pitch) or
+Best (YourMT3+ + timbre). The tab is drawn on a timeline you can play back (the recording, or the tab on a
+synthesized guitar), slow down and loop. Paste the real tab to score it: notes turn green (right spot),
+red (right note, wrong spot) or gray (not in the real tab). Runs only on your machine.
+
 ## Setup
 
 ```

@@ -1,0 +1,114 @@
+"""Local web app around the pipeline (runs on your Mac only, nothing is published).
+
+    .venv/bin/python web/server.py      then open http://127.0.0.1:8000
+
+POST /api/transcribe  audio file or YouTube link (+ capo, start/end, quality) -> notes with string+fret
+POST /api/score       our notes + the real tab as text -> heard/placement/end-to-end/precision + per-note colors
+GET  /api/audio/<id>  the clip we transcribed, for playback in the page
+"""
+import os
+import subprocess
+import sys
+import uuid
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+os.chdir(ROOT)  # the pipeline uses paths relative to the project folder
+os.environ["PATH"] = "/opt/homebrew/bin:" + os.environ.get("PATH", "")  # yt-dlp, ffmpeg
+
+from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
+
+import tab
+from score_clip import align, flatten_tab
+from tabparse import capo_of, parse
+
+app = FastAPI()
+UPLOADS = "audio/uploads"
+CLIPS = {}  # clip id -> wav path (lives until the server restarts)
+
+
+@app.post("/api/transcribe")
+def transcribe(file: UploadFile | None = File(None), url: str = Form(""), capo: int = Form(0),
+               start: str = Form(""), end: str = Form(""), quality: str = Form("fast")):
+    # a plain def (not async): FastAPI runs it in a worker thread, so a slow transcription doesn't freeze the server
+    if file is not None and file.filename:
+        os.makedirs(UPLOADS, exist_ok=True)
+        cid = uuid.uuid4().hex[:10]
+        raw = os.path.join(UPLOADS, cid + "_upload" + os.path.splitext(file.filename)[1].lower())
+        with open(raw, "wb") as f:
+            f.write(file.file.read())
+        source = os.path.join(UPLOADS, cid + ".wav")  # phone formats (.m4a, .mov) -> wav once
+        if subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", raw, "-ac", "1", source]).returncode:
+            raise HTTPException(400, "Couldn't read that file as audio.")
+    elif url.strip():
+        source = url.strip()
+    else:
+        raise HTTPException(400, "Give an audio file or a YouTube link.")
+    s = tab.seconds(start) if start.strip() else 0
+    e = tab.seconds(end) if end.strip() else None
+    if e is not None and e <= s:
+        raise HTTPException(400, "End must be after start.")
+    try:
+        wav = tab.get_audio(source, s, None if e is None else e - s)
+    except subprocess.CalledProcessError:
+        raise HTTPException(400, "Couldn't download or read that audio.")
+    best = quality == "best"
+    notes, spots = tab.make_tab(wav, listener="ymt3" if best else "basic-pitch", timbre=best, capo=capo)
+    cid = uuid.uuid4().hex[:10]
+    CLIPS[cid] = wav
+    out = [{"i": i, "t": round(t, 3), "midi": m, "string": sp[0], "fret": sp[1]}
+           for i, ((t, m), sp) in enumerate(zip(notes, spots)) if sp is not None]
+    columns = [[spots[i] for i in g if spots[i]] for g in tab.group_notes(notes)]
+    text = "\n\n".join(tab.render(columns[k:k + 32]) for k in range(0, len(columns), 32))
+    return {"id": cid, "audio": f"/api/audio/{cid}", "capo": capo, "notes": out, "text": text,
+            "quality": quality}
+
+
+@app.get("/api/audio/{cid}")
+def audio(cid: str):
+    if cid not in CLIPS:
+        raise HTTPException(404, "Clip not found (server restarted?)")
+    return FileResponse(CLIPS[cid], media_type="audio/wav")
+
+
+class ScoreIn(BaseModel):
+    notes: list[dict]  # as returned by /api/transcribe (midi is capo-relative)
+    tab_text: str
+    capo: int = 0
+
+
+@app.post("/api/score")
+def score(body: ScoreIn):
+    truth = flatten_tab(parse(body.tab_text))
+    if not truth:
+        raise HTTPException(400, "Couldn't find a tab in that text (6 lines like e|--0--|).")
+    warning = ""
+    if capo_of(body.tab_text) and capo_of(body.tab_text) != body.capo:
+        warning = f"The tab says capo {capo_of(body.tab_text)} but the tab was made with capo {body.capo}."
+    notes = body.notes
+    # same order as score_clip: playing order, chords low to high
+    order = [k for g in tab.group_notes([(n["t"], n["midi"]) for n in notes])
+             for k in sorted(g, key=lambda k: notes[k]["midi"])]
+    pairs = align([m for m, _ in truth], [notes[k]["midi"] for k in order])
+    labels = {notes[k]["i"]: {"status": "extra"} for k in order}
+    right = 0
+    for ti, oj in pairs:
+        n = notes[order[oj]]
+        s, f = truth[ti][1]
+        ok = (n["string"], n["fret"]) == (s, f)
+        right += ok
+        labels[n["i"]] = {"status": "right" if ok else "wrong", "expected": [s, f]}
+    t = len(truth)
+    return {"tab_notes": t, "our_notes": len(notes), "heard": len(pairs) / t,
+            "placement": right / max(1, len(pairs)), "end_to_end": right / t,
+            "precision": len(pairs) / max(1, len(notes)), "labels": labels, "warning": warning}
+
+
+app.mount("/", StaticFiles(directory=os.path.join(ROOT, "web", "static"), html=True), name="static")
+
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run(app, host="127.0.0.1", port=8000)  # 127.0.0.1 = only this Mac can open it

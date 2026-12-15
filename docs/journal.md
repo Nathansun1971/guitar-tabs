@@ -598,3 +598,19 @@ whether a big feature is worth building *before* building it.
 - So `make_tab(capo=N)` shifts every heard note down N semitones, then runs the normal picker: frets come out
   capo-relative, exactly like the tab. Notes lower than the capo allows get no spot.
 - `tab.py --capo N`; `score_clip.py` reads "Capo: N" from the tab file by itself (or `--capo N`).
+
+## 2026-12-14: Video phase step 1: finding the hand (MediaPipe)
+- **MediaPipe Hand Landmarker** (Google, free): a small neural net that finds up to 2 hands in an image and
+  returns 21 points per hand (wrist, knuckles, fingertips) as x,y from 0 to 1. Runs in its own venv
+  (`third_party/video-venv`) because it pins its own package versions. `tools/hand_track.py` runs it at 10
+  frames/second and writes fingertip positions over time to `video/tracks/<clip>.csv`.
+- **Test clips:** 6 free stock clips from Pexels (no audio, no fret labels). 3 show the whole neck.
+- **Results:**
+  - Fretting hand fully in frame: found in 98% and 88% of frames.
+  - Hand cut off by the frame edge and seen from behind the neck: 26%.
+  - **Lesson:** the whole fretting hand must be in the shot.
+- **Blocker for turning hand -> fret:** every stock clip has a moving camera (pans, zooms). The plan (mark the
+  nut + 12th fret once, fret spacing does the rest) needs a static camera. Options: film static (my calibration
+  video, Kenneth's videos), or detect the neck/frets in every frame (fret wires are bright thin lines).
+- **Fret spacing rule:** fret n sits at L * (1 - 2^(-n/12)) from the nut (L = scale length); the 12th fret is
+  exactly halfway. Each fret is ~5.6% shorter than the one before.

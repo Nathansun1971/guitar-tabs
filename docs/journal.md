@@ -651,3 +651,28 @@ whether a big feature is worth building *before* building it.
   YourMT3+ alone 33.3%, `--best` 78.8%. YourMT3+ missed 18% of the notes here (heard 81.8% vs 100%) but its
   notes are cleaner (precision 90% vs 66%). Timbre is the hero on this one (+18 points with Basic Pitch).
   Running total, 5 songs / 184 notes: default 77.2%, `--best` 87.0%.
+
+## 2026-12-14: First REAL video test (MediaPipe on Kenneth's videos)
+- Kenneth's camera never moves, so the neck is mapped once per video: x of the nut and of the 12th fret wire,
+  then the fret rule (fret n at L*(1-2^(-n/12)) from the nut) gives every fret. Fits to ~1/3 fret.
+- Hand position = the fret under the fretting hand's index fingertip. `tools/kenneth_video.py` compares it with
+  his tab (each fretted tab note timed by aligning it with the notes we heard) and feeds it to the DP as
+  W_VIDEO * |lowest fretted fret - hint|, hint = average over 2 s (same as the oracle).
+- Bugs/fixes on the way:
+  1. When MediaPipe missed the fretting hand, the picking hand (over the soundhole) was used: errors of 20 frets.
+     Fix: ignore any hand past fret 17.
+  2. Fretting hand found in only ~half the frames (small in a wide shot). Fix: run MediaPipe on a zoomed crop of
+     the neck area (`hand_track.py ... 0.35,0.1,0.95,0.65`): found in ~100% of frames.
+- **Camera vs tab** (49 fretted notes, 2 songs that go up the neck): within 2 frets 74% / 87%, typical miss
+  1.2-1.5 frets, reads ~1 fret low (the index finger sits on the lowest fret of the hand shape).
+- **End-to-end on Here Comes the Sun + 24K Magic (69 notes):**
+
+  | | no video | + video (W 0.5) |
+  |---|---|---|
+  | Basic Pitch -> DP | 65.2% | **88.4%** |
+  | Basic Pitch -> DP x timbre | 91.3% | 91.3% (92.8% at W 0.2) |
+  | `--best` (YourMT3+ -> DP x timbre) | 82.6% | 82.6% |
+
+- Read: video alone fixes about as much as timbre, and they fix the SAME mistakes (together barely more).
+  `--best` doesn't gain because its misses are notes YourMT3+ never heard (video can't add notes).
+- Caveats: 2 songs, 69 notes, W picked on the same data, one guitarist. Only says "it works", not how much.

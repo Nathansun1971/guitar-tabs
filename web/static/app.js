@@ -3,8 +3,9 @@
 const $ = (id) => document.getElementById(id);
 const SEC_PER_ROW = 5;           // seconds of music per tab line
 const NAMES = ["E", "A", "D", "G", "B", "e"];
-const GAP = 17;                  // pixels between string lines
-const LEFT = 30, TOP = 16;
+const GAP = 25;                  // pixels between string lines
+const LEFT = 34, TOP = 22;
+const STRING_W = [2.2, 1.9, 1.6, 1.2, 0.9, 0.7];  // low E is the thickest string
 
 let data = null;                 // last /api/transcribe result
 let labels = {};                 // note index -> {status, expected} after "Check"
@@ -77,7 +78,7 @@ function showResult() {
   $("result").classList.remove("hidden");
   $("check").classList.remove("hidden");
   $("legend").classList.add("hidden");
-  $("stats").innerHTML = "";
+  $("stats").innerHTML = `<p class="empty">Your score shows up here, and every note on the tab turns green, red or grey.</p>`;
   $("meta").textContent = `${data.quality === "best" ? "Best" : "Fast"} · capo ${data.capo || "none"}`;
   $("audio").src = data.audio;
   const last = data.notes.length ? data.notes[data.notes.length - 1].t : 0;
@@ -93,25 +94,31 @@ function draw() {
   box.innerHTML = "";
   rows = [];
   const W = box.clientWidth - 8;
-  const H = TOP + GAP * 5 + 20;
+  const H = TOP + GAP * 5 + 24;
   const nRows = Math.max(1, Math.ceil((duration - 0.3) / SEC_PER_ROW));  // a clip of 10.02 s shouldn't get an empty 3rd line
   const xOf = (t, r) => LEFT + 8 + ((t - r * SEC_PER_ROW) / SEC_PER_ROW) * (W - LEFT - 20);
   for (let r = 0; r < nRows; r++) {
     const div = document.createElement("div");
     div.className = "row";
     let svg = `<svg viewBox="0 0 ${W} ${H}" height="${H}">`;
+    for (let k = 0; k <= SEC_PER_ROW; k++) {  // one faint "fret wire" per second
+      const x = xOf(r * SEC_PER_ROW + k, r);
+      svg += `<line class="tick" x1="${x}" y1="${TOP - 8}" x2="${x}" y2="${TOP + GAP * 5 + 8}"/>`
+        + (k < SEC_PER_ROW ? `<text class="t-label" x="${x + 3}" y="${H - 5}">${fmt(r * SEC_PER_ROW + k)}</text>` : "");
+    }
     for (let s = 5; s >= 0; s--) {
       const y = TOP + (5 - s) * GAP;
-      svg += `<text class="s-name" x="6" y="${y + 4}">${NAMES[s]}</text><line class="s-line" x1="${LEFT}" y1="${y}" x2="${W - 4}" y2="${y}"/>`;
+      svg += `<text class="s-name" x="12" y="${y + 4}">${NAMES[s]}</text><line class="s-line" x1="${LEFT}" y1="${y}" x2="${W - 6}" y2="${y}" stroke-width="${STRING_W[s]}"/>`;
     }
-    svg += `<text class="t-label" x="${LEFT}" y="${H - 3}">${fmt(r * SEC_PER_ROW)}</text>`;
     for (const n of data.notes) {
       if (n.t < r * SEC_PER_ROW || n.t >= (r + 1) * SEC_PER_ROW) continue;
       const lab = labels[n.i];
       let title = `${noteName(n.midi + data.capo)} · ${NAMES[n.string]} string, fret ${n.fret}`;
       if (lab && lab.status === "wrong") title += ` · real tab: ${NAMES[lab.expected[0]]} string, fret ${lab.expected[1]}`;
       if (lab && lab.status === "extra") title += " · not in the real tab";
-      svg += `<text class="note ${lab ? lab.status : ""}" data-i="${n.i}" x="${xOf(n.t, r)}" y="${TOP + (5 - n.string) * GAP}"><title>${title}</title>${n.fret}</text>`;
+      const x = xOf(n.t, r), y = TOP + (5 - n.string) * GAP;
+      svg += `<g class="note ${lab ? lab.status : ""}" data-i="${n.i}"><title>${title}</title>`
+        + `<circle cx="${x}" cy="${y}" r="10"/><text x="${x}" y="${y + 0.5}">${n.fret}</text></g>`;
     }
     svg += `<line class="cursor" x1="0" y1="${TOP - 10}" x2="0" y2="${TOP + GAP * 5 + 10}" visibility="hidden"/></svg>`;
     div.innerHTML = svg;
@@ -126,6 +133,36 @@ function draw() {
   showCursor(position());
 }
 window.addEventListener("resize", () => data && draw());
+
+// ---------- hero picture: a fretboard, frets placed by the real fret rule ----------
+function drawNeck() {
+  const svg = $("neck"), W = svg.clientWidth, H = svg.clientHeight;
+  if (!W) return;
+  const wide = W >= 1000;  // wide: neck sits right of the text; narrow: faint strip behind it
+  const h = Math.min(H * 0.4, 260), top = wide ? H * 0.3 : 8, nut = wide ? Math.max(W * 0.6, 770) : W * 0.12, L = (W - nut) * 2.05;  // scale length
+  svg.style.opacity = wide ? 1 : 0.22;
+  const fx = (n) => nut + L * (1 - 2 ** (-n / 12));   // fret n sits at L(1 - 2^(-n/12)) from the nut
+  const sy = (s) => top + h * (0.1 + 0.8 * (5 - s) / 5);
+  let g = `<defs><linearGradient id="wd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b2419"/><stop offset="1" stop-color="#24150f"/></linearGradient>
+    <linearGradient id="fw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e8e2d6"/><stop offset="1" stop-color="#8f877a"/></linearGradient></defs>`;
+  g += `<rect x="${nut - 6}" y="${top + h + 14}" width="${W}" height="18" fill="#000" opacity=".25"/>`;  // shadow
+  g += `<rect x="${nut}" y="${top}" width="${W}" height="${h}" fill="url(#wd)"/>`;
+  g += `<rect x="${nut - 10}" y="${top - 2}" width="10" height="${h + 4}" rx="2" fill="#efe4cc"/>`;  // bone nut
+  for (const n of [3, 5, 7, 9, 15, 17]) g += `<circle cx="${(fx(n - 1) + fx(n)) / 2}" cy="${top + h / 2}" r="${h * 0.045}" fill="#e9dcc3" opacity=".8"/>`;
+  for (const dy of [-0.2, 0.2]) g += `<circle cx="${(fx(11) + fx(12)) / 2}" cy="${top + h * (0.5 + dy)}" r="${h * 0.045}" fill="#e9dcc3" opacity=".8"/>`;
+  for (let n = 1; n <= 20; n++) g += `<rect x="${fx(n) - 2}" y="${top}" width="4" height="${h}" fill="url(#fw)"/>`;
+  for (let s = 0; s < 6; s++) g += `<line x1="${nut - 10}" y1="${sy(s)}" x2="${W}" y2="${sy(s)}" stroke="#d9d0c0" stroke-width="${STRING_W[s] * 1.3}" opacity=".85"/>`;
+  // a G major shape near the nut, the way the tab view draws finger dots
+  for (const [s, f] of [[0, 3], [1, 2], [5, 3]]) {
+    const x = (fx(f - 1) + fx(f)) / 2, y = sy(s);
+    g += `<circle cx="${x}" cy="${y}" r="${h * 0.075}" fill="#f2b544" style="filter:drop-shadow(0 0 10px rgba(242,181,68,.8))"/>`
+      + `<text x="${x}" y="${y + 1}" fill="#2a1708" font-family="JetBrains Mono, monospace" font-weight="700" font-size="${h * 0.08}" text-anchor="middle" dominant-baseline="central">${f}</text>`;
+  }
+  svg.innerHTML = g;
+}
+drawNeck();
+window.addEventListener("resize", drawNeck);
+document.fonts?.ready.then(drawNeck);
 
 const NOTE = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
 function noteName(m) { return NOTE[m % 12] + (Math.floor(m / 12) - 1); }

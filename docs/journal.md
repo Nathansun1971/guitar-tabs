@@ -623,3 +623,27 @@ whether a big feature is worth building *before* building it.
 - **Real problem it showed: extra notes.** ~30% of our notes aren't in the tab (19 of 65 default, 17 of 63
   `--best`): overtones (a 5 next to a 0), doubled notes, maybe the muted x hits. Order matching ignores them,
   but in a tab you'd read they're junk. Need a precision number, not just heard/placement.
+
+## 2026-12-14: First real YouTube test set (4 Kenneth Acoustic songs, 151 notes)
+- Sections read from his on-screen tabs (frames of the video), kept private in `tabs/private/`:
+  Blinding Lights easy (46 notes, capo 3), 24K Magic (36, capo 1, up to fret 10), Bad Romance (44), No.1 Party
+  Anthem (25). Times from the yellow cursor + tempo.
+- `score_clip.py` now also prints **precision** = % of our notes that are real tab notes (the rest is junk).
+- End-to-end (precision):
+
+  | song | default (Basic Pitch -> DP) | `--best` (YourMT3+ -> DP x timbre) |
+  |---|---|---|
+  | Blinding Lights | 95.7% (71%) | 100% (73%) |
+  | 24K Magic | 41.7% (74%) | 86.1% (88%) |
+  | Bad Romance | 88.6% (71%) | 84.1% (86%) |
+  | No.1 Party Anthem | 76.0% (80%) | 80.0% (83%) |
+  | **all 151 notes** | **77.5% (73%)** | **88.7% (81%)** |
+
+- 24K Magic (the only song up the neck) is where it matters: default placed only 43% right, `--best` 89%.
+  Split: YourMT3+ alone 77.8%, + timbre 86.1%. Basic Pitch + timbre only 50%.
+- **Bug found by real audio:** YourMT3+ sometimes reports the same note twice at once (9 of 52 notes on Bad
+  Romance, 9 of 19,954 on GuitarSet!). One pitch twice at once = 2 strings = hand dragged 5 frets up: every
+  wrong note was "same pitch, one string lower, 5 frets higher". Fix `tab.drop_unison_repeats` (keep the 1st
+  copy within 50 ms): Bad Romance `--best` 54.5% -> 84.1%; GuitarSet best pipeline 73.7 -> 73.8% (no harm).
+- Lesson: GuitarSet never showed this bug. Real YouTube audio finds problems lab data can't.
+- Caveats: one player, one guitar, short sections, and the answer key is my reading of his tab.

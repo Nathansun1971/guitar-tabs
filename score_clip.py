@@ -61,6 +61,7 @@ def report(r):
     print(f"heard:        {r['heard'] / t:6.1%}   tab notes we found, right pitch")
     print(f"placement:    {r['right_spot'] / max(1, r['heard']):6.1%}   of those, on the tab's string+fret")
     print(f"end-to-end:   {r['right_spot'] / t:6.1%}   tab notes heard AND placed right")
+    print(f"precision:    {r['heard'] / max(1, r['our_notes']):6.1%}   of OUR notes, how many are real tab notes (rest = junk)")
 
 
 if __name__ == "__main__":

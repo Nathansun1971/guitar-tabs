@@ -74,6 +74,12 @@ Format: **what I said/asked → what we did → what happened → what I learned
 - Decided (me): the person tells the tool the capo (`--capo N`); the model never guesses it. Audio alone can't tell
   "capo 3" from "same song, 3 semitones higher" (identical pitches). Capo songs are fine to test on.
 
+- I said: use Kenneth Acoustic's videos (clean audio + on-screen tab + clear guitar view). Emailed him for
+  permission. Meanwhile Claude read short sections of 4 songs from the on-screen tabs (private test only).
+  Result: `--best` 88.7% vs default 77.5% end-to-end on real YouTube covers; first real evidence for `--best`.
+- I said: easy songs are fine, it just needs to be a working product. Agreed; still want a few harder ones to
+  see where it breaks (24K Magic was the one that showed the difference).
+
 ---
 
 ## Things I'm still fuzzy on (revisit)

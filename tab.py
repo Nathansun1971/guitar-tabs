@@ -62,6 +62,20 @@ def separate_guitar(wav):
 YMT3_PYTHON = "third_party/ymt3-venv/bin/python"  # YourMT3+ lives in its own venv (see tools/ymt3_transcribe.py)
 
 
+def drop_unison_repeats(notes):
+    """Time-sorted (start_s, midi, ...) notes -> same list without a 2nd copy of a pitch starting within CHORD_WINDOW
+    of the 1st. YourMT3+ sometimes reports one note twice (e.g. as 2 guitar programs); two copies of one pitch at
+    once can only be played on 2 strings, which dragged the hand 5 frets up (Bad Romance: placement 54% -> see journal)."""
+    kept = []
+    for n in notes:
+        if not any(k[1] == n[1] and n[0] - k[0] <= CHORD_WINDOW for k in kept[-8:]):
+            kept.append(n)
+    return kept
+
+
+assert drop_unison_repeats([(0, 64), (0.01, 64), (0.02, 60), (0.5, 64)]) == [(0, 64), (0.02, 60), (0.5, 64)]
+
+
 def transcribe_ymt3(audio_path, with_amp=False):
     """YourMT3+ instead of Basic Pitch -> same (start_s, midi) list. It gives no loudness, so every note counts
     as confident (amplitude 1.0). Measured on GuitarSet progression 3: see audio_eval.py compare."""
@@ -71,6 +85,7 @@ def transcribe_ymt3(audio_path, with_amp=False):
     with open(os.path.join(out_dir, os.path.splitext(os.path.basename(audio_path))[0] + ".csv")) as f:
         # keep guitar instruments only (General MIDI programs 24-31); YourMT3+ also reports vocals, bass, ...
         notes = sorted((float(t), int(m), 1.0) for t, m, prog in csv.reader(f) if positions(int(m)) and 24 <= int(prog) <= 31)
+    notes = drop_unison_repeats(notes)
     return notes if with_amp else [(t, m) for t, m, _ in notes]
 
 

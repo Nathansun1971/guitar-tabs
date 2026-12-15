@@ -224,7 +224,8 @@ YMT3_DIR = "data/guitarset/ymt3"  # YourMT3+ notes, made by tools/ymt3_transcrib
 def ymt3_notes(name):
     """YourMT3+ notes for one recording -> time-sorted (start_s, midi), playable on guitar only."""
     with open(os.path.join(YMT3_DIR, name + "_mic.csv")) as f:
-        return sorted((float(t), int(p)) for t, p, prog in csv.reader(f) if tab.positions(int(p)) and 24 <= int(prog) <= 31)
+        return tab.drop_unison_repeats(sorted((float(t), int(p)) for t, p, prog in csv.reader(f)
+                                              if tab.positions(int(p)) and 24 <= int(prog) <= 31))
 
 
 def compare(recs, dev):

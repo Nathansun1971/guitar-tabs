@@ -106,6 +106,17 @@ def get_audio(source, start, length):
     return clip
 
 
+def seconds(text):
+    """'1:05' or '65' or '1:02:03' -> seconds, so times can be copied straight from YouTube."""
+    total = 0.0
+    for part in str(text).split(":"):
+        total = total * 60 + float(part)
+    return total
+
+
+assert seconds("1:05") == 65 and seconds("7") == 7 and seconds("1:00:00") == 3600
+
+
 def note_name(midi):
     return f"{NOTE_NAMES[midi % 12]}{midi // 12 - 1}"
 
@@ -375,8 +386,9 @@ def make_tab(source, start=0, length=None, listener="basic-pitch", separate=Fals
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description="Audio -> guitar tab.")
     ap.add_argument("source", help="YouTube URL, audio file, or Basic Pitch note-events .csv")
-    ap.add_argument("--start", type=float, default=0, help="seconds to skip (e.g. a talking intro)")
-    ap.add_argument("--length", type=float, help="seconds to transcribe (default: to the end)")
+    ap.add_argument("--start", type=seconds, default=0, help="where to start, e.g. 0:07 or 7 (skip a talking intro)")
+    ap.add_argument("--end", type=seconds, help="where to stop, e.g. 0:22")
+    ap.add_argument("--length", type=seconds, help="how long to transcribe instead of --end (default: to the end)")
     ap.add_argument("--nn", action="store_true", help="add the trained NN's string opinions to the DP (experimental)")
     ap.add_argument("--listener", choices=("basic-pitch", "ymt3"), default="basic-pitch",
                     help="which model hears the notes (ymt3 = YourMT3+, needs third_party/ setup, slower)")
@@ -387,6 +399,9 @@ if __name__ == "__main__":
     ap.add_argument("--timbre", action="store_true", help="also use the sound of each note to guess its string (experimental)")
     ap.add_argument("--capo", type=int, default=0, help="capo fret: frets are written relative to it (0 = no capo)")
     args = ap.parse_args()
+    if args.end is not None:
+        args.length = args.end - args.start
+        assert args.length > 0, "--end must be after --start"
     if args.best:  # 73.7% end-to-end on GuitarSet's unseen progression vs 52.1% for the default (journal)
         args.listener, args.timbre = "ymt3", True
 

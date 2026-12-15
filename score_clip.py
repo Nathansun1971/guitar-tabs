@@ -5,10 +5,12 @@ python score_clip.py my_clip.m4a my_clip.txt            (any audio file; add --b
 The text tab has no timing, so notes are matched by ORDER, not by time: we line up our note sequence with the
 tab's note sequence so that as many pitches as possible agree (alignment, like a spell-checker lining up two
 words), then check if each matched note is on the same string+fret. Write the tab out in full (no "x4" repeats).
+
+YouTube section: python score_clip.py "https://youtu.be/..." tabs/private/song.txt --start 0:07 --end 0:22
 """
 import argparse
 
-from tab import make_tab, group_notes, render
+from tab import make_tab, group_notes, render, seconds
 from tabparse import parse, midis, capo_of
 
 
@@ -65,14 +67,18 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser(description="Score our tab for a recording against the real tab (text file).")
     ap.add_argument("audio")
     ap.add_argument("tab", help="text file with the real tab, Ultimate Guitar style")
-    ap.add_argument("--start", type=float, default=0)
-    ap.add_argument("--length", type=float)
+    ap.add_argument("--start", type=seconds, default=0, help="e.g. 0:07")
+    ap.add_argument("--end", type=seconds, help="e.g. 0:22")
+    ap.add_argument("--length", type=seconds)
     ap.add_argument("--listener", choices=("basic-pitch", "ymt3"), default="basic-pitch")
     ap.add_argument("--best", action="store_true")
     ap.add_argument("--separate", action="store_true")
     ap.add_argument("--timbre", action="store_true")
     ap.add_argument("--capo", type=int, help="capo fret (default: read 'Capo: N' from the tab file, else 0)")
     args = ap.parse_args()
+    if args.end is not None:
+        args.length = args.end - args.start
+        assert args.length > 0, "--end must be after --start"
     if args.best:
         args.listener, args.timbre = "ymt3", True
     text = open(args.tab).read()

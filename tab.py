@@ -92,11 +92,11 @@ def get_audio(source, start, length):
     """YouTube URL or local audio file -> path to a wav, cut to [start, start+length] if asked."""
     os.makedirs("audio/input", exist_ok=True)
     if source.startswith("http"):
-        video_id = subprocess.run(["yt-dlp", "--print", "id", "--skip-download", source],
+        video_id = subprocess.run(["yt-dlp", "--no-playlist", "--print", "id", "--skip-download", source],
                                   check=True, capture_output=True, text=True).stdout.strip()
         source = f"audio/input/{video_id}.wav"
         if not os.path.exists(source):  # reuse earlier downloads
-            subprocess.run(["yt-dlp", "-q", "-x", "--audio-format", "wav",
+            subprocess.run(["yt-dlp", "-q", "--no-playlist", "-x", "--audio-format", "wav",
                             "-o", "audio/input/%(id)s.%(ext)s", video_id], check=True)
     if start == 0 and length is None:
         return source

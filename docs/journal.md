@@ -614,3 +614,12 @@ whether a big feature is worth building *before* building it.
   video, Kenneth's videos), or detect the neck/frets in every frame (fret wires are bright thin lines).
 - **Fret spacing rule:** fret n sits at L * (1 - 2^(-n/12)) from the nut (L = scale length); the 12th fret is
   exactly halfway. Each fret is ~5.6% shorter than the one before.
+
+## 2026-12-14: First real YouTube test (Kenneth Acoustic, Blinding Lights easy version, intro m6-9)
+- Tab read from the video's on-screen tab (frames), kept private in `tabs/private/`. 46 notes, capo 3.
+- Default: heard 100%, placement 95.7%. `--best`: heard 100%, placement 100%.
+- **Too easy to tell the pickers apart:** "lowest fret" (the naive picker) also gets 100% on these notes. Easy
+  versions live in open position, so the obvious spot is the right one. Need songs played higher on the neck.
+- **Real problem it showed: extra notes.** ~30% of our notes aren't in the tab (19 of 65 default, 17 of 63
+  `--best`): overtones (a 5 next to a 0), doubled notes, maybe the muted x hits. Order matching ignores them,
+  but in a tab you'd read they're junk. Need a precision number, not just heard/placement.

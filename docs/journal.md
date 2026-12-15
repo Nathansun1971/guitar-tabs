@@ -730,3 +730,11 @@ whether a big feature is worth building *before* building it.
   neighbors; the noise smooths into a pitch that fades like a plucked string. Loop length = 1/frequency.
   Lets me hear if the tab sounds right without a guitar.
 - Bug I hit: uploading a .wav made ffmpeg read and write the same filename. Fix: save the upload as `<id>_upload.wav`.
+
+## 2026-12-14: Record button (web app)
+- Record straight from the Mac mic in the page (MediaRecorder -> .webm/Opus -> server -> ffmpeg -> wav -> same pipeline).
+- Browsers "clean" mic audio for calls: noise suppression, echo cancelling, auto gain. Those treat a sustained guitar
+  note like noise and pump the volume, so all three are switched off (getUserMedia constraints).
+- Level meter = loudest sample each frame; aim for the bar to reach the yellow, not the red (red = clipping).
+- Test: a .webm (Opus) copy of the Bad Romance clip gives the same 55 notes as the .wav, so compression is fine.
+  Couldn't test the mic itself automatically (headless Chrome can't open a mic on this Mac).

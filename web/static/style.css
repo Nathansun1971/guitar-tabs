@@ -46,6 +46,15 @@ input.text, .field input, .field select, textarea {
   border-radius: 10px; padding: 10px 12px; min-height: 44px;
 }
 input.text { width: 100%; margin-top: 12px; }
+.rec-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 12px; }
+.rec { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; }
+.rec-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--wrong); }
+.rec.on { border-color: var(--wrong); color: var(--wrong); }
+.rec.on .rec-dot { border-radius: 3px; animation: blink 1s steps(2) infinite; }
+@keyframes blink { 50% { opacity: .3; } }
+.meter { flex: 1; min-width: 120px; height: 8px; border-radius: 4px; background: var(--wood); border: 1px solid var(--line); overflow: hidden; }
+.meter i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--right), var(--brass) 70%, var(--wrong)); }
+#preview { flex: 1; min-width: 200px; height: 40px; }
 ::placeholder { color: #8a7360; }
 :focus-visible { outline: 2px solid var(--brass); outline-offset: 1px; }
 

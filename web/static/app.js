@@ -28,6 +28,7 @@ for (const seg of document.querySelectorAll(".seg")) {
 const drop = $("drop");
 function pick(file) {
   selectedFile = file;
+  if (!file || !file.recorded) $("preview").classList.add("hidden");
   $("dropText").textContent = file ? file.name : "Drop an audio or video file here";
   drop.classList.toggle("has", !!file);
   if (file) $("url").value = "";
@@ -37,6 +38,53 @@ drop.addEventListener("dragover", (e) => { e.preventDefault(); drop.classList.ad
 drop.addEventListener("dragleave", () => drop.classList.remove("over"));
 drop.addEventListener("drop", (e) => { e.preventDefault(); drop.classList.remove("over"); pick(e.dataTransfer.files[0]); });
 $("url").addEventListener("input", () => { if ($("url").value) pick(null); });
+
+// ---------- record from the mic ----------
+// Browsers clean mic audio for calls (noise/echo cancelling, auto volume): that mangles a guitar, so all of it is off.
+let rec = null;
+$("rec").addEventListener("click", async () => {
+  if (rec) return rec.stop();
+  let stream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+  } catch (e) {
+    return setStatus("Couldn't open the microphone. Allow mic access for this page and try again.", true);
+  }
+  const chunks = [], t0 = Date.now();
+  rec = new MediaRecorder(stream);
+  rec.ondataavailable = (e) => chunks.push(e.data);
+  // level meter: loudest sample in each animation frame
+  const actx = new AudioContext(), an = actx.createAnalyser(), buf = new Float32Array(1024);
+  actx.createMediaStreamSource(stream).connect(an);
+  $("meter").classList.remove("hidden");
+  $("preview").classList.add("hidden");
+  const tick = () => {
+    if (!rec) return;
+    an.getFloatTimeDomainData(buf);
+    $("level").style.width = Math.min(100, 140 * Math.max(...buf.map(Math.abs))) + "%";
+    $("recLabel").textContent = `Stop · ${fmt((Date.now() - t0) / 1000)}`;
+    requestAnimationFrame(tick);
+  };
+  rec.onstop = () => {
+    stream.getTracks().forEach((t) => t.stop());
+    actx.close();
+    rec = null;
+    $("rec").classList.remove("on");
+    $("recLabel").textContent = "Record again";
+    $("meter").classList.add("hidden");
+    const blob = new Blob(chunks, { type: chunks[0]?.type || "audio/webm" });
+    const file = new File([blob], "recording.webm", { type: blob.type });
+    file.recorded = true;
+    pick(file);
+    $("dropText").textContent = `Mic recording · ${fmt((Date.now() - t0) / 1000)}`;
+    $("preview").src = URL.createObjectURL(blob);
+    $("preview").classList.remove("hidden");
+  };
+  rec.start();
+  $("rec").classList.add("on");
+  setStatus("");
+  tick();
+});
 
 function setStatus(html, error = false) { $("status").innerHTML = html; $("status").classList.toggle("error", error); }
 

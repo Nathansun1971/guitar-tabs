@@ -100,6 +100,11 @@ h2 { font: 800 clamp(30px, 4vw, 42px)/1.05 "Barlow Condensed", sans-serif; margi
 .dot.right { background: var(--right); } .dot.wrong { background: var(--wrong); } .dot.extra { border: 2px solid var(--extra); }
 
 #tab { display: grid; gap: 10px; }
+#sheet-wrap { background: #f6ecd6; color: #1d110c; border-radius: 12px; padding: 14px 10px 6px; }
+.sheet-opts { font-size: 14px; padding: 0 8px 6px; color: #6b4a37; }
+.sheet-opts input { accent-color: #c88a1c; }
+#sheet { min-height: 120px; }
+#sheet .at-surface { color: #1d110c; }
 .row { border-radius: 12px; background: linear-gradient(180deg, #2b1a12, #21130d); border: 1px solid #3a271d; cursor: text; transition: border-color .2s; }
 .row.now { border-color: rgba(242, 181, 68, .55); }
 .row svg { display: block; width: 100%; }

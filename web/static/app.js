@@ -24,6 +24,7 @@ for (const seg of document.querySelectorAll(".seg")) {
     if (e.target.tagName !== "BUTTON") return;
     seg.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b === e.target));
     if (seg.id === "source") stop();
+    if (seg.id === "view") setView(e.target.dataset.v);
   });
 }
 
@@ -123,6 +124,46 @@ $("go").addEventListener("click", async () => {
   }
 });
 
+// ---------- sheet view: a real tab with rhythm, drawn by alphaTab from the server's alphaTex ----------
+let at = null;
+function renderSheet() {
+  $("gp").disabled = !data.alphatex;
+  if (!data.alphatex) return;
+  if (!at) {
+    at = new alphaTab.AlphaTabApi($("sheet"), {
+      core: { fontDirectory: "vendor/alphatab/font/", useWorkers: false },
+      display: { staveProfile: alphaTab.StaveProfile.Tab, scale: 0.95 },
+      player: { enablePlayer: false },
+    });
+    // rhythm stems under the fret numbers (the point of this view); no loudness marks (we don't detect dynamics)
+    at.settings.notation.rhythmMode = alphaTab.TabRhythmMode?.ShowWithBars ?? 2;
+    at.settings.notation.elements.set(alphaTab.NotationElement.EffectDynamics, false);
+    at.updateSettings();
+  }
+  at.tex(data.alphatex);
+}
+function setView(v) {
+  $("view").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.v === v));
+  $("sheet-wrap").classList.toggle("hidden", v !== "sheet");
+  $("tab").classList.toggle("hidden", v !== "timeline");
+  for (const id of ["loop", "snap", "legend"]) if (id !== "legend" || Object.keys(labels).length) $(id).classList.toggle("hidden", v !== "timeline");
+  if (v === "timeline") draw();
+}
+$("notes").addEventListener("change", () => {
+  if (!at) return;
+  at.settings.display.staveProfile = $("notes").checked ? alphaTab.StaveProfile.ScoreTab : alphaTab.StaveProfile.Tab;
+  at.updateSettings();
+  at.render();
+});
+$("gp").addEventListener("click", () => {
+  if (!at || !at.score) return;
+  const bytes = new alphaTab.exporter.Gp7Exporter().export(at.score, at.settings);  // Guitar Pro 7 (.gp)
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([bytes], { type: "application/octet-stream" }));
+  a.download = "tab.gp";
+  a.click();
+});
+
 // ---------- tab drawing ----------
 function showResult() {
   $("result").classList.remove("hidden");
@@ -131,6 +172,8 @@ function showResult() {
   $("stats").innerHTML = `<p class="empty">Your score shows up here, and every note on the tab turns green, red or grey.</p>`;
   $("meta").textContent = `${data.quality === "best" ? "Best" : "Fast"} · capo ${data.capo || "none"}` + (data.bpm ? ` · ~${data.bpm} BPM` : "");
   $("audio").src = data.audio;
+  renderSheet();
+  setView(data.alphatex ? segValue("view") : "timeline");
   const last = data.notes.length ? data.notes[data.notes.length - 1].t : 0;
   duration = last + 1;
   $("audio").onloadedmetadata = () => { duration = Math.max(duration, $("audio").duration || 0); draw(); };
@@ -365,6 +408,7 @@ $("score").addEventListener("click", async () => {
   if (!r.ok) { $("stats").innerHTML = `<div class="warn">${s.detail}</div>`; return; }
   labels = s.labels;
   draw();
+  setView("timeline");  // the green/red/grey colors live in the timeline view
   $("legend").classList.remove("hidden");
   const pct = (x) => `${Math.round(x * 100)}%`;
   $("stats").innerHTML =

@@ -8,6 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@600;700&display=swap">
   <link rel="stylesheet" href="style.css">
+  <script src="vendor/alphatab/alphaTab.min.js"></script>
 </head>
 <body>
   <header class="hero">
@@ -58,6 +59,10 @@
         <span class="meta" id="meta"></span>
       </div>
       <div class="toolbar">
+        <div class="seg" id="view">
+          <button data-v="sheet" class="on" title="Real tab with rhythm (alphaTab)">Sheet</button>
+          <button data-v="timeline" title="Every note at the time we heard it, with playback">Timeline</button>
+        </div>
         <button class="play" id="play" title="Play / pause (space)">▶</button>
         <div class="seg" id="source">
           <button data-v="audio" class="on" title="The recording">Recording</button>
@@ -71,13 +76,15 @@
         <span class="time" id="time">0:00</span>
         <span class="spacer"></span>
         <button class="ghost" id="download">Download .txt</button>
+        <button class="ghost" id="gp" title="Open it in Guitar Pro, TuxGuitar or MuseScore">Download Guitar Pro</button>
       </div>
       <div class="legend hidden" id="legend">
         <span><i class="dot right"></i>matches the real tab</span>
         <span><i class="dot wrong"></i>right note, different spot</span>
         <span><i class="dot extra"></i>not in the real tab</span>
       </div>
-      <div id="tab"></div>
+      <div id="sheet-wrap"><div class="sheet-opts"><label><input type="checkbox" id="notes"> Show standard notation</label></div><div id="sheet"></div></div>
+      <div id="tab" class="hidden"></div>
       <audio id="audio" preload="auto"></audio>
     </section>
 

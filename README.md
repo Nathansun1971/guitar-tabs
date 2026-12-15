@@ -87,8 +87,8 @@ curl -L -o annotation.zip "https://zenodo.org/records/3371780/files/annotation.z
 .venv/bin/python web/server.py
 ```
 Then open http://127.0.0.1:8000. Drop in a recording or paste a YouTube link, set the capo, pick Fast (Basic Pitch) or
-Best (YourMT3+ + timbre). The tab is drawn on a timeline you can play back (the recording, or the tab on a
-synthesized guitar), slow down and loop. Paste the real tab to score it: notes turn green (right spot),
+Best (YourMT3+ + timbre). The Sheet view shows a real tab with rhythm (beats found by Beat This!, notes snapped to the beat by `rhythm.py`, drawn by alphaTab), with optional standard notation and a Guitar Pro download. The Timeline view draws every note at the time it was heard;
+play it back (the recording, or the tab on a synthesized guitar), slow down and loop. Paste the real tab to score it: notes turn green (right spot),
 red (right note, wrong spot) or gray (not in the real tab). Runs only on your machine.
 
 ## Setup

@@ -1,0 +1,94 @@
+"""Snapped notes -> alphaTex, alphaTab's text format for tabs (https://alphatab.net/docs/alphatex/introduction).
+
+alphaTex basics:  3.2.8 = fret 3 on string 2, an eighth note.  (0.1 2.3).4 = a chord, a quarter note.
+  r.4 = a quarter rest.  {d} = dotted.  {tu 3} = triplet.  | = bar line.  \\ts 3 4 = time signature for a bar.
+  alphaTex strings count from the high e (1) down to low E (6); ours count up from low E (0).
+
+Each beat is written on its own: the notes in it last until the next note in the same beat or the beat's end
+(shortcut: a note never rings across a beat line in the notation; real tabs would tie or lengthen it).
+"""
+import math
+from fractions import Fraction as F
+
+import numpy as np
+
+# (slots per beat, slots long) -> alphaTex duration
+DUR = {(1, 1): "4",
+       (2, 1): "8", (2, 2): "4",
+       (4, 1): "16", (4, 2): "8", (4, 3): "8 {d}", (4, 4): "4",
+       (3, 1): "8 {tu 3}", (3, 2): "4 {tu 3}", (3, 3): "4"}
+
+
+def _beat_tokens(events):
+    """events: [(fraction in [0,1), [(string, fret), ...])] for one beat -> alphaTex tokens filling one beat."""
+    if not events:
+        return ["r.4"]
+    d = math.lcm(*(f.denominator for f, _ in events))
+    if d not in (1, 2, 3, 4):  # mixed triplets + 16ths (rare): round to the 16th grid
+        merged = {}
+        for f, notes in events:
+            merged.setdefault(min(F(round(f * 4), 4), F(3, 4)), []).extend(notes)
+        events, d = sorted(merged.items()), 4
+        d = math.lcm(*(f.denominator for f, _ in events))
+    slots = [int(f * d) for f, _ in events]
+    out = []
+    if slots[0] > 0:
+        out.append(f"r.{DUR[(d, slots[0])]}")
+    for k, (s, (_, notes)) in enumerate(zip(slots, events)):
+        length = (slots[k + 1] if k + 1 < len(slots) else d) - s
+        out.append(f"{_chord(notes)}.{DUR[(d, length)]}")
+    return out
+
+
+def _chord(notes):
+    by_string = {}
+    for s, f in notes:
+        by_string.setdefault(s, f)  # one note per string
+    parts = [f"{f}.{6 - s}" for s, f in sorted(by_string.items(), reverse=True)]
+    return parts[0] if len(parts) == 1 else "(" + " ".join(parts) + ")"
+
+
+assert _beat_tokens([(F(0), [(0, 3)]), (F(1, 2), [(5, 0)])]) == ["3.6.8", "0.1.8"]
+assert _beat_tokens([(F(1, 4), [(1, 2)])]) == ["r.16", "2.5.8 {d}"]
+assert _beat_tokens([(F(0), [(2, 0), (3, 2)]), (F(2, 3), [(4, 1)])]) == ["(2.3 0.4).4 {tu 3}", "1.2.8 {tu 3}"]
+
+
+def bars_from(n_beats, beats, downbeats, default=4):
+    """Split beat indices 0..n_beats-1 into bars, using the downbeats (times) Beat This! found."""
+    starts = sorted({int(np.argmin([abs(b - d) for b in beats])) for d in downbeats}) if downbeats else []
+    starts = [s for s in starts if s < n_beats]
+    if not starts:
+        starts = list(range(0, n_beats, default))
+    per_bar = int(np.median(np.diff(starts))) if len(starts) > 1 else default
+    bars = [list(range(0, starts[0]))] if starts[0] > 0 else []  # pickup before the first downbeat
+    for a, b in zip(starts, starts[1:] + [None]):
+        end = b if b is not None else max(n_beats, a + 1)
+        while b is None and end - a > per_bar:  # after the last downbeat: keep cutting regular bars
+            bars.append(list(range(a, a + per_bar)))
+            a += per_bar
+        bars.append(list(range(a, end)))
+    return [b for b in bars if b]
+
+
+assert bars_from(10, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], [1, 5]) == [[0], [1, 2, 3, 4], [5, 6, 7, 8], [9]]
+
+
+def alphatex(notes, beats, downbeats, bpm=None, capo=0, title="Generated tab"):
+    """notes: [(position in beats (Fraction), string, fret)]; beats: the beat times those positions count from."""
+    if not notes:
+        return f'\\title "{title}"\n.\nr.1 |'
+    groups = {}
+    for p, s, f in notes:
+        groups.setdefault(p, []).append((s, f))
+    n_beats = int(max(groups)) + 1
+    per_beat = [[] for _ in range(n_beats)]
+    for p, chord in sorted(groups.items()):
+        per_beat[int(p)].append((p - int(p), chord))
+    bars = bars_from(n_beats, beats, downbeats)
+    lines, ts = [], None
+    for bar in bars:
+        head = f"\\ts {len(bar)} 4 " if len(bar) != ts else ""
+        ts = len(bar)
+        lines.append(head + " ".join(t for i in bar for t in _beat_tokens(per_beat[i])) + " |")
+    meta = [f'\\title "{title}"'] + ([f"\\tempo {bpm}"] if bpm else []) + ([f"\\capo {capo}"] if capo else [])
+    return "\n".join(meta) + "\n.\n" + "\n".join(lines)

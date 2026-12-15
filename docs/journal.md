@@ -776,3 +776,15 @@ whether a big feature is worth building *before* building it.
   1/8 beat early belong to that beat, so the DP sees the clash. Two detections ~50 ms apart (rolled strum / junk)
   still can't both fit; the later one goes a 16th later.
 - App: "Snap to beat" (default on) draws and plays notes at their slot, so "Our tab" plays the guessed rhythm.
+
+## 2026-12-15: Rhythm step 3, real tab with alphaTab (`notation.py`, web Sheet view)
+- **alphaTex** = alphaTab's text format: `3.2.8` = fret 3 on string 2, an eighth note; `(0.1 2.3).4` = a chord,
+  a quarter; `r.4` = rest; `{d}` dotted; `{tu 3}` triplet; `|` bar line. alphaTex counts strings from high e = 1.
+- `notation.py` writes it beat by beat: inside a beat, each note lasts until the next note (or the beat's end).
+  Shortcut: notes never ring across a beat line, so sustained notes show as shorter notes + rests.
+- Bars come from Beat This!'s downbeats; a pickup before the first downbeat becomes its own short bar
+  (Bad Romance: a 3/4 pickup, then 4/4 bars, matching the real tab).
+- alphaTab 1.9.0 is copied into `web/static/vendor/alphatab` (MPL-2.0; Bravura font OFL; Sonivox soundfont),
+  so the demo works offline. Tab-only mode hides rhythm stems by default: turned on (`rhythmMode`).
+- **Guitar Pro export**: alphaTab's Gp7Exporter writes a .gp file (a zip inside). Test: 5 bars, all 55 notes.
+- App: Sheet (default) / Timeline views; "Show standard notation" adds the music staff above the tab.

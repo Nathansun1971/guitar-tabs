@@ -23,6 +23,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
+import notation
 import rhythm
 import tab
 from score_clip import align, flatten_tab
@@ -44,6 +45,13 @@ def find_beats(wav):
 
 UPLOADS = "audio/uploads"
 CLIPS = {}  # clip id -> wav path (lives until the server restarts)
+
+
+def title_of(file, url):
+    if file is not None and file.filename:
+        name = os.path.splitext(file.filename)[0]
+        return "Mic recording" if name == "recording" else name.replace("_", " ")
+    return "YouTube clip"
 
 
 @app.post("/api/transcribe")
@@ -82,6 +90,9 @@ def transcribe(file: UploadFile | None = File(None), url: str = Form(""), capo: 
         for g, p in zip(groups, pos):
             for k in g:
                 snapped[k] = p
+    bpm = round(60 / statistics.median([b - a for a, b in zip(beats, beats[1:])])) if len(beats) > 2 else None
+    tex = notation.alphatex([(snapped[i], *spots[i]) for i in snapped if spots[i]], beats_used, downbeats, bpm, capo,
+                            title=title_of(file, url)) if snapped else None
     cid = uuid.uuid4().hex[:10]
     CLIPS[cid] = wav
     out = [{"i": i, "t": round(t, 3), "midi": m, "string": sp[0], "fret": sp[1],
@@ -92,7 +103,7 @@ def transcribe(file: UploadFile | None = File(None), url: str = Form(""), capo: 
     text = "\n\n".join(tab.render(columns[k:k + 32]) for k in range(0, len(columns), 32))
     return {"id": cid, "audio": f"/api/audio/{cid}", "capo": capo, "notes": out, "text": text,
             "quality": quality, "beats": beats, "downbeats": downbeats,
-            "bpm": round(60 / statistics.median([b - a for a, b in zip(beats, beats[1:])])) if len(beats) > 2 else None}
+            "bpm": bpm, "alphatex": tex}
 
 
 @app.get("/api/audio/{cid}")

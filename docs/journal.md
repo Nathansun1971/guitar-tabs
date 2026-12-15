@@ -757,3 +757,22 @@ whether a big feature is worth building *before* building it.
 - Solos are much harder: a melody doesn't hit every beat, so there's less pulse to hear. Strumming = easy.
 - In the app: dotted line per beat, bold numbered bar line per downbeat, BPM in the header.
   Bad Romance clip: ~115 BPM, 4 bars, which matches the tab's pickup + measures 2-5.
+
+## 2026-12-15: Rhythm step 2, quantization (`rhythm.py`, `tools/rhythm_eval.py`)
+- **Quantize** = snap each note's time onto a beat slot. Each beat gets split into k slots: 1 quarter, 2 eighths,
+  3 triplets, 4 sixteenths. Which k? A DP over beats (same Viterbi idea as the string picker):
+  cost = timing error² (how far notes move) + complexity (finer splits cost more, so sloppy 8ths don't become
+  16ths) + switching (songs stay straight or swung) + a big cost for squeezing 2 notes into 1 slot.
+- **Problem: no answer key.** GuitarSet has exact times and beats but no written rhythm. So:
+  - Measured human sloppiness on GuitarSet: median 23 ms off the nearest 16th slot (90% within 52 ms).
+  - Synthetic songs with a known answer + that much noise (+15 ms beat-tracker noise), 25% swung,
+    5% fills in the other feel. Tuned on one set of songs, scored on another:
+    nearest 8th 67.8%, nearest 16th 83.6%, 1/12 grid 60.2%, **DP 95.6%**.
+    (A finer grid is worse: it "explains" every wobble with a weird rhythm.)
+  - Sanity check on real GuitarSet (true beats): triplet beats Jazz 77%, Funk 5%, Rock 16%. It hears swing.
+  - Beat This! beats vs true beats -> same snapped time for 85.8% of notes (real cost of beat-tracking errors).
+- Caveat: the switch weight went to the top of the search grid; fake songs never change feel much, real ones might.
+- Bug fixed: a note just before a beat snapped forward onto the same slot as the note on the beat. Now notes up to
+  1/8 beat early belong to that beat, so the DP sees the clash. Two detections ~50 ms apart (rolled strum / junk)
+  still can't both fit; the later one goes a 16th later.
+- App: "Snap to beat" (default on) draws and plays notes at their slot, so "Our tab" plays the guessed rhythm.

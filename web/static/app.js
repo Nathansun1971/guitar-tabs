@@ -11,6 +11,8 @@ let data = null;                 // last /api/transcribe result
 let labels = {};                 // note index -> {status, expected} after "Check"
 let selectedFile = null;
 let duration = 0;
+let snap = true;                 // draw/play notes at their snapped beat slot (rhythm.py) instead of the raw time
+const T = (n) => (snap && n.ts != null ? n.ts : n.t);
 
 // ---------- input card ----------
 const capoSel = $("capo");
@@ -173,12 +175,12 @@ function draw() {
       svg += `<text class="s-name" x="12" y="${y + 4}">${NAMES[s]}</text><line class="s-line" x1="${LEFT}" y1="${y}" x2="${W - 6}" y2="${y}" stroke-width="${STRING_W[s]}"/>`;
     }
     for (const n of data.notes) {
-      if (n.t < r * SEC_PER_ROW || n.t >= (r + 1) * SEC_PER_ROW) continue;
+      if (T(n) < r * SEC_PER_ROW || T(n) >= (r + 1) * SEC_PER_ROW) continue;
       const lab = labels[n.i];
       let title = `${noteName(n.midi + data.capo)} · ${NAMES[n.string]} string, fret ${n.fret}`;
       if (lab && lab.status === "wrong") title += ` · real tab: ${NAMES[lab.expected[0]]} string, fret ${lab.expected[1]}`;
       if (lab && lab.status === "extra") title += " · not in the real tab";
-      const x = xOf(n.t, r), y = TOP + (5 - n.string) * GAP;
+      const x = xOf(T(n), r), y = TOP + (5 - n.string) * GAP;
       svg += `<g class="note ${lab ? lab.status : ""}" data-i="${n.i}"><title>${title}</title>`
         + `<circle cx="${x}" cy="${y}" r="10"/><text x="${x}" y="${y + 0.5}">${n.fret}</text></g>`;
     }
@@ -270,12 +272,12 @@ function play() {
     synthStart = ctx.currentTime + 0.05;
     synthFrom = from;
     for (const n of data.notes) {
-      if (n.t < from || n.t >= end) continue;
+      if (T(n) < from || T(n) >= end) continue;
       const src = ctx.createBufferSource(), g = ctx.createGain();
       src.buffer = pluck(n.midi + data.capo);
       g.gain.value = 0.25;
       src.connect(g).connect(ctx.destination);
-      src.start(synthStart + (n.t - from) / speed());
+      src.start(synthStart + (T(n) - from) / speed());
       synthNodes.push(src);
     }
   }
@@ -312,6 +314,7 @@ function setLoop(on) {
 $("play").addEventListener("click", () => (playing ? stop() : play()));
 $("speed").addEventListener("change", () => { if (playing) { stop(); play(); } });
 $("loop").addEventListener("click", () => setLoop(!loop));
+$("snap").addEventListener("click", () => { snap = !snap; $("snap").classList.toggle("on", snap); if (playing) { stop(); play(); } draw(); });
 document.addEventListener("keydown", (e) => {
   if (e.code === "Space" && data && !["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) {
     e.preventDefault();
@@ -330,7 +333,7 @@ function showCursor(t) {
   $("time").textContent = fmt(t);
   // light up notes sounding right now
   document.querySelectorAll(".note.lit").forEach((el) => el.classList.remove("lit"));
-  if (playing) for (const n of data.notes) if (n.t <= t && t - n.t < 0.18) document.querySelector(`.note[data-i="${n.i}"]`)?.classList.add("lit");
+  if (playing) for (const n of data.notes) if (T(n) <= t && t - T(n) < 0.18) document.querySelector(`.note[data-i="${n.i}"]`)?.classList.add("lit");
 }
 
 (function frame() {

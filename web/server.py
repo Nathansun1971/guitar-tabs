@@ -23,6 +23,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
+import rhythm
 import tab
 from score_clip import align, flatten_tab
 from tabparse import capo_of, parse
@@ -73,9 +74,19 @@ def transcribe(file: UploadFile | None = File(None), url: str = Form(""), capo: 
     best = quality == "best"
     notes, spots = tab.make_tab(wav, listener="ymt3" if best else "basic-pitch", timbre=best, capo=capo)
     beats, downbeats = find_beats(wav)
+    snapped = {}  # note index -> position in beats (from the first beat of beats_used), via rhythm.quantize
+    beats_used = beats
+    if len(beats) >= 2 and notes:
+        groups = tab.group_notes(notes)  # a chord = one onset
+        pos, beats_used, _ = rhythm.quantize([notes[g[0]][0] for g in groups], beats)
+        for g, p in zip(groups, pos):
+            for k in g:
+                snapped[k] = p
     cid = uuid.uuid4().hex[:10]
     CLIPS[cid] = wav
-    out = [{"i": i, "t": round(t, 3), "midi": m, "string": sp[0], "fret": sp[1]}
+    out = [{"i": i, "t": round(t, 3), "midi": m, "string": sp[0], "fret": sp[1],
+            "pos": str(snapped[i]) if i in snapped else None,
+            "ts": round(rhythm.to_seconds([snapped[i]], beats_used)[0], 3) if i in snapped else None}
            for i, ((t, m), sp) in enumerate(zip(notes, spots)) if sp is not None]
     columns = [[spots[i] for i in g if spots[i]] for g in tab.group_notes(notes)]
     text = "\n\n".join(tab.render(columns[k:k + 32]) for k in range(0, len(columns), 32))

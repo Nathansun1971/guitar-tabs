@@ -80,6 +80,20 @@ Format: **what I said/asked → what we did → what happened → what I learned
 - I said: easy songs are fine, it just needs to be a working product. Agreed; still want a few harder ones to
   see where it breaks (24K Magic was the one that showed the difference).
 
+- I asked: does two-pass (quiet notes can't steer) hurt real covers? Swept the cutoff on GuitarSet + Kenneth.
+  Result: my guess was wrong; plain was never best. Cutoff 55 best or tied everywhere -> new default.
+  Learned: a pattern in 2 songs isn't a conclusion; run the sweep.
+- I said: web app next, and I only need it locally for a demo video + GitHub, not published. Built it (FastAPI +
+  plain JS), borrowed layout ideas from Klangio + Songsterr, then restyled (rosewood fretboard theme) when I said
+  it could look cooler. Added a Record-from-mic button.
+- I noticed: no rhythm, the tab is laid out in seconds, not beats. Did it in 3 steps:
+  1. Beat This! finds beats: GuitarSet beat F 80.8% (strumming 95.5%, solos 66.2%) vs librosa 49.7%.
+  2. Quantizer DP snaps notes to the beat: 95.6% on synthetic songs vs 83.6% nearest-16th; hears swing in jazz.
+  3. alphaTab draws a real tab with rhythm stems + standard notation, Guitar Pro export.
+  Learned: when there's no answer key (GuitarSet has no written rhythm), build a synthetic test with a known
+  answer, sized by measurements from real data, plus a real-data sanity check.
+- Asked about Claude Duet: a planning/reminder app, not a coding tool. Building stays in Claude Code.
+
 ---
 
 ## Things I'm still fuzzy on (revisit)
@@ -97,3 +111,5 @@ Format: **what I said/asked → what we did → what happened → what I learned
 - Basic Pitch's two grids (sounding vs starting) and what the thresholds do
 - Sequence alignment (longest common subsequence): matching two note lists with no timing
 - Why −log(probability) turns "most likely" into "cheapest"
+- Beat tracking vs quantization: finding the pulse vs snapping notes onto it
+- Why a finer rhythm grid scores worse (it explains every wobble as a weird rhythm)

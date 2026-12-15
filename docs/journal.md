@@ -676,3 +676,27 @@ whether a big feature is worth building *before* building it.
 - Read: video alone fixes about as much as timbre, and they fix the SAME mistakes (together barely more).
   `--best` doesn't gain because its misses are notes YourMT3+ never heard (video can't add notes).
 - Caveats: 2 songs, 69 notes, W picked on the same data, one guitarist. Only says "it works", not how much.
+
+## 2026-12-14: Video test on all 9 Kenneth songs (286 notes)
+- Added Risk It All, Feel Good Inc. (capo 1), luther (frets 6-12), With or Without You. Neck maps for all 9
+  read off the fret-dot inlays (every inlay within ~0.1 fret of the fret rule). Hand found in 94-97% of frames.
+- **My own reading mistake, caught by the score:** With or Without You scored 0% heard because I read the tab
+  one string line off (B/G/D, not e/B/G). A wrong line = wrong pitch, so "heard" collapses; every other song was
+  80-100% heard, which checks those readings.
+- **Camera vs tab:** within 2 frets on 162 of 173 fretted notes (94%); reads ~1 fret low on average.
+- **End-to-end, all 9 sections (286 notes), plain DP (no two-pass):**
+
+  | | no video | + video W 0.5 | + video W 1 |
+  |---|---|---|---|
+  | Basic Pitch | 69.2% | 86.0% | 86.4% |
+  | Basic Pitch + timbre | 74.8% | 85.3% | 87.4% |
+  | `--best` (YourMT3+ + timbre) | 78.7% | 86.0% | 85.7% |
+
+- With video, all three end up ~86%: video makes the fast pipeline (Basic Pitch) as good as `--best`.
+  Biggest rescues: Feel Good Inc. 42 -> 96%, Risk It All 24 -> 73%, 24K Magic 42 -> 81% (Basic Pitch).
+  Video also undoes timbre's mistakes (With or Without You: timbre 24% -> 84% with video).
+  One song got a bit worse with video: luther (67 -> 61%, Basic Pitch).
+- **Side finding to check:** the two-pass DP in tab.py/score_clip (quiet notes can't steer the hand) scored much
+  lower than plain DP on 2 songs (Here Comes the Sun 75.8 vs 90.9%, With or Without You 28 vs 84%). It was tuned
+  on GuitarSet; may not hold on real covers.
+- Caveats: one player, short sections, W picked on the same notes, neck mapped by hand.

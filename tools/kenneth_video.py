@@ -22,9 +22,17 @@ from tabparse import parse, capo_of
 W = 1920  # video width in pixels (tracks are stored as 0-1)
 WINDOW = 2.0  # seconds: the hint is the average hand position over this window (as in the oracle)
 # id: (nut x, 12th-fret x, tab file, section start, end), measured on a 1920x1080 frame
+# (nut and 12th fret read off the fret-dot inlays; every inlay checked to fall within ~0.1 fret of the rule)
 SONGS = {
     "Hricc5TNDs4": (1672.5, 927.5, "here_comes_the_sun_m2-5.txt", 5.7, 13.4),
     "Z-AMD1YzWe0": (1514, 814, "24k_magic_m1-5.txt", 1.2, 11.9),
+    "vj1ECbSxG6Q": (1607, 896, "luther_m2-3.txt", 5.5, 13.2),
+    "O0UvUHcmSNM": (1567, 942, "blinding_lights_m6-9.txt", 16.2, 29.8),
+    "7lZ6HOnFxb0": (1520, 725, "bad_romance_m1-5.txt", 4.5, 14.0),
+    "UCZw6L62wlk": (1607, 870, "no1_party_anthem_m2-3.txt", 5.6, 9.9),
+    "Gpv0TbNNvdk": (1645, 835, "risk_it_all_m2-4.txt", 5.8, 16.2),
+    "O4yxidgWnJ8": (1580, 859, "feel_good_inc_m1-6.txt", 4.3, 14.6),
+    "bqsr-AmG81o": (1610, 896, "with_or_without_you_m2-3.txt", 5.8, 10.4),
 }
 
 
@@ -81,6 +89,7 @@ def main():
                         v = window_mean(track, notes[order[j]][0], 0.25)
                         if v is not None:
                             errs.append(v - fret)
+                assert errs, f"{tab_file}: no fretted tab note could be timed (wrong tab or section times?)"
                 within = sum(abs(e) <= 2 for e in errs) / len(errs)
                 print(f"{tab_file}: camera vs tab on {len(errs)} fretted notes: mean error {statistics.mean(errs):+.1f} "
                       f"frets (+ = camera says higher), typical miss {statistics.mean(map(abs, errs)):.1f}, "

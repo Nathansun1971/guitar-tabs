@@ -700,3 +700,17 @@ whether a big feature is worth building *before* building it.
   lower than plain DP on 2 songs (Here Comes the Sun 75.8 vs 90.9%, With or Without You 28 vs 84%). It was tuned
   on GuitarSet; may not hold on real covers.
 - Caveats: one player, short sections, W picked on the same notes, neck mapped by hand.
+
+## 2026-12-14: Two-pass check (`tools/two_pass_check.py`)
+- Question: does "quiet notes can't steer the hand" still help? Swept the loudness cutoff (45 = plain DP).
+
+  | test | 45 (plain) | 50 | 55 | 60 (old) |
+  |---|---|---|---|---|
+  | GuitarSet all dev, DP | 52.4% | 52.9% | 53.4% | 53.3% |
+  | GuitarSet prog 3, DP x timbre | 59.4% | 60.2% | 60.4% | 60.0% |
+  | Kenneth 9 songs, DP | 69.2% | 69.2% | 69.9% | 69.6% |
+  | Kenneth 9 songs, DP x timbre | 74.8% | 79.7% | 82.9% | 78.7% |
+
+- My guess (two-pass hurts on real covers) was wrong overall: 2 songs got worse, others better. Plain is never best.
+- Cutoff 55 is best or tied on every row -> `STRONG_VELOCITY = 55`. Biggest effect with timbre on real covers.
+- Lesson: a 2-song pattern isn't a conclusion; run the sweep.

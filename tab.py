@@ -9,7 +9,7 @@ OPEN_STRINGS = [40, 45, 50, 55, 59, 64]  # standard tuning, low E -> high e, as 
 MAX_FRET = 20
 # shortcut: fixed velocity cutoff drops quiet overtones; tune per recording if real notes go missing
 MIN_VELOCITY = 45  # tuned with Basic Pitch settings below (was 60)
-STRONG_VELOCITY = 60  # quieter notes are kept but can't steer the hand (assign_two_pass): +0.9 end-to-end
+STRONG_VELOCITY = 55  # quieter notes are kept but can't steer the hand (assign_two_pass). 60 -> 55: best or tied on GuitarSet and Kenneth covers (tools/two_pass_check.py)
 # Basic Pitch's own settings, tuned by `python audio_eval.py tune` on GuitarSet mic audio (defaults 0.5, 0.3, 11)
 ONSET_THRESH = 0.6   # how sure it must be that a note STARTS here (0-1)
 FRAME_THRESH = 0.2   # how sure it must be that a note is still SOUNDING (0-1)

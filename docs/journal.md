@@ -738,3 +738,22 @@ whether a big feature is worth building *before* building it.
 - Level meter = loudest sample each frame; aim for the bar to reach the yellow, not the red (red = clipping).
 - Test: a .webm (Opus) copy of the Bad Romance clip gives the same 55 notes as the .wav, so compression is fine.
   Couldn't test the mic itself automatically (headless Chrome can't open a mic on this Mac).
+
+## 2026-12-15: Rhythm step 1, finding the beat (`tools/beat_eval.py`)
+- Problem: our tab is laid out in seconds; real tabs are in beats and measures. Plan: (1) find the beats,
+  (2) snap notes to a beat grid (quantize, a DP again), (3) render real notation with alphaTab.
+- **Beat tracking** = mark every beat (the foot-tap) and every downbeat (beat 1 of a measure).
+  Beat This! (CPJKU 2024, open model) vs librosa (classic: find note onsets, guess a steady tempo, fit a grid).
+  Beat This! is in its own venv because its torchaudio didn't match our torch version.
+- **Score:** F-measure with a 70 ms window (standard). GuitarSet dev, 300 recordings (players played to a click,
+  so the labels are exact):
+
+  | | beat F | downbeat F | tempo ±4% |
+  |---|---|---|---|
+  | Beat This!, comp | 95.5% | 93.2% | 88.7% |
+  | Beat This!, solo | 66.2% | 44.7% | 66.0% |
+  | librosa, all | 49.7% | - | 60.7% |
+
+- Solos are much harder: a melody doesn't hit every beat, so there's less pulse to hear. Strumming = easy.
+- In the app: dotted line per beat, bold numbered bar line per downbeat, BPM in the header.
+  Bad Romance clip: ~115 BPM, 4 bars, which matches the tab's pickup + measures 2-5.

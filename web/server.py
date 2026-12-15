@@ -6,7 +6,9 @@ POST /api/transcribe  audio file or YouTube link (+ capo, start/end, quality) ->
 POST /api/score       our notes + the real tab as text -> heard/placement/end-to-end/precision + per-note colors
 GET  /api/audio/<id>  the clip we transcribed, for playback in the page
 """
+import json
 import os
+import statistics
 import subprocess
 import sys
 import uuid
@@ -26,6 +28,19 @@ from score_clip import align, flatten_tab
 from tabparse import capo_of, parse
 
 app = FastAPI()
+BEAT_PY = "third_party/beat-venv/bin/python"  # Beat This! lives in its own venv (its torchaudio)
+
+
+def find_beats(wav):
+    """Beat This! on the clip -> (beats, downbeats) in seconds, cached in audio/beats. ([], []) if unavailable."""
+    out = os.path.join("audio/beats", os.path.splitext(os.path.basename(wav))[0] + ".json")
+    if not os.path.exists(out) and os.path.exists(BEAT_PY):
+        subprocess.run([BEAT_PY, "tools/beat_this_run.py", "audio/beats", wav], capture_output=True)
+    if not os.path.exists(out):
+        return [], []
+    b = json.load(open(out))
+    return b["beats"], b["downbeats"]
+
 UPLOADS = "audio/uploads"
 CLIPS = {}  # clip id -> wav path (lives until the server restarts)
 
@@ -57,6 +72,7 @@ def transcribe(file: UploadFile | None = File(None), url: str = Form(""), capo: 
         raise HTTPException(400, "Couldn't download or read that audio.")
     best = quality == "best"
     notes, spots = tab.make_tab(wav, listener="ymt3" if best else "basic-pitch", timbre=best, capo=capo)
+    beats, downbeats = find_beats(wav)
     cid = uuid.uuid4().hex[:10]
     CLIPS[cid] = wav
     out = [{"i": i, "t": round(t, 3), "midi": m, "string": sp[0], "fret": sp[1]}
@@ -64,7 +80,8 @@ def transcribe(file: UploadFile | None = File(None), url: str = Form(""), capo: 
     columns = [[spots[i] for i in g if spots[i]] for g in tab.group_notes(notes)]
     text = "\n\n".join(tab.render(columns[k:k + 32]) for k in range(0, len(columns), 32))
     return {"id": cid, "audio": f"/api/audio/{cid}", "capo": capo, "notes": out, "text": text,
-            "quality": quality}
+            "quality": quality, "beats": beats, "downbeats": downbeats,
+            "bpm": round(60 / statistics.median([b - a for a, b in zip(beats, beats[1:])])) if len(beats) > 2 else None}
 
 
 @app.get("/api/audio/{cid}")

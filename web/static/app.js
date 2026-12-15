@@ -127,7 +127,7 @@ function showResult() {
   $("check").classList.remove("hidden");
   $("legend").classList.add("hidden");
   $("stats").innerHTML = `<p class="empty">Your score shows up here, and every note on the tab turns green, red or grey.</p>`;
-  $("meta").textContent = `${data.quality === "best" ? "Best" : "Fast"} · capo ${data.capo || "none"}`;
+  $("meta").textContent = `${data.quality === "best" ? "Best" : "Fast"} · capo ${data.capo || "none"}` + (data.bpm ? ` · ~${data.bpm} BPM` : "");
   $("audio").src = data.audio;
   const last = data.notes.length ? data.notes[data.notes.length - 1].t : 0;
   duration = last + 1;
@@ -149,10 +149,24 @@ function draw() {
     const div = document.createElement("div");
     div.className = "row";
     let svg = `<svg viewBox="0 0 ${W} ${H}" height="${H}">`;
-    for (let k = 0; k <= SEC_PER_ROW; k++) {  // one faint "fret wire" per second
-      const x = xOf(r * SEC_PER_ROW + k, r);
-      svg += `<line class="tick" x1="${x}" y1="${TOP - 8}" x2="${x}" y2="${TOP + GAP * 5 + 8}"/>`
-        + (k < SEC_PER_ROW ? `<text class="t-label" x="${x + 3}" y="${H - 5}">${fmt(r * SEC_PER_ROW + k)}</text>` : "");
+    const r0 = r * SEC_PER_ROW, r1 = r0 + SEC_PER_ROW, inRow = (t) => t >= r0 && t < r1;
+    if (data.beats && data.beats.length) {  // beat lines (faint) and bar lines (bold, numbered) from Beat This!
+      for (const b of data.beats.filter(inRow)) {
+        const x = xOf(b, r);
+        svg += `<line class="beat" x1="${x}" y1="${TOP - 4}" x2="${x}" y2="${TOP + GAP * 5 + 4}"/>`;
+      }
+      data.downbeats.forEach((d, m) => {
+        if (!inRow(d)) return;
+        const x = xOf(d, r);
+        svg += `<line class="bar" x1="${x}" y1="${TOP}" x2="${x}" y2="${TOP + GAP * 5}"/>`
+          + `<text class="m-label" x="${x + 4}" y="${H - 5}">${m + 1}</text>`;
+      });
+    } else {
+      for (let k = 0; k <= SEC_PER_ROW; k++) {  // no beats: one faint line per second
+        const x = xOf(r0 + k, r);
+        svg += `<line class="tick" x1="${x}" y1="${TOP - 8}" x2="${x}" y2="${TOP + GAP * 5 + 8}"/>`
+          + (k < SEC_PER_ROW ? `<text class="t-label" x="${x + 3}" y="${H - 5}">${fmt(r0 + k)}</text>` : "");
+      }
     }
     for (let s = 5; s >= 0; s--) {
       const y = TOP + (5 - s) * GAP;

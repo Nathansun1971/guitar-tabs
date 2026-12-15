@@ -99,6 +99,9 @@ pip install -r requirements.txt
 brew install yt-dlp ffmpeg
 ```
 YourMT3+ and Demucs each live in their own venv under `third_party/` (see `tools/ymt3_transcribe.py`).
+Beat tracking (bar lines in the web app) uses [Beat This!](https://github.com/CPJKU/beat_this) in its own venv:
+`python3.11 -m venv third_party/beat-venv && third_party/beat-venv/bin/pip install "beat_this @ https://github.com/CPJKU/beat_this/archive/main.zip" soundfile`.
+Without it the app falls back to a seconds grid.
 
 ## Status
 

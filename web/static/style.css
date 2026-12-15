@@ -106,6 +106,9 @@ h2 { font: 800 clamp(30px, 4vw, 42px)/1.05 "Barlow Condensed", sans-serif; margi
 .s-name { fill: var(--muted); font: 600 12px "JetBrains Mono", monospace; }
 .s-line { stroke: #b9aa98; opacity: .55; }
 .tick { stroke: #3d2a1f; }
+.beat { stroke: #4a3226; stroke-dasharray: 2 4; }
+.bar { stroke: #a88f74; stroke-width: 2; }
+.m-label { fill: var(--brass); font: 700 11px "JetBrains Mono", monospace; }
 .t-label { fill: #8a7360; font: 600 10px "JetBrains Mono", monospace; }
 .note circle { fill: var(--maple); }
 .note text { fill: #2a1708; font: 700 11px "JetBrains Mono", monospace; text-anchor: middle; dominant-baseline: central; }

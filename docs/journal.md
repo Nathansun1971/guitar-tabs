@@ -647,3 +647,7 @@ whether a big feature is worth building *before* building it.
   copy within 50 ms): Bad Romance `--best` 54.5% -> 84.1%; GuitarSet best pipeline 73.7 -> 73.8% (no harm).
 - Lesson: GuitarSet never showed this bug. Real YouTube audio finds problems lab data can't.
 - Caveats: one player, one guitar, short sections, and the answer key is my reading of his tab.
+- Song 5, Here Comes the Sun (33 notes, capo 2, frets 5-10): default 75.8%, Basic Pitch + timbre 93.9%,
+  YourMT3+ alone 33.3%, `--best` 78.8%. YourMT3+ missed 18% of the notes here (heard 81.8% vs 100%) but its
+  notes are cleaner (precision 90% vs 66%). Timbre is the hero on this one (+18 points with Basic Pitch).
+  Running total, 5 songs / 184 notes: default 77.2%, `--best` 87.0%.

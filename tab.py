@@ -118,7 +118,7 @@ def get_audio(source, start, length):
     if start == 0 and length is None:
         return source
     clip = f"{os.path.splitext(source)[0]}_{start:g}s_{length or 'end'}.wav"
-    subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-ss", str(start), "-i", source]
+    subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-ss", str(start), "-i", source, "-map", "0:a:0"]  # 1st audio track
                    + (["-t", str(length)] if length else []) + [clip], check=True)
     return clip
 

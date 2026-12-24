@@ -66,7 +66,9 @@ def transcribe(file: UploadFile | None = File(None), url: str = Form(""), capo: 
         with open(raw, "wb") as f:
             f.write(file.file.read())
         source = os.path.join(UPLOADS, cid + ".wav")  # phone formats (.m4a, .mov) -> wav once
-        if subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", raw, "-ac", "1", source]).returncode:
+        # -map 0:a:0 = the first audio track. iPhone videos can also carry a spatial-audio track (Apple APAC) that
+        # ffmpeg can't decode, and ffmpeg would pick it by default because it has more channels.
+        if subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", raw, "-map", "0:a:0", "-ac", "1", source]).returncode:
             raise HTTPException(400, "Couldn't read that file as audio.")
     elif url.strip():
         source = url.strip()

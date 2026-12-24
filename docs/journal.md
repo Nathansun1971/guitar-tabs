@@ -806,3 +806,14 @@ whether a big feature is worth building *before* building it.
   mid-clip and "whole" fought it (Best 86% -> 61%).
 - Caveats: weights picked on the same 9 songs; the hint was exactly right (a real player might be a fret off).
 - App: "Hand starts at fret" box (blank = auto) + "stays there" checkbox. Feel Good Inc. via the app: 35% -> 96%.
+
+## 2026-12-24: iPhone upload bug + steady-tempo playback
+- **Bug:** my iPhone video wouldn't upload ("couldn't read that file as audio"). iPhones store TWO audio tracks:
+  normal stereo (AAC) and spatial audio (Apple APAC, 4 channels). ffmpeg picks the track with the most channels
+  by default, and it can't decode APAC. Fix: `-map 0:a:0` = always take the first audio track (server + tab.py).
+- **Steady-tempo playback (fix 1 for "my speeding up makes the tab sound bad"):** in the Sheet view, "Our tab"
+  now uses alphaTab's own player: it plays the written tab at one tempo (the BPM in the header) with a guitar
+  soundfont, and a cursor moves along the sheet. The rhythm was already counted in beats; only the old playback
+  used my real (drifting) times. Timeline view still plays with my own timing, which is useful for comparing.
+- Seen on my clip: tempo came out ~214 BPM, probably double the real ~107 (beat tracker counted eighths as beats).
+  Next fix if it keeps happening: a tempo box or halve/double buttons.

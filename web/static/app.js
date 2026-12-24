@@ -135,7 +135,15 @@ function renderSheet() {
     at = new alphaTab.AlphaTabApi($("sheet"), {
       core: { fontDirectory: "vendor/alphatab/font/", useWorkers: false },
       display: { staveProfile: alphaTab.StaveProfile.Tab, scale: 0.95 },
-      player: { enablePlayer: false },
+      // alphaTab's own player: plays the written tab at ONE steady tempo with a guitar soundfont + a cursor on the sheet
+      player: {
+        enablePlayer: true, enableCursor: true, enableUserInteraction: true,
+        soundFont: "vendor/alphatab/soundfont/sonivox.sf2",
+        outputMode: alphaTab.PlayerOutputMode?.WebAudioScriptProcessor ?? 1,  // no extra worklet file needed
+      },
+    });
+    at.playerStateChanged.on((e) => {  // 0 = paused/stopped (incl. the end of the song), 1 = playing
+      if (sheetSynth() && e.state === 0 && playing) { playing = false; $("play").textContent = "▶"; }
     });
     // rhythm stems under the fret numbers (the point of this view); no loudness marks (we don't detect dynamics)
     at.settings.notation.rhythmMode = alphaTab.TabRhythmMode?.ShowWithBars ?? 2;
@@ -145,6 +153,7 @@ function renderSheet() {
   at.tex(data.alphatex);
 }
 function setView(v) {
+  stop();
   $("view").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.v === v));
   $("sheet-wrap").classList.toggle("hidden", v !== "sheet");
   $("tab").classList.toggle("hidden", v !== "timeline");
@@ -299,6 +308,9 @@ function pluck(midi) {  // Karplus-Strong: a burst of noise in a short feedback 
   return (pluckCache[midi] = buf);
 }
 
+// Sheet view + "Our tab" = alphaTab's player (steady tempo). Everything else = the timeline player below.
+function sheetSynth() { return at && segValue("view") === "sheet" && source() === "synth"; }
+
 function position() {
   if (!playing) return pos;
   return source() === "audio" ? audio.currentTime : synthFrom + (ctx.currentTime - synthStart) * speed();
@@ -306,6 +318,13 @@ function position() {
 
 function play() {
   if (!data) return;
+  if (sheetSynth()) {
+    at.playbackSpeed = speed();
+    at.play();
+    playing = true;
+    $("play").textContent = "❚❚";
+    return;
+  }
   const from = loop && (pos < loop[0] || pos >= loop[1]) ? loop[0] : pos;
   if (source() === "audio") {
     audio.playbackRate = speed();
@@ -331,7 +350,8 @@ function play() {
 }
 
 function stop() {
-  if (playing) pos = position();
+  if (at) at.pause();
+  if (playing && !sheetSynth()) pos = position();
   audio.pause();
   synthNodes.forEach((s) => { try { s.stop(); } catch (e) {} });
   synthNodes = [];
@@ -382,7 +402,7 @@ function showCursor(t) {
 }
 
 (function frame() {
-  if (playing) {
+  if (playing && !sheetSynth()) {
     let t = position();
     if (loop && t >= loop[1]) { stop(); pos = loop[0]; play(); t = loop[0]; }
     else if (t >= duration) { stop(); pos = 0; t = 0; }

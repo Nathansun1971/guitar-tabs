@@ -100,6 +100,7 @@ $("go").addEventListener("click", async () => {
   form.append("start", $("start").value);
   form.append("hint_fret", $("hintFret").value);
   form.append("hint_whole", $("hintWhole").checked);
+  form.append("percussive", $("percussive").checked);
   form.append("end", $("end").value);
   const quality = segValue("quality");
   form.append("quality", quality);
@@ -231,11 +232,11 @@ function draw() {
     for (const n of data.notes) {
       if (T(n) < r * SEC_PER_ROW || T(n) >= (r + 1) * SEC_PER_ROW) continue;
       const lab = labels[n.i];
-      let title = `${noteName(n.midi + data.capo)} · ${NAMES[n.string]} string, fret ${n.fret}`;
+      let title = n.hit ? "percussive hit (slap)" : `${noteName(n.midi + data.capo)} · ${NAMES[n.string]} string, fret ${n.fret}`;
       if (lab && lab.status === "wrong") title += ` · real tab: ${NAMES[lab.expected[0]]} string, fret ${lab.expected[1]}`;
       if (lab && lab.status === "extra") title += " · not in the real tab";
       const x = xOf(T(n), r), y = TOP + (5 - n.string) * GAP;
-      svg += `<g class="note ${lab ? lab.status : ""}" data-i="${n.i}"><title>${title}</title>`
+      svg += `<g class="note ${n.hit ? "hit" : lab ? lab.status : ""}" data-i="${n.i}"><title>${title}</title>`
         + `<circle cx="${x}" cy="${y}" r="10"/><text x="${x}" y="${y + 0.5}">${n.fret}</text></g>`;
     }
     svg += `<line class="cursor" x1="0" y1="${TOP - 10}" x2="0" y2="${TOP + GAP * 5 + 10}" visibility="hidden"/></svg>`;
@@ -294,6 +295,16 @@ const pluckCache = {};
 function speed() { return parseFloat($("speed").value); }
 function source() { return segValue("source"); }
 
+let thumpBuf = null;
+function thump() {  // a slap: a short burst of noise that dies away fast
+  if (thumpBuf) return thumpBuf;
+  const sr = ctx.sampleRate, len = Math.floor(sr * 0.12);
+  thumpBuf = ctx.createBuffer(1, len, sr);
+  const d = thumpBuf.getChannelData(0);
+  for (let k = 0, lp = 0; k < len; k++) { lp = 0.6 * lp + 0.4 * (Math.random() * 2 - 1); d[k] = 2.5 * lp * Math.exp(-k / (sr * 0.02)); }
+  return thumpBuf;
+}
+
 function pluck(midi) {  // Karplus-Strong: a burst of noise in a short feedback loop sounds like a plucked string
   if (pluckCache[midi]) return pluckCache[midi];
   const sr = ctx.sampleRate, f = 440 * 2 ** ((midi - 69) / 12), N = Math.round(sr / f), len = Math.floor(sr * 1.8);
@@ -338,7 +349,7 @@ function play() {
     for (const n of data.notes) {
       if (T(n) < from || T(n) >= end) continue;
       const src = ctx.createBufferSource(), g = ctx.createGain();
-      src.buffer = pluck(n.midi + data.capo);
+      src.buffer = n.hit ? thump() : pluck(n.midi + data.capo);
       g.gain.value = 0.25;
       src.connect(g).connect(ctx.destination);
       src.start(synthStart + (T(n) - from) / speed());

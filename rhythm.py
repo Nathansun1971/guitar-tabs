@@ -97,6 +97,22 @@ _p, _, _k = quantize([0.01, 0.49, 0.76, 1.0, 1.17, 1.32], _b)
 assert _p == [0, 1, Fraction(3, 2), 2, Fraction(7, 3), Fraction(8, 3)], _p
 
 
+MAX_BPM = 180  # quarter notes faster than this are rare in acoustic covers: it's the beat tracker counting 8ths
+
+
+def fold_tempo(beats, downbeats):
+    """If the beats are too fast (> MAX_BPM), keep every other beat: the half that holds more of the downbeats."""
+    if len(beats) < 4 or 60 / float(np.median(np.diff(beats))) <= MAX_BPM:
+        return list(beats)
+    halves = [beats[0::2], beats[1::2]]
+    score = [sum(min(abs(b - d) for b in h) < 0.05 for d in downbeats) for h in halves]
+    return list(halves[int(score[1] > score[0])])
+
+
+assert fold_tempo([0, 0.25, 0.5, 0.75, 1.0], [0.5]) == [0, 0.5, 1.0]  # 240 BPM -> 120
+assert fold_tempo([0, 0.5, 1.0, 1.5], [0]) == [0, 0.5, 1.0, 1.5]       # 120 BPM: untouched
+
+
 def to_seconds(positions, beats):
     """Positions in beats -> seconds on that beat grid (past the last beat: keep the last beat's spacing)."""
     out = []

@@ -123,6 +123,8 @@ h2 { font: 800 clamp(30px, 4vw, 42px)/1.05 "Barlow Condensed", sans-serif; margi
 .note.wrong circle { fill: var(--wrong); }
 .note.extra circle { fill: var(--wood); stroke: var(--extra); stroke-width: 1.5; }
 .note.extra text { fill: var(--muted); }
+.note.hit circle { fill: var(--wood); stroke: var(--brass); stroke-width: 1.5; stroke-dasharray: 2 2; }
+.note.hit text { fill: var(--brass); }
 .note.lit circle { fill: var(--brass); filter: drop-shadow(0 0 6px rgba(242, 181, 68, .9)); }
 .cursor { stroke: var(--brass); stroke-width: 2; }
 

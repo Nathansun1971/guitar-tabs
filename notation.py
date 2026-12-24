@@ -12,6 +12,8 @@ from fractions import Fraction as F
 
 import numpy as np
 
+HIT_STRINGS = (0, 1, 2)  # a slap is written as dead notes (x) on the low E, A and D strings
+
 # (slots per beat, slots long) -> alphaTex duration
 DUR = {(1, 1): "4",
        (2, 1): "8", (2, 2): "4",
@@ -54,23 +56,25 @@ assert _beat_tokens([(F(0), [(2, 0), (3, 2)]), (F(2, 3), [(4, 1)])]) == ["(2.3 0
 
 
 def bars_from(n_beats, beats, downbeats, default=4):
-    """Split beat indices 0..n_beats-1 into bars, using the downbeats (times) Beat This! found."""
-    starts = sorted({int(np.argmin([abs(b - d) for b in beats])) for d in downbeats}) if downbeats else []
-    starts = [s for s in starts if s < n_beats]
-    if not starts:
-        starts = list(range(0, n_beats, default))
-    per_bar = int(np.median(np.diff(starts))) if len(starts) > 1 else default
-    bars = [list(range(0, starts[0]))] if starts[0] > 0 else []  # pickup before the first downbeat
-    for a, b in zip(starts, starts[1:] + [None]):
-        end = b if b is not None else max(n_beats, a + 1)
-        while b is None and end - a > per_bar:  # after the last downbeat: keep cutting regular bars
-            bars.append(list(range(a, a + per_bar)))
-            a += per_bar
-        bars.append(list(range(a, end)))
+    """Split beat indices 0..n_beats-1 into REGULAR bars: one meter for the whole clip (3 or 4 beats, whichever
+    Beat This!'s downbeats agree with more), anchored where it matches the most downbeats. Uneven playing makes
+    the raw downbeats jump around (2/4, 7/4...); a real tab keeps one time signature."""
+    idx = sorted({int(np.argmin([abs(b - d) for b in beats])) for d in downbeats}) if downbeats else []
+    best = (-1, default, 0)
+    for per_bar in (4, 3):
+        for phase in range(per_bar):
+            hits = sum((i - phase) % per_bar == 0 for i in idx)
+            if hits > best[0] + (0 if per_bar == 4 else 1):  # ties (and near-ties) go to 4/4, the usual meter
+                best = (hits, per_bar, phase)
+    _, per_bar, phase = best
+    bars = [list(range(0, phase))] if phase else []  # pickup before the first full bar
+    bars += [list(range(a, min(a + per_bar, n_beats))) for a in range(phase, n_beats, per_bar)]
     return [b for b in bars if b]
 
 
-assert bars_from(10, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], [1, 5]) == [[0], [1, 2, 3, 4], [5, 6, 7, 8], [9]]
+assert bars_from(10, list(range(10)), [1, 5]) == [[0], [1, 2, 3, 4], [5, 6, 7, 8], [9]]
+assert bars_from(9, list(range(9)), [0, 3, 6]) == [[0, 1, 2], [3, 4, 5], [6, 7, 8]]  # waltz
+assert bars_from(9, list(range(9)), [0, 2, 3, 7]) == [[0, 1, 2], [3, 4, 5, 6], [7, 8]]  # noisy: 4/4 on beats 3, 7
 
 
 def alphatex(notes, beats, downbeats, bpm=None, capo=0, title="Generated tab"):

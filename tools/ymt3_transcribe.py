@@ -47,7 +47,12 @@ for wav in todo:
     for ch in range(model.task_manager.num_decoding_channels):
         zipped, _, _ = model.task_manager.detokenize_list_batches([a[:, ch, :] for a in tokens], starts, return_events=True)
         per_channel.append(merge_zipped_note_events_and_ties_to_notes(zipped)[0])
-    notes = [n for n in mix_notes(per_channel) if not n.is_drum]
+    mixed = mix_notes(per_channel)
+    notes = [n for n in mixed if not n.is_drum]
     with open(os.path.join(out_dir, os.path.basename(wav)[:-4] + ".csv"), "w", newline="") as f:
         csv.writer(f).writerows(sorted((round(n.onset, 4), n.pitch, n.program) for n in notes))
+    # drums go to their own file (pitch = General MIDI drum key: 36 kick, 38 snare, 42 hi-hat, ...): on a guitar
+    # recording these are slaps / taps on the body (percussion.py)
+    with open(os.path.join(out_dir, os.path.basename(wav)[:-4] + "_drums.csv"), "w", newline="") as f:
+        csv.writer(f).writerows(sorted((round(n.onset, 4), n.pitch) for n in mixed if n.is_drum))
     print(f"{os.path.basename(wav)}: {len(notes)} notes in {time.time() - t0:.1f}s", flush=True)

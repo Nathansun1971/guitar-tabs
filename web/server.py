@@ -24,6 +24,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 import notation
+import percussion
 import rhythm
 import tab
 from score_clip import align, flatten_tab
@@ -57,7 +58,7 @@ def title_of(file, url):
 @app.post("/api/transcribe")
 def transcribe(file: UploadFile | None = File(None), url: str = Form(""), capo: int = Form(0),
                start: str = Form(""), end: str = Form(""), quality: str = Form("fast"),
-               hint_fret: str = Form(""), hint_whole: bool = Form(False)):
+               hint_fret: str = Form(""), hint_whole: bool = Form(False), percussive: bool = Form(False)):
     # a plain def (not async): FastAPI runs it in a worker thread, so a slow transcription doesn't freeze the server
     if file is not None and file.filename:
         os.makedirs(UPLOADS, exist_ok=True)
@@ -90,23 +91,41 @@ def transcribe(file: UploadFile | None = File(None), url: str = Form(""), capo: 
         hint = (int(hint_fret), None if hint_whole else tab.HINT_SECONDS)  # capo-relative, like the tab
     notes, spots = tab.make_tab(wav, listener="ymt3" if best else "basic-pitch", timbre=best, capo=capo, hint=hint)
     beats, downbeats = find_beats(wav)
+    all_beats, beats = beats, rhythm.fold_tempo(beats, downbeats)  # 214 BPM -> 107: tracker counted eighths
+    hits = []
+    if percussive:  # the player says there are slaps: find them, drop "notes" that were really a slap
+        hits, fake = percussion.find_hits(wav, notes, beats=all_beats)  # on-beat check: every beat the tracker heard
+        notes = [n for k, n in enumerate(notes) if k not in fake]
+        spots = [sp for k, sp in enumerate(spots) if k not in fake]
     snapped = {}  # note index -> position in beats (from the first beat of beats_used), via rhythm.quantize
     beats_used = beats
-    if len(beats) >= 2 and notes:
+    hit_pos = {}
+    if len(beats) >= 2 and (notes or hits):
         groups = tab.group_notes(notes)  # a chord = one onset
-        pos, beats_used, _ = rhythm.quantize([notes[g[0]][0] for g in groups], beats)
-        for g, p in zip(groups, pos):
-            for k in g:
-                snapped[k] = p
+        onsets = sorted([(notes[g[0]][0], "note", g) for g in groups] + [(t, "hit", h) for h, t in enumerate(hits)],
+                        key=lambda x: x[0])
+        pos, beats_used, _ = rhythm.quantize([t for t, *_ in onsets], beats)
+        for (t, kind, ref), p in zip(onsets, pos):
+            if kind == "note":
+                for k in ref:
+                    snapped[k] = p
+            else:
+                hit_pos[ref] = p
     bpm = round(60 / statistics.median([b - a for a, b in zip(beats, beats[1:])])) if len(beats) > 2 else None
-    tex = notation.alphatex([(snapped[i], *spots[i]) for i in snapped if spots[i]], beats_used, downbeats, bpm, capo,
-                            title=title_of(file, url)) if snapped else None
+    tex_notes = [(snapped[i], *spots[i]) for i in snapped if spots[i]]
+    tex_notes += [(p, s, "x") for p in hit_pos.values() for s in notation.HIT_STRINGS]  # a slap = dead notes "x"
+    tex = notation.alphatex(tex_notes, beats_used, downbeats, bpm, capo,
+                            title=title_of(file, url)) if tex_notes else None
     cid = uuid.uuid4().hex[:10]
     CLIPS[cid] = wav
     out = [{"i": i, "t": round(t, 3), "midi": m, "string": sp[0], "fret": sp[1],
             "pos": str(snapped[i]) if i in snapped else None,
             "ts": round(rhythm.to_seconds([snapped[i]], beats_used)[0], 3) if i in snapped else None}
            for i, ((t, m), sp) in enumerate(zip(notes, spots)) if sp is not None]
+    out += [{"i": len(notes) + h, "t": round(t, 3), "midi": None, "string": 1, "fret": "x", "hit": True,
+             "pos": str(hit_pos[h]) if h in hit_pos else None,
+             "ts": round(rhythm.to_seconds([hit_pos[h]], beats_used)[0], 3) if h in hit_pos else None}
+            for h, t in enumerate(hits)]
     columns = [[spots[i] for i in g if spots[i]] for g in tab.group_notes(notes)]
     text = "\n\n".join(tab.render(columns[k:k + 32]) for k in range(0, len(columns), 32))
     return {"id": cid, "audio": f"/api/audio/{cid}", "capo": capo, "notes": out, "text": text,
@@ -135,7 +154,7 @@ def score(body: ScoreIn):
     warning = ""
     if capo_of(body.tab_text) and capo_of(body.tab_text) != body.capo:
         warning = f"The tab says capo {capo_of(body.tab_text)} but the tab was made with capo {body.capo}."
-    notes = body.notes
+    notes = [n for n in body.notes if not n.get("hit")]  # slaps aren't notes; the scorer skips x in tabs too
     # same order as score_clip: playing order, chords low to high
     order = [k for g in tab.group_notes([(n["t"], n["midi"]) for n in notes])
              for k in sorted(g, key=lambda k: notes[k]["midi"])]

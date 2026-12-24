@@ -817,3 +817,21 @@ whether a big feature is worth building *before* building it.
   used my real (drifting) times. Timeline view still plays with my own timing, which is useful for comparing.
 - Seen on my clip: tempo came out ~214 BPM, probably double the real ~107 (beat tracker counted eighths as beats).
   Next fix if it keeps happening: a tempo box or halve/double buttons.
+
+## 2026-12-24: Percussive hits (slaps) + cleaner bars
+- Problem (me): slaps on the guitar don't show up in the tab.
+- **HPSS** (harmonic-percussive separation): in a spectrogram, a ringing note is a horizontal line (one pitch held
+  over time), a slap is a vertical line (all pitches at one instant). Median-filtering along time vs along
+  frequency splits the sound into a "notes" layer and a "hits" layer.
+- Rule: hit = strong spike in the hits layer with no note starting there. If the spike is mostly percussion but
+  Basic Pitch wrote a note anyway, that note is fake (the slap fooled it) -> replaced by the hit.
+- **Tested on GuitarSet, where nobody slaps**: 14-40 false hits/minute; even with "did a new pitch start ringing?"
+  ~9/minute. A real note Basic Pitch missed looks just like a slap. YourMT3+'s drum output: heard nothing.
+  -> Same idea as the capo: the player turns on "Percussive hits" when the clip has them. Off = nothing changes.
+  Extra filter: slaps sit on the beat (my 4 hits were all within 60 ms of a beat).
+- Written as dead notes `x` on the low E, A, D strings (how tabs write slaps). Playback: a short noise thump.
+- My clip: found all 4 slaps (1.74, 3.65, 5.97, 8.20 s), removed the 1 fake note.
+- **Bars were a mess** (2/4, 5/4, 7/4...): (1) the tracker counted eighths as beats (214 BPM) -> above 180 BPM keep
+  every other beat ("tempo folding"); (2) uneven playing made beat-1 guesses jump around -> one meter for the
+  whole clip (3 or 4), anchored where it agrees with the most beat-1 guesses. Now: a pickup, then 4/4.
+- Bug I made: the on-beat check used the folded beats, so slaps on the dropped half-beats vanished. Use all beats.

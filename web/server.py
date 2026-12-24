@@ -31,6 +31,15 @@ from score_clip import align, flatten_tab
 from tabparse import capo_of, parse
 
 app = FastAPI()
+
+
+@app.middleware("http")
+async def no_cache(request, call_next):
+    # the browser must always fetch fresh page files: a cached old app.js once broke the Make tab button
+    response = await call_next(request)
+    if not request.url.path.startswith("/api/audio"):
+        response.headers["Cache-Control"] = "no-store"
+    return response
 BEAT_PY = "third_party/beat-venv/bin/python"  # Beat This! lives in its own venv (its torchaudio)
 
 
@@ -72,6 +81,8 @@ def transcribe(file: UploadFile | None = File(None), url: str = Form(""), capo: 
         if subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", raw, "-map", "0:a:0", "-ac", "1", source]).returncode:
             raise HTTPException(400, "Couldn't read that file as audio.")
     elif url.strip():
+        if not url.strip().startswith(("http://", "https://")):
+            raise HTTPException(400, "That doesn't look like a link (it should start with https://).")
         source = url.strip()
     else:
         raise HTTPException(400, "Give an audio file or a YouTube link.")

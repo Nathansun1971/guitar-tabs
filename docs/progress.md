@@ -94,6 +94,11 @@ Format: **what I said/asked → what we did → what happened → what I learned
   answer, sized by measurements from real data, plus a real-data sanity check.
 - Asked about Claude Duet: a planning/reminder app, not a coding tool. Building stays in Claude Code.
 
+- Dec 24: first real test on my own playing (strumming video): worked great. Then I said: my fingerpicking video
+  cut off the top of the neck, so let me type where my hand started. Built it as a DP cost; on Kenneth's 9 songs
+  Fast 69.9 -> 84.6%, Best 78.7 -> 84.6%, about what the camera gave. Learned: a cheap human hint can replace
+  an expensive sensor when it carries the same information.
+
 ---
 
 ## Things I'm still fuzzy on (revisit)

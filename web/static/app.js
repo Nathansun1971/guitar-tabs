@@ -98,6 +98,8 @@ $("go").addEventListener("click", async () => {
   form.append("url", $("url").value);
   form.append("capo", capoSel.value);
   form.append("start", $("start").value);
+  form.append("hint_fret", $("hintFret").value);
+  form.append("hint_whole", $("hintWhole").checked);
   form.append("end", $("end").value);
   const quality = segValue("quality");
   form.append("quality", quality);

@@ -56,7 +56,8 @@ def title_of(file, url):
 
 @app.post("/api/transcribe")
 def transcribe(file: UploadFile | None = File(None), url: str = Form(""), capo: int = Form(0),
-               start: str = Form(""), end: str = Form(""), quality: str = Form("fast")):
+               start: str = Form(""), end: str = Form(""), quality: str = Form("fast"),
+               hint_fret: str = Form(""), hint_whole: bool = Form(False)):
     # a plain def (not async): FastAPI runs it in a worker thread, so a slow transcription doesn't freeze the server
     if file is not None and file.filename:
         os.makedirs(UPLOADS, exist_ok=True)
@@ -80,7 +81,12 @@ def transcribe(file: UploadFile | None = File(None), url: str = Form(""), capo: 
     except subprocess.CalledProcessError:
         raise HTTPException(400, "Couldn't download or read that audio.")
     best = quality == "best"
-    notes, spots = tab.make_tab(wav, listener="ymt3" if best else "basic-pitch", timbre=best, capo=capo)
+    hint = None
+    if hint_fret.strip():
+        if not hint_fret.strip().isdigit() or int(hint_fret) > 20:
+            raise HTTPException(400, "Hand position should be a fret number from 0 to 20.")
+        hint = (int(hint_fret), None if hint_whole else tab.HINT_SECONDS)  # capo-relative, like the tab
+    notes, spots = tab.make_tab(wav, listener="ymt3" if best else "basic-pitch", timbre=best, capo=capo, hint=hint)
     beats, downbeats = find_beats(wav)
     snapped = {}  # note index -> position in beats (from the first beat of beats_used), via rhythm.quantize
     beats_used = beats

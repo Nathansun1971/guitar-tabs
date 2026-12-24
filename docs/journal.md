@@ -788,3 +788,21 @@ whether a big feature is worth building *before* building it.
   so the demo works offline. Tab-only mode hides rhythm stems by default: turned on (`rhythmMode`).
 - **Guitar Pro export**: alphaTab's Gp7Exporter writes a .gp file (a zip inside). Test: 5 bars, all 55 notes.
 - App: Sheet (default) / Timeline views; "Show standard notation" adds the music staff above the tab.
+
+## 2026-12-24: Hand-position hint from the player (my idea)
+- Idea (me): my video cut off the top of the neck, so let me just type where my hand started.
+  It's a manual version of the video hint: one number instead of a camera.
+- How: one more DP cost, like timbre/video: a fretted shape costs W_HINT x |lowest fret - hint|.
+  Open strings are free (they're playable from anywhere). Two flavors: "start" (first 3 s, then the picker is
+  free to move) and "whole clip".
+- Test (`tools/hint_eval.py`), Kenneth's 9 sections, hint = fret of the first fretted note in the tab:
+
+  | | no hint | start (W 1) | whole (W 0.5) |
+  |---|---|---|---|
+  | Fast | 69.9% | 82.9% | 84.6% |
+  | Best | 78.7% | 84.6% | 80.8% |
+
+- One typed number ~ as good as the camera (~86%). "Start" is the safer default: on 24K Magic the hand moves up
+  mid-clip and "whole" fought it (Best 86% -> 61%).
+- Caveats: weights picked on the same 9 songs; the hint was exactly right (a real player might be a fret off).
+- App: "Hand starts at fret" box (blank = auto) + "stays there" checkbox. Feel Good Inc. via the app: 35% -> 96%.

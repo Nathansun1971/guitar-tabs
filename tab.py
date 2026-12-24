@@ -22,6 +22,8 @@ W_HEIGHT = 0.001  # per fret up the neck: only a tie-breaker now. 0.04 biased pi
 W_SPAN = 1.0     # per fret between lowest and highest fretted finger in a shape
 W_HIGH = 0.5     # per fret above HIGH_FROM. Fixed Sweet Child 0/16 -> 16/16; GuitarSet 75.0 -> 75.7, Guitar-TECHS 54.5 -> 56.6
 HIGH_FROM = 12
+W_HINT = 1.0     # per fret from the player's hint, first HINT_SECONDS; half that for a whole-clip hint (tools/hint_eval.py)
+HINT_SECONDS = 3.0
 W_NN = 1         # per unit of NN "surprise" (-log probability) when a trained model is used (neural.py)
 
 CHORD_WINDOW = 0.05  # notes starting within 50 ms of each other are played together (one hand shape)
@@ -312,19 +314,32 @@ def group_notes(notes):
     return steps
 
 
-def assign(notes, probs=None):
+def hint_applies(hint, t, t0):
+    """hint = (fret, seconds): the player said "my hand was around this fret" for the first `seconds` of the clip
+    (None = the whole clip)."""
+    return hint is not None and (hint[1] is None or t - t0 <= hint[1])
+
+
+def assign(notes, probs=None, hint=None):
     """(start_s, midi) notes, time-sorted -> groups of [(midi, (string, fret)), ...], chords as one hand shape.
-    probs: optional NN string probabilities per note; then picking an unlikely string costs W_NN * -log(p)."""
+    probs: optional NN string probabilities per note; then picking an unlikely string costs W_NN * -log(p).
+    hint: optional (fret, seconds or None) from the player; a fretted shape costs W_HINT * |lowest fret - hint|
+    while the hint applies (same form as the video hint in tools/kenneth_video.py). Open strings are free."""
     steps = group_notes(notes)
-    nn_cost = None
-    if probs is not None:
-        def nn_cost(k, shape):
-            return W_NN * sum(-math.log(probs[i][s] + 1e-6) for i, (s, _) in zip(steps[k], shape))
-    path = best_path([shapes([notes[i][1] for i in g]) for g in steps], nn_cost)
+
+    def extra(k, shape):
+        c = 0.0
+        if probs is not None:
+            c += W_NN * sum(-math.log(probs[i][s] + 1e-6) for i, (s, _) in zip(steps[k], shape))
+        fretted = [f for _, f in shape if f > 0]
+        if fretted and notes and hint_applies(hint, notes[steps[k][0]][0], notes[0][0]):
+            c += (W_HINT if hint[1] is not None else W_HINT / 2) * abs(min(fretted) - hint[0])
+        return c
+    path = best_path([shapes([notes[i][1] for i in g]) for g in steps], extra)
     return [[(notes[i][1], spot) for i, spot in zip(g, shape)] for g, shape in zip(steps, path)]
 
 
-def assign_two_pass(notes, amps, strong_velocity, probs=None):
+def assign_two_pass(notes, amps, strong_velocity, probs=None, hint=None):
     """Like assign, but quiet notes (velocity < strong_velocity) can't steer the hand: the DP plans the path on
     the confident notes only, then each quiet note goes on the spot closest to where the hand is at that moment.
     Protects against a few ghost notes dragging the whole song somewhere else. -> one (string, fret) per note."""
@@ -333,7 +348,7 @@ def assign_two_pass(notes, amps, strong_velocity, probs=None):
     if strong:
         sub = [notes[i] for i in strong]
         sub_probs = [probs[i] for i in strong] if probs is not None else None
-        for g, group in zip(group_notes(sub), assign(sub, sub_probs)):
+        for g, group in zip(group_notes(sub), assign(sub, sub_probs, hint)):
             for k, (_, s) in zip(g, group):
                 spot[strong[k]] = s
     # shortcut: a quiet note in a chord is placed on its own, so it could share a string with a confident one;
@@ -344,12 +359,16 @@ def assign_two_pass(notes, amps, strong_velocity, probs=None):
             continue
         frets = [spot[strong[k]][1] for k in range(len(strong)) if abs(times[k] - t) <= 1.0 and spot[strong[k]][1] > 0]
         here = sum(frets) / len(frets) if frets else 0  # the hand's rough position around this note
+        if not frets and hint_applies(hint, t, notes[0][0]):
+            here = hint[0]
         spot[i] = min(positions(m), key=lambda p: (abs(p[1] - here) if p[1] else abs(here - 0) * 0.5, p[1]))
     return [spot.get(i) for i in range(len(notes))]
 
 
 assert assign([(0, 55)]) == [[(55, (3, 0))]]  # a lone G3: open G, not fret 15 on the low E
 assert assign_two_pass([(0, 55), (0.5, 57)], [0.9, 0.1], 60) == [(3, 0), (3, 2)]
+# a hint moves an ambiguous phrase: E4-F#4-G4 sits by the nut by default, up at frets 11-12 with hint 12
+assert [sp for g in assign([(0, 64), (0.5, 66), (1, 67)], hint=(12, None)) for _, sp in g] == [(5, 0), (3, 11), (3, 12)]
 
 
 def render(columns):
@@ -365,10 +384,12 @@ def render(columns):
     return "\n".join(lines)
 
 
-def make_tab(source, start=0, length=None, listener="basic-pitch", separate=False, timbre=False, nn=False, capo=0):
+def make_tab(source, start=0, length=None, listener="basic-pitch", separate=False, timbre=False, nn=False, capo=0,
+             hint=None):
     """YouTube URL / audio file / Basic Pitch .csv -> (notes as (start_s, midi), one (string, fret) per note).
     capo: a capo at fret N = a guitar tuned N semitones up, so notes are shifted down N and frets come out
-    relative to the capo, like a capo tab. Returned midis are shifted too (notes below the capo get no spot)."""
+    relative to the capo, like a capo tab. Returned midis are shifted too (notes below the capo get no spot).
+    hint: (fret, seconds or None), where the player says their hand was (capo-relative), see assign()."""
     wav = None
     if source.endswith(".csv"):
         with_amp = load_notes(source, with_amp=True)
@@ -394,7 +415,7 @@ def make_tab(source, start=0, length=None, listener="basic-pitch", separate=Fals
                                                 for p, q in zip(probs, nn_probs)]
     # shortcut: timbre/NN probs come from the real pitches; with a capo the strings sound a bit different
     notes = [(t, m - capo) for t, m in notes]
-    spots = assign_two_pass(notes, [a for *_, a in with_amp], STRONG_VELOCITY, probs)
+    spots = assign_two_pass(notes, [a for *_, a in with_amp], STRONG_VELOCITY, probs, hint)
     return notes, spots
 
 

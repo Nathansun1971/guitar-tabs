@@ -118,3 +118,8 @@ Format: **what I said/asked → what we did → what happened → what I learned
 - Why −log(probability) turns "most likely" into "cheapest"
 - Beat tracking vs quantization: finding the pulse vs snapping notes onto it
 - Why a finer rhythm grid scores worse (it explains every wobble as a weird rhythm)
+
+- **Me (Dec 24):** compared the app's tab with a tutorial video's on-screen tab, "sounds like it's hallucinating notes".
+  → Scored it: Fast 32%, Best 82%, Best + hand hint at fret 0 94%. Fast's junk notes dragged the whole tab to frets
+  7-10 (height cost didn't fix it). Extra notes: ringing chord notes re-detected + slaps heard as bass notes.
+  → Learned: always try the hand hint; next fix could be a "was this note really plucked again?" check.

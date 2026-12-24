@@ -835,3 +835,19 @@ whether a big feature is worth building *before* building it.
   every other beat ("tempo folding"); (2) uneven playing made beat-1 guesses jump around -> one meter for the
   whole clip (3 or 4), anchored where it agrees with the most beat-1 guesses. Now: a pickup, then 4/4.
 - Bug I made: the on-beat check used the folded beats, so slaps on the dropped half-beats vanished. Use all beats.
+
+## 2026-12-24: First check against a real tab from a tutorial video
+- Clip: 20 s of a tutorial video intro (open-position C major: Cmaj7, G6/B, Fmaj7, G, C), tab read off the screen
+  (bars 2-10, 78 notes, `tabs/private/intro_tutorial.txt`, private).
+- Scores (end-to-end = heard AND right string+fret): Fast 32%, Best 82%. Best + "hand starts at fret 0, stays" 94%;
+  Fast + same hint 78%.
+- **Why Fast failed (a cascade):** Basic Pitch heard a few junk notes that only fit high on the neck (a G5 at 11.8 s
+  = fret 15). Jumping up to them from open position costs a lot, so the DP found it cheaper to play EVERYTHING at
+  frets 7-10 (same pitches, other strings). The clip also starts mid-chord, so the first notes are quiet and the
+  two-pass DP ignores them: nothing pins the hand low. A bigger height cost did NOT fix it (`tools/height_check.py`:
+  Fast stays 32% even at 0.04, GuitarSet gets worse). The hand hint fixes it because it's real information.
+- **"It sounds like it's hallucinating":** partly true. Best wrote 105 notes for 78 real ones. The extras:
+  (1) ringing chord notes heard again as new plucks (bar 4: Fmaj7 rings while the high e is picked; ~10 extras),
+  (2) slaps heard as low bass notes (~5; the Percussive switch caught 2-3 of the 5 slaps), (3) a few junk notes.
+  The synth playback makes it sound worse: it re-plucks every note and can't let a chord ring like the player did.
+- Lesson: one labeled clip already showed a failure the averages hide. More labeled clips = better defaults.

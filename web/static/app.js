@@ -102,7 +102,8 @@ $("go").addEventListener("click", async () => {
   form.append("hint_whole", $("hintWhole").checked);
   form.append("percussive", $("percussive").checked);
   form.append("end", $("end").value);
-  const quality = segValue("quality");
+  // always Best (YourMT3+ + timbre): on a real tutorial tab Fast scored 32% vs Best 82% (docs/journal.md, Dec 24)
+  const quality = "best";
   form.append("quality", quality);
   stop();
   $("go").disabled = true;

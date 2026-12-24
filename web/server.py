@@ -57,7 +57,7 @@ def title_of(file, url):
 
 @app.post("/api/transcribe")
 def transcribe(file: UploadFile | None = File(None), url: str = Form(""), capo: int = Form(0),
-               start: str = Form(""), end: str = Form(""), quality: str = Form("fast"),
+               start: str = Form(""), end: str = Form(""), quality: str = Form("best"),
                hint_fret: str = Form(""), hint_whole: bool = Form(False), percussive: bool = Form(False)):
     # a plain def (not async): FastAPI runs it in a worker thread, so a slow transcription doesn't freeze the server
     if file is not None and file.filename:

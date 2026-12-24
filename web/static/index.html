@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Guitar tab generator</title>
-  <meta name="claude:search" content="A local tool that turns a guitar recording or YouTube link into guitar tab. Drop in audio, pick capo and quality, then play the tab back on a fretboard-style timeline and score it against a real tab. Dark rosewood fretboard look with glowing finger dots, like a tab player.">
+  <meta name="claude:search" content="A local tool that turns a guitar recording or YouTube link into guitar tab. Drop in audio, pick capo, then play the tab back on a fretboard-style timeline and score it against a real tab. Dark rosewood fretboard look with glowing finger dots, like a tab player.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@600;700&display=swap">
   <link rel="stylesheet" href="style.css">
@@ -42,12 +42,6 @@
           <label class="field check"><span>&nbsp;</span><span><input type="checkbox" id="hintWhole"> stays there</span></label>
           <label class="field">Start <input id="start" placeholder="0:00"></label>
           <label class="field">End <input id="end" placeholder="end"></label>
-          <div class="field">Quality
-            <div class="seg" id="quality">
-              <button data-v="fast" class="on" title="Basic Pitch: a few seconds">Fast</button>
-              <button data-v="best" title="YourMT3+ + timbre: slower, more accurate">Best</button>
-            </div>
-          </div>
           <label class="field check" title="Turn on if you slap or tap the guitar: those get written as x. Off for normal playing (it would find fake slaps).">
             <span>&nbsp;</span><span><input type="checkbox" id="percussive"> Percussive hits</span></label>
           <button class="primary" id="go">Make tab</button>

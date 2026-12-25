@@ -35,16 +35,15 @@ Researched from product pages, reviews and papers (one pass; vendor claims are u
 3. **Score yourself against a real tab**, every note colored. Measured, honest accuracy numbers.
 4. Free and local.
 
-## The combined product (my ideas + theirs)
-1. **Any song in** (Songsterr, Klangio): Demucs 6-stem guitar track -> Best. *(my insight: niche songs have no covers)*
+## The plan (filter: only what makes the tab better for learning niche songs; decided with me Dec 25)
+Build, in order:
+1. **Any song in**: Demucs 6-stem guitar track -> Best. (my insight: niche songs have no covers)
 2. **Difficulty slider** (Moises levels, Yousician easy/faithful, Song2Guitar): Easy = chord shapes in open
-   position; Medium = melody + bass; Faithful = everything we hear. *(my "easy tabs that sound right" decision)*
-   Our DP can do this with costs: open-position bias, fewer notes per beat.
-3. **Play along** (Moises): play the song with the guitar track muted while the tab cursor and live fretboard move.
-4. **Arrangement mode** (Song2Guitar, Chen 2020): songs with no guitar -> vocal melody + chords -> a playable
-   fingerstyle part, picked by our DP.
-5. **Edit mode** (Klangio): click a note to move or delete it, then export.
-6. **Practice feedback** (Yousician): record yourself with the tab; our scorer marks which notes you missed.
-7. **Technique marks** (TART): slides and hammer-ons (Songsterr misses slides).
+   position; Medium = melody + bass; Faithful = everything we hear. Our DP does it with costs.
+3. **Edit mode** (Klangio): click a note to move or delete it, then export.
 
-Order: 1 -> 2 -> 3 (cheap once we have stems) -> 4 -> 5 -> 6. 7 later.
+Maybe, after seeing step 1 on my songs:
+- **Arrangement mode** (Song2Guitar, Chen 2020): only if my niche songs have little or no guitar.
+- **Play along with the guitar muted** (Moises): cheap once we have stems; for practice or the demo, not accuracy.
+
+Skip: practice feedback (the scorer covers it), synced chords (live fretboard does it), technique marks.

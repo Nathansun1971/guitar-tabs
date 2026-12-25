@@ -53,12 +53,17 @@ DEMUCS_PYTHON = "third_party/demucs-venv/bin/python"  # Demucs (Meta, MIT) lives
 
 
 def separate_guitar(wav):
-    """Demucs htdemucs_6s: split a band recording and keep only the guitar track. -> path to guitar.wav.
-    # shortcut: untested on labeled band recordings (we have none yet); opt-in with --separate"""
+    """Demucs htdemucs_6s: split a band recording and keep only the guitar track. -> path to <name>_guitar.wav.
+    Reuses an earlier split of the same file."""
     out = "audio/output/demucs"
-    subprocess.run([DEMUCS_PYTHON, "-m", "demucs", "-n", "htdemucs_6s", "--two-stems", "guitar", "-o", out, wav],
-                   check=True, capture_output=True)
-    return os.path.join(out, "htdemucs_6s", os.path.splitext(os.path.basename(wav))[0], "guitar.wav")
+    name = os.path.splitext(os.path.basename(wav))[0]
+    # unique name: Demucs always writes "guitar.wav", and the YourMT3+ cache is keyed by file name
+    final = os.path.join(out, "htdemucs_6s", name, name + "_guitar.wav")
+    if not os.path.exists(final):
+        subprocess.run([DEMUCS_PYTHON, "-m", "demucs", "-n", "htdemucs_6s", "--two-stems", "guitar", "-o", out, wav],
+                       check=True, capture_output=True)
+        os.replace(os.path.join(out, "htdemucs_6s", name, "guitar.wav"), final)
+    return final
 
 
 YMT3_PYTHON = "third_party/ymt3-venv/bin/python"  # YourMT3+ lives in its own venv (see tools/ymt3_transcribe.py)

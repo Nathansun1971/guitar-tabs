@@ -870,3 +870,23 @@ whether a big feature is worth building *before* building it.
   player is running?" and got the NEW answer. Fix: remember the player at play() time (`mode`).
 - **Cache bug** (Make tab "broken"): the browser kept an old app.js. Now `app.js?v=N` + no-cache headers.
 - Look: blue burst (navy edges, brighter blue middle) fading into warm wood; puakenikeni flower logo.
+
+## 2026-12-25: Full-song mode (any song in, not just covers)
+- Why (me): niche songs have no guitar covers on YouTube, but the original recording always exists.
+- Built: "Full song" switch = Demucs (6-stem model, has its own guitar track) pulls the guitar out of the band,
+  then Best. Beat tracking still uses the full mix (drums make the beat easy to hear).
+- Bug caught before it bit: Demucs names every output guitar.wav and the YourMT3+ cache is keyed by file name ->
+  every song would have reused the first song's notes. Now <name>_guitar.wav.
+- Measured (`tools/full_song_eval.py`; fake band mixes = GuitarSet guitar + a real song's band, equal loudness):
+
+  | input | Fast F1 | Fast end-to-end | Best F1 | Best end-to-end |
+  |---|---|---|---|---|
+  | clean guitar | 79.0 | 57.4 | 87.8 | 81.8 |
+  | guitar + band | 65.9 | 39.5 | 84.0 | 73.6 |
+  | Demucs(guitar + band) | 76.0 | 52.1 | 83.9 | 75.0 |
+
+  Kenneth 9 solo songs, Best: 78.7% without Demucs, 79.4% with (separation doesn't hurt solo guitar).
+- Lesson: YourMT3+ was trained on full band recordings, so it already ignores most of the band by itself
+  (84.0 vs 87.8 F1). Demucs mattered a lot for Basic Pitch (+10 F1) but only adds ~1.4 points for Best.
+  Caveat: the fake mix is one accompaniment, acoustic guitar as loud as the band. In real songs the guitar is
+  often quieter under vocals, where separation should matter more. Next check: real songs, by ear.

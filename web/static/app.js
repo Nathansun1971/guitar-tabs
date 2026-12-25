@@ -101,6 +101,7 @@ $("go").addEventListener("click", async () => {
   form.append("hint_fret", $("hintFret").value);
   form.append("hint_whole", $("hintWhole").checked);
   form.append("percussive", $("percussive").checked);
+  form.append("full_song", $("fullSong").checked);
   form.append("end", $("end").value);
   // always Best (YourMT3+ + timbre): on a real tutorial tab Fast scored 32% vs Best 82% (docs/journal.md, Dec 24)
   const quality = "best";
@@ -109,7 +110,7 @@ $("go").addEventListener("click", async () => {
   $("go").disabled = true;
   const t0 = Date.now();
   const tick = () => setStatus(`<span class="spinner"></span>Listening and picking strings… ${Math.round((Date.now() - t0) / 1000)} s`
-    + (quality === "best" ? " (Best takes about a minute)" : ""));
+    + ($("fullSong").checked ? " (full song: separating the guitar first, a couple of minutes)" : " (about a minute)"));
   tick();
   const timer = setInterval(tick, 1000);
   try {
@@ -192,7 +193,7 @@ function showResult() {
   $("check").classList.remove("hidden");
   $("legend").classList.add("hidden");
   $("stats").innerHTML = `<p class="empty">Your score shows up here, and every note on the tab turns green, red or grey.</p>`;
-  $("meta").textContent = `${data.quality === "best" ? "Best" : "Fast"} · capo ${data.capo || "none"}` + (data.bpm ? ` · ~${data.bpm} BPM` : "");
+  $("meta").textContent = `${data.full_song ? "Full song · " : ""}${data.quality === "best" ? "Best" : "Fast"} · capo ${data.capo || "none"}` + (data.bpm ? ` · ~${data.bpm} BPM` : "");
   $("audio").src = data.audio;
   $("videoBox").classList.toggle("hidden", !data.video);
   $("stage").classList.toggle("with-video", !!data.video);

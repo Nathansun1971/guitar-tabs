@@ -77,7 +77,8 @@ def title_of(file, url):
 @app.post("/api/transcribe")
 def transcribe(file: UploadFile | None = File(None), url: str = Form(""), capo: int = Form(0),
                start: str = Form(""), end: str = Form(""), quality: str = Form("best"),
-               hint_fret: str = Form(""), hint_whole: bool = Form(False), percussive: bool = Form(False)):
+               hint_fret: str = Form(""), hint_whole: bool = Form(False), percussive: bool = Form(False),
+               full_song: bool = Form(False)):
     # a plain def (not async): FastAPI runs it in a worker thread, so a slow transcription doesn't freeze the server
     if file is not None and file.filename:
         os.makedirs(UPLOADS, exist_ok=True)
@@ -123,7 +124,8 @@ def transcribe(file: UploadFile | None = File(None), url: str = Form(""), capo: 
                                      + ["-map", "0:v:0", "-map", "0:a:0", "-vf", "scale=-2:540", "-c:v", "libx264",
                                         "-preset", "veryfast", "-crf", "28", "-c:a", "aac", "-movflags", "+faststart",
                                         video_out])
-    notes, spots = tab.make_tab(wav, listener="ymt3" if best else "basic-pitch", timbre=best, capo=capo, hint=hint)
+    notes, spots = tab.make_tab(wav, listener="ymt3" if best else "basic-pitch", timbre=best, capo=capo, hint=hint,
+                                separate=full_song)  # full song: pull the guitar out of the band first (Demucs)
     beats, downbeats = find_beats(wav)
     all_beats, beats = beats, rhythm.fold_tempo(beats, downbeats)  # 214 BPM -> 107: tracker counted eighths
     hits = []
@@ -171,7 +173,7 @@ def transcribe(file: UploadFile | None = File(None), url: str = Form(""), capo: 
     columns = [[spots[i] for i in g if spots[i]] for g in tab.group_notes(notes)]
     text = "\n\n".join(tab.render(columns[k:k + 32]) for k in range(0, len(columns), 32))
     return {"id": cid, "audio": f"/api/audio/{cid}", "capo": capo, "notes": out, "text": text,
-            "quality": quality, "beats": beats, "downbeats": downbeats,
+            "quality": quality, "full_song": full_song, "beats": beats, "downbeats": downbeats,
             "bpm": bpm, "alphatex": tex, "video": video, "beats_used": [round(b, 4) for b in beats_used],
             "chords": [{"pos": str(p), "ts": round(rhythm.to_seconds([p], beats_used)[0], 3), "name": n}
                        for p, n in chord_names]}

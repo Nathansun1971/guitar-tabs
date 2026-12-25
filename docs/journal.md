@@ -851,3 +851,22 @@ whether a big feature is worth building *before* building it.
   (2) slaps heard as low bass notes (~5; the Percussive switch caught 2-3 of the 5 slaps), (3) a few junk notes.
   The synth playback makes it sound worse: it re-plucks every note and can't let a chord ring like the player did.
 - Lesson: one labeled clip already showed a failure the averages hide. More labeled clips = better defaults.
+
+## 2026-12-24: Demo features: video + live fretboard + chord names, blue-burst look
+- **Your video next to the tab.** On upload the server makes a small H.264 mp4 copy (any browser plays it), cut to
+  the same start/end as the audio so the times line up. It's made with ffmpeg at the SAME time as the
+  transcription (a background process), so it costs no extra wait. "Recording" now plays the video with sound;
+  "Our tab" plays the video muted under the synth, so you can watch your hands against our tab.
+- **Live fretboard.** Every frame: which notes are ringing (started less than 1.2 s ago and their string hasn't been
+  played again) -> finger dots on a drawn neck (frets placed by the real 2^(-n/12) rule), older notes fade.
+- **Chord names** (`chords.py`): per bar, count the note names played (the bass counts extra), try every chord
+  recipe on every root (major, minor, 7, maj7, sus...), score = notes it explains - notes it doesn't - notes it
+  needs that nobody played - a bit for fancy chords. Split a bar in two only if that fits clearly better.
+  Rough: on the tutorial intro about half the bars match the real tab's names (Cmaj7, Fmaj7, G yes; G6/B came out
+  Gadd9/B, almost the same notes).
+- **Sheet cursor follows the recording.** alphaTab's own cursor only follows its own player, so we draw our own:
+  recording time -> beat position (between the beat tracker's beats) -> the beat alphaTab drew there.
+- **Pause bug** (Recording -> Our tab didn't stop the sound): the buttons flip first, then stop() asked "which
+  player is running?" and got the NEW answer. Fix: remember the player at play() time (`mode`).
+- **Cache bug** (Make tab "broken"): the browser kept an old app.js. Now `app.js?v=N` + no-cache headers.
+- Look: blue burst (navy edges, brighter blue middle) fading into warm wood; puakenikeni flower logo.

@@ -4,10 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Guitar tab generator</title>
-  <meta name="claude:search" content="A local tool that turns a guitar recording or YouTube link into guitar tab. Drop in audio, pick capo, then play the tab back on a fretboard-style timeline and score it against a real tab. Dark rosewood fretboard look with glowing finger dots, like a tab player.">
+  <meta name="claude:search" content="A local tool that turns a guitar recording or YouTube link into guitar tab. Drop in audio, pick capo, then play the tab back on a fretboard-style timeline and score it against a real tab. Blue-burst guitar look fading into warm wood, a puakenikeni flower logo, glowing finger dots.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@600;700&display=swap">
-  <link rel="stylesheet" href="style.css?v=3">
+  <link rel="stylesheet" href="style.css?v=5">
   <script src="vendor/alphatab/alphaTab.min.js"></script>
 </head>
 <body>
@@ -15,7 +15,16 @@
     <svg id="neck" aria-hidden="true"></svg>
     <div class="hero-in">
       <div class="brand">
-        <svg class="pick" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22C7 17 3.5 12 3.5 7.5 3.5 4 7 2 12 2s8.5 2 8.5 5.5C20.5 12 17 17 12 22z"/></svg>
+        <svg class="flower" viewBox="-20 -20 40 40" aria-hidden="true">
+          <defs><radialGradient id="pua" cx="0" cy="0" r="18" gradientUnits="userSpaceOnUse">
+            <stop offset="0.15" stop-color="#f0a53a"/><stop offset="0.55" stop-color="#ffd98a"/><stop offset="1" stop-color="#fff6df"/></radialGradient></defs>
+          <g fill="url(#pua)" stroke="#e8a440" stroke-width=".6">
+            <path id="petal" d="M0 -2 C-6 -6 -9 -14 -4 -17.5 C-1.5 -19 1.5 -19 4 -17.5 C9 -14 6 -6 0 -2z"/>
+            <use href="#petal" transform="rotate(72)"/><use href="#petal" transform="rotate(144)"/>
+            <use href="#petal" transform="rotate(216)"/><use href="#petal" transform="rotate(288)"/>
+          </g>
+          <circle r="2.6" fill="#e48a1f"/>
+        </svg>
         Tab generator
       </div>
       <h1>Turn a recording into tab you can play.</h1>
@@ -74,8 +83,15 @@
         <button class="ghost on" id="snap" title="Snap notes to the beat grid (on) or show the exact times we heard (off)">Snap to beat</button>
         <span class="time" id="time">0:00</span>
         <span class="spacer"></span>
-        <button class="ghost" id="download">Download .txt</button>
-        <button class="ghost" id="gp" title="Open it in Guitar Pro, TuxGuitar or MuseScore">Download Guitar Pro</button>
+        <button class="ghost" id="download" title="Download the tab as text">⬇ .txt</button>
+        <button class="ghost" id="gp" title="Download for Guitar Pro, TuxGuitar or MuseScore">⬇ Guitar Pro</button>
+      </div>
+      <div class="stage" id="stage">
+        <div class="video-box hidden" id="videoBox"><video id="video" playsinline preload="auto"></video></div>
+        <div class="live">
+          <div class="live-head"><span class="chord-now" id="chordNow"></span><span class="chord-next" id="chordNext"></span></div>
+          <svg id="liveNeck" aria-label="Fretboard showing the notes playing now"></svg>
+        </div>
       </div>
       <div class="legend hidden" id="legend">
         <span><i class="dot right"></i>matches the real tab</span>
@@ -101,6 +117,6 @@
   </main>
 
   <footer>Runs on this Mac only · Basic Pitch / YourMT3+ listen · a dynamic-programming picker chooses strings</footer>
-  <script src="app.js?v=3"></script>
+  <script src="app.js?v=5"></script>
 </body>
 </html>

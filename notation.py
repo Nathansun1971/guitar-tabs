@@ -77,8 +77,17 @@ assert bars_from(9, list(range(9)), [0, 3, 6]) == [[0, 1, 2], [3, 4, 5], [6, 7, 
 assert bars_from(9, list(range(9)), [0, 2, 3, 7]) == [[0, 1, 2], [3, 4, 5, 6], [7, 8]]  # noisy: 4/4 on beats 3, 7
 
 
-def alphatex(notes, beats, downbeats, bpm=None, capo=0, title="Generated tab"):
-    """notes: [(position in beats (Fraction), string, fret)]; beats: the beat times those positions count from."""
+def _with_chord(token, name):
+    """Add a chord name above a beat: 3.2.8 -> 3.2.8 {ch "C"}; 3.2.8 {d} -> 3.2.8 {d ch "C"}."""
+    return token[:-1] + f' ch "{name}"}}' if token.endswith("}") else token + f' {{ch "{name}"}}'
+
+
+assert _with_chord("3.2.8", "C") == '3.2.8 {ch "C"}' and _with_chord("3.2.8 {d}", "Am") == '3.2.8 {d ch "Am"}'
+
+
+def alphatex(notes, beats, downbeats, bpm=None, capo=0, title="Generated tab", chords=None):
+    """notes: [(position in beats (Fraction), string, fret)]; beats: the beat times those positions count from.
+    chords: optional {position: "Cmaj7"} (chords.py), written above the note at that position."""
     if not notes:
         return f'\\title "{title}"\n.\nr.1 |'
     groups = {}
@@ -93,6 +102,16 @@ def alphatex(notes, beats, downbeats, bpm=None, capo=0, title="Generated tab"):
     for bar in bars:
         head = f"\\ts {len(bar)} 4 " if len(bar) != ts else ""
         ts = len(bar)
-        lines.append(head + " ".join(t for i in bar for t in _beat_tokens(per_beat[i])) + " |")
+        tokens = []
+        for i in bar:
+            beat = _beat_tokens(per_beat[i])
+            # match chord positions to this beat's tokens: tokens for notes come in time order after an optional rest
+            note_tokens = [k for k, t in enumerate(beat) if not t.startswith("r.")]
+            for (frac, _), k in zip(per_beat[i], note_tokens):
+                name = (chords or {}).get(i + frac)
+                if name:
+                    beat[k] = _with_chord(beat[k], name)
+            tokens += beat
+        lines.append(head + " ".join(tokens) + " |")
     meta = [f'\\title "{title}"'] + ([f"\\tempo {bpm}"] if bpm else []) + ([f"\\capo {capo}"] if capo else [])
     return "\n".join(meta) + "\n.\n" + "\n".join(lines)

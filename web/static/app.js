@@ -4,7 +4,7 @@ const $ = (id) => document.getElementById(id);
 const SEC_PER_ROW = 5;           // seconds of music per tab line
 const NAMES = ["E", "A", "D", "G", "B", "e"];
 const GAP = 25;                  // pixels between string lines
-const LEFT = 34, TOP = 22;
+const LEFT = 34, TOP = 42;               // TOP leaves room for chord names above the strings
 const STRING_W = [2.2, 1.9, 1.6, 1.2, 0.9, 0.7];  // low E is the thickest string
 
 let data = null;                 // last /api/transcribe result
@@ -145,12 +145,21 @@ function renderSheet() {
       },
     });
     at.playerStateChanged.on((e) => {  // 0 = paused/stopped (incl. the end of the song), 1 = playing
-      if (sheetSynth() && e.state === 0 && playing) { playing = false; $("play").textContent = "▶"; }
+      if (mode === "sheet" && e.state === 0 && playing) { playing = false; mode = null; $("play").textContent = "▶"; }
+    });
+    at.playerPositionChanged.on((e) => {  // alphaTab playing: tick -> beat -> recording seconds, for the fretboard
+      if (mode !== "sheet") return;
+      const t = timeAtBeat(e.currentTick / 960);
+      if (t != null) { sheetTime = t; showLive(t); $("time").textContent = fmt(t); }
     });
     // rhythm stems under the fret numbers (the point of this view); no loudness marks (we don't detect dynamics)
     at.settings.notation.rhythmMode = alphaTab.TabRhythmMode?.ShowWithBars ?? 2;
     at.settings.notation.elements.set(alphaTab.NotationElement.EffectDynamics, false);
     at.updateSettings();
+    at.renderFinished.on(() => {
+      collectSheetBeats();
+      if (!$("sheetCursor")) { const c = document.createElement("div"); c.id = "sheetCursor"; c.className = "sheet-cursor hidden"; $("sheet").appendChild(c); }
+    });
   }
   at.tex(data.alphatex);
 }
@@ -185,11 +194,16 @@ function showResult() {
   $("stats").innerHTML = `<p class="empty">Your score shows up here, and every note on the tab turns green, red or grey.</p>`;
   $("meta").textContent = `${data.quality === "best" ? "Best" : "Fast"} · capo ${data.capo || "none"}` + (data.bpm ? ` · ~${data.bpm} BPM` : "");
   $("audio").src = data.audio;
+  $("videoBox").classList.toggle("hidden", !data.video);
+  $("stage").classList.toggle("with-video", !!data.video);
+  if (data.video) { video.src = data.video; video.muted = false; } else video.removeAttribute("src");
+  pos = 0;
+  drawLiveNeck();
   renderSheet();
   setView(data.alphatex ? segValue("view") : "timeline");
   const last = data.notes.length ? data.notes[data.notes.length - 1].t : 0;
   duration = last + 1;
-  $("audio").onloadedmetadata = () => { duration = Math.max(duration, $("audio").duration || 0); draw(); };
+  media().onloadedmetadata = () => { duration = Math.max(duration, media().duration || 0); draw(); };
   draw();
   $("result").scrollIntoView({ behavior: "smooth", block: "start" });
 }
@@ -225,6 +239,10 @@ function draw() {
         svg += `<line class="tick" x1="${x}" y1="${TOP - 8}" x2="${x}" y2="${TOP + GAP * 5 + 8}"/>`
           + (k < SEC_PER_ROW ? `<text class="t-label" x="${x + 3}" y="${H - 5}">${fmt(r0 + k)}</text>` : "");
       }
+    }
+    for (const c of data.chords || []) {  // chord names above the strings, where each chord starts
+      const ct = snap ? c.ts : c.ts;  // shortcut: chord times are always the snapped ones (no raw time for a chord)
+      if (inRow(ct)) svg += `<text class="chord-label" x="${xOf(ct, r) - 4}" y="${TOP - 18}">${c.name}</text>`;
     }
     for (let s = 5; s >= 0; s--) {
       const y = TOP + (5 - s) * GAP;
@@ -288,13 +306,17 @@ const NOTE = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
 function noteName(m) { return NOTE[m % 12] + (Math.floor(m / 12) - 1); }
 function fmt(s) { s = Math.max(0, s); return `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`; }
 
-// ---------- playback: the recording, or our tab on a synthesized guitar ----------
-const audio = $("audio");
+// ---------- playback: the recording (or your video), or our tab on a synthesized guitar ----------
+const audio = $("audio"), video = $("video");
 let ctx = null, synthNodes = [], synthStart = 0, synthFrom = 0, playing = false, pos = 0, loop = null, lastRow = -1;
+// which player is running right now: "sheet" (alphaTab), "audio" (the recording/video) or "synth" (timeline synth).
+// Remembered at play() time: the Recording/Our tab buttons flip BEFORE stop() runs, so stop() can't ask them.
+let mode = null;
 const pluckCache = {};
 
 function speed() { return parseFloat($("speed").value); }
 function source() { return segValue("source"); }
+function media() { return data && data.video ? video : audio; }  // the recording: the video if you uploaded one
 
 let thumpBuf = null;
 function thump() {  // a slap: a short burst of noise that dies away fast
@@ -320,17 +342,36 @@ function pluck(midi) {  // Karplus-Strong: a burst of noise in a short feedback 
   return (pluckCache[midi] = buf);
 }
 
-// Sheet view + "Our tab" = alphaTab's player (steady tempo). Everything else = the timeline player below.
+// Sheet view + "Our tab" = alphaTab's player (steady tempo). Everything else = the players below.
 function sheetSynth() { return at && segValue("view") === "sheet" && source() === "synth"; }
 
+// recording seconds <-> beat position (beats_used from the server; between beats: straight line)
+function beatAt(t) {
+  const b = data && data.beats_used;
+  if (!b || b.length < 2) return null;
+  let i = 0;
+  while (i < b.length - 2 && b[i + 1] <= t) i++;
+  return i + (t - b[i]) / (b[i + 1] - b[i]);
+}
+function timeAtBeat(x) {
+  const b = data && data.beats_used;
+  if (!b || b.length < 2) return null;
+  const i = Math.max(0, Math.min(b.length - 2, Math.floor(x)));
+  return b[i] + (x - i) * (b[i + 1] - b[i]);
+}
+
+let sheetTime = 0;  // where alphaTab's player is, in recording seconds (from its tick position)
 function position() {
   if (!playing) return pos;
-  return source() === "audio" ? audio.currentTime : synthFrom + (ctx.currentTime - synthStart) * speed();
+  if (mode === "sheet") return sheetTime;
+  return mode === "audio" ? media().currentTime : synthFrom + (ctx.currentTime - synthStart) * speed();
 }
 
 function play() {
   if (!data) return;
   if (sheetSynth()) {
+    mode = "sheet";
+    $("sheetCursor")?.classList.add("hidden");  // alphaTab draws its own cursor while its player runs
     at.playbackSpeed = speed();
     at.play();
     playing = true;
@@ -339,10 +380,14 @@ function play() {
   }
   const from = loop && (pos < loop[0] || pos >= loop[1]) ? loop[0] : pos;
   if (source() === "audio") {
-    audio.playbackRate = speed();
-    audio.currentTime = from;
-    audio.play();
+    mode = "audio";
+    const m = media();
+    m.muted = false;
+    m.playbackRate = speed();
+    m.currentTime = from;
+    m.play();
   } else {
+    mode = "synth";
     ctx = ctx || new AudioContext();
     const end = loop ? loop[1] : Infinity;
     synthStart = ctx.currentTime + 0.05;
@@ -356,18 +401,48 @@ function play() {
       src.start(synthStart + (T(n) - from) / speed());
       synthNodes.push(src);
     }
+    if (data.video) {  // your video plays along, silent, so you can watch your hands against our tab
+      video.muted = true;
+      video.playbackRate = speed();
+      video.currentTime = from;
+      video.play();
+    }
   }
   playing = true;
   $("play").textContent = "❚❚";
 }
 
+// the sheet's beats in time order, with where alphaTab drew them (rebuilt after every render)
+let sheetBeats = [];
+function collectSheetBeats() {
+  sheetBeats = [];
+  const bars = at && at.score ? at.score.tracks[0].staves[0].bars : [];
+  for (const bar of bars) for (const b of bar.voices[0].beats) sheetBeats.push(b);
+  sheetBeats.sort((a, b) => a.absolutePlaybackStart - b.absolutePlaybackStart);
+}
+function sheetCursor(tick) {
+  const el = $("sheetCursor");
+  if (!el || !sheetBeats.length) return;
+  let k = 0;
+  while (k < sheetBeats.length - 1 && sheetBeats[k + 1].absolutePlaybackStart <= tick) k++;
+  const bb = at.renderer.boundsLookup && at.renderer.boundsLookup.findBeat(sheetBeats[k]);
+  if (!bb) return;
+  const bar = bb.barBounds.masterBarBounds.realBounds, surf = $("sheet").querySelector(".at-surface");
+  el.style.left = (surf.offsetLeft + bb.visualBounds.x + bb.visualBounds.w / 2 - 1) + "px";
+  el.style.top = (surf.offsetTop + bar.y) + "px";
+  el.style.height = bar.h + "px";
+  el.classList.remove("hidden");
+}
+
 function stop() {
+  if (playing && mode !== "sheet") pos = position();
   if (at) at.pause();
-  if (playing && !sheetSynth()) pos = position();
   audio.pause();
+  video.pause();
   synthNodes.forEach((s) => { try { s.stop(); } catch (e) {} });
   synthNodes = [];
   playing = false;
+  mode = null;
   $("play").textContent = "▶";
 }
 
@@ -376,6 +451,8 @@ function seek(t) {
   stop();
   pos = t;
   if (loop && (t < loop[0] || t >= loop[1])) setLoop(false);
+  if (data.video) video.currentTime = t;  // show that moment in your video
+  if (at && segValue("view") === "sheet") { const x = beatAt(t); if (x != null) sheetCursor(Math.max(0, x * 960)); }
   showCursor(t);
   if (was) play();
 }
@@ -406,23 +483,89 @@ function showCursor(t) {
     row.div.classList.toggle("now", k === r);
     if (k === r) { const x = row.x(t); row.cursor.setAttribute("x1", x); row.cursor.setAttribute("x2", x); }
   });
-  if (r !== lastRow && rows[r]) { rows[r].div.scrollIntoView({ block: "nearest", behavior: "smooth" }); lastRow = r; }
+  if (segValue("view") === "timeline" && r !== lastRow && rows[r]) { rows[r].div.scrollIntoView({ block: "nearest", behavior: "smooth" }); lastRow = r; }
   $("time").textContent = fmt(t);
   // light up notes sounding right now
   document.querySelectorAll(".note.lit").forEach((el) => el.classList.remove("lit"));
   if (playing) for (const n of data.notes) if (T(n) <= t && t - T(n) < 0.18) document.querySelector(`.note[data-i="${n.i}"]`)?.classList.add("lit");
+  showLive(t);
 }
 
-(function frame() {
-  if (playing && !sheetSynth()) {
+let lastSheetSync = 0;
+(function frame(now) {
+  if (playing && mode !== "sheet") {
     let t = position();
     if (loop && t >= loop[1]) { stop(); pos = loop[0]; play(); t = loop[0]; }
     else if (t >= duration) { stop(); pos = 0; t = 0; }
     showCursor(t);
+    // Sheet view + Recording: our own cursor on the sheet follows the recording (alphaTab's only follows its player)
+    if (at && segValue("view") === "sheet" && now - lastSheetSync > 50) {
+      const x = beatAt(t);
+      if (x != null) { sheetCursor(Math.max(0, x * 960)); lastSheetSync = now; }  // alphaTab: 960 ticks per beat
+    }
   }
   requestAnimationFrame(frame);
-})();
-audio.addEventListener("ended", () => { if (!loop) { stop(); pos = 0; showCursor(0); } });
+})(0);
+for (const m of [audio, video]) m.addEventListener("ended", () => { if (!loop && mode === "audio") { stop(); pos = 0; showCursor(0); } });
+
+// ---------- live fretboard: the notes ringing right now, as finger dots (+ the chord name) ----------
+const LIVE_FRETS = 15, HOLD = 1.2;  // show frets 0-15; a note stays lit for HOLD s or until its string plays again
+let liveKey = "";
+function liveGeometry() {
+  const svg = $("liveNeck"), W = svg.clientWidth || 600, H = svg.clientHeight || 150;
+  const nut = 52, L = (W - nut - 8) / (1 - 2 ** (-LIVE_FRETS / 12));  // left of the nut: string names + open-string rings
+  const fx = (n) => nut + L * (1 - 2 ** (-n / 12));  // real fret spacing: frets get closer up the neck
+  const sy = (s) => 14 + (H - 28) * (5 - s) / 5;
+  return { svg, W, H, nut, fx, sy };
+}
+function drawLiveNeck() {
+  const { svg, W, H, nut, fx, sy } = liveGeometry();
+  let g = `<defs><linearGradient id="lw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a2c1c"/><stop offset="1" stop-color="#2b170e"/></linearGradient></defs>`;
+  g += `<rect x="${nut}" y="4" width="${W - nut - 4}" height="${H - 8}" rx="4" fill="url(#lw)"/>`;  // rosewood board
+  g += `<rect x="${nut - 6}" y="2" width="6" height="${H - 4}" rx="2" fill="#efe4cc"/>`;  // nut
+  for (const n of [3, 5, 7, 9, 15]) if (n <= LIVE_FRETS) g += `<circle cx="${(fx(n - 1) + fx(n)) / 2}" cy="${H / 2}" r="4" fill="#e9dcc3" opacity=".55"/>`;
+  for (const dy of [-0.22, 0.22]) g += `<circle cx="${(fx(11) + fx(12)) / 2}" cy="${H * (0.5 + dy)}" r="4" fill="#e9dcc3" opacity=".55"/>`;
+  for (let n = 1; n <= LIVE_FRETS; n++) {
+    g += `<rect x="${fx(n) - 1.5}" y="4" width="3" height="${H - 8}" fill="#b8b0a2"/>`;
+    if ([3, 5, 7, 9, 12, 15].includes(n)) g += `<text x="${(fx(n - 1) + fx(n)) / 2}" y="${H}" fill="#9db1c9" font-size="9" font-family="JetBrains Mono, monospace" text-anchor="middle">${n}</text>`;
+  }
+  for (let s = 0; s < 6; s++) g += `<line x1="${nut - 6}" y1="${sy(s)}" x2="${W - 4}" y2="${sy(s)}" stroke="#d9d0c0" stroke-width="${STRING_W[s]}" opacity=".85"/>`
+    + `<text x="4" y="${sy(s) + 4}" fill="#9db1c9" font-size="11" font-weight="600" font-family="JetBrains Mono, monospace">${NAMES[s]}</text>`;
+  g += `<g id="liveDots"></g>`;
+  svg.innerHTML = g;
+  liveKey = "";
+}
+function showLive(t) {
+  if (!data) return;
+  // ringing notes: started before t, less than HOLD ago, and their string hasn't been played again since
+  const ringing = {};
+  for (const n of data.notes) {
+    if (n.hit || T(n) > t + 0.02 || t - T(n) > HOLD) continue;
+    if (!ringing[n.string] || T(n) >= T(ringing[n.string])) ringing[n.string] = n;
+  }
+  const key = Object.values(ringing).map((n) => n.i).sort().join(",");
+  // chord name now / next
+  const ch = (data.chords || []).filter((c) => (snap ? c.ts : c.ts) <= t + 0.02);
+  const cur = ch.length ? ch[ch.length - 1].name : (data.chords && data.chords[0] ? "" : "");
+  const nxt = (data.chords || []).find((c) => c.ts > t + 0.02);
+  $("chordNow").textContent = cur;
+  $("chordNext").textContent = nxt ? `next: ${nxt.name}` : "";
+  if (key === liveKey) return;
+  liveKey = key;
+  const { fx, sy, nut } = liveGeometry(), dots = $("liveDots");
+  if (!dots) return;
+  let g = "";
+  for (const n of Object.values(ringing)) {
+    const age = Math.max(0, t - T(n)), op = Math.max(0.35, 1 - age / HOLD);
+    const x = n.fret === 0 ? nut - 16 : (fx(n.fret - 1) + fx(n.fret)) / 2, y = sy(n.string);
+    g += n.fret === 0
+      ? `<circle cx="${x}" cy="${y}" r="8" fill="none" stroke="#f2b544" stroke-width="2.5" opacity="${op}"/>`
+      : `<g opacity="${op}"><circle cx="${x}" cy="${y}" r="11" fill="#f2b544" style="filter:drop-shadow(0 0 8px rgba(242,181,68,.85))"/>`
+        + `<text x="${x}" y="${y + 0.5}" fill="#2a1708" font-size="11" font-weight="700" font-family="JetBrains Mono, monospace" text-anchor="middle" dominant-baseline="central">${n.fret}</text></g>`;
+  }
+  dots.innerHTML = g;
+}
+window.addEventListener("resize", () => { if (data) { drawLiveNeck(); showLive(position()); } });
 
 $("download").addEventListener("click", () => {
   const a = document.createElement("a");

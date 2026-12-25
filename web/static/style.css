@@ -1,40 +1,57 @@
 :root {
   color-scheme: dark;
-  --wood: #1d110c;       /* rosewood */
-  --panel: #2f1d15;
-  --line: #4a3226;
-  --ink: #f6ead6;
-  --muted: #bda68c;
-  --maple: #efd9ae;
+  --wood: #0a1322;       /* deep navy: the dark edge of a blue burst */
+  --panel: #132640;
+  --line: #2a4566;
+  --ink: #eef3fa;
+  --muted: #9db1c9;
+  --maple: #f1dcb4;      /* cream binding */
   --brass: #f2b544;
   --right: #4fd18b;
   --wrong: #ff6b57;
-  --extra: #7d6656;
+  --extra: #5f7896;
+  --mahogany: #6b3a22;  /* the guitar's sides */
   --r: 16px;
 }
 * { box-sizing: border-box; min-width: 0; }
 html, body { margin: 0; }
-body { background: var(--wood); color: var(--ink); font: 16px/1.55 Inter, -apple-system, system-ui, sans-serif; overflow-x: clip; }
+body {
+  /* a blue burst fading down into warm wood, like a blue-burst top with mahogany sides */
+  background:
+    repeating-linear-gradient(100deg, rgba(255, 255, 255, .012) 0 2px, transparent 2px 9px),  /* faint grain */
+    linear-gradient(180deg, #0a1322 0%, #0c182b 60%, #161a24 85%, #2e1b12 100%);
+  min-height: 100vh;
+}
+body { color: var(--ink); font: 16px/1.55 Inter, -apple-system, system-ui, sans-serif; overflow-x: clip; }
 .hidden { display: none !important; }
 
 /* ---------- hero: a fretboard drawing behind the input panel ---------- */
-.hero { position: relative; overflow: hidden; background: radial-gradient(120% 90% at 80% 10%, #3a2318 0%, var(--wood) 60%); }
+.hero {
+  position: relative; overflow: hidden;
+  background:
+    radial-gradient(70% 90% at 72% 42%, rgba(70, 130, 190, .55) 0%, rgba(30, 70, 120, .45) 35%, transparent 70%),  /* the burst's bright middle */
+    radial-gradient(120% 120% at 50% 0%, #143057 0%, #0a1322 70%);
+}
+.hero::after {  /* fade into the page, with a warm wood glow at the bottom edge */
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 90px; pointer-events: none;
+  background: linear-gradient(180deg, transparent, rgba(107, 58, 34, .18));
+}
 #neck { position: absolute; inset: 0; width: 100%; height: 100%; }
 .hero-in { position: relative; max-width: 1240px; margin: 0 auto; padding: 28px max(5vw, 16px) 56px; }
 .brand { display: flex; align-items: center; gap: 8px; font: 700 20px "Barlow Condensed", sans-serif; letter-spacing: .01em; color: var(--maple); }
-.pick { width: 22px; height: 22px; fill: var(--brass); }
+.flower { width: 30px; height: 30px; filter: drop-shadow(0 0 8px rgba(255, 210, 120, .45)); }
 h1 { font: 800 clamp(38px, 6vw, 64px)/1.02 "Barlow Condensed", sans-serif; margin: clamp(40px, 8vw, 120px) 0 10px; max-width: 10em; }
 .lede { color: var(--muted); font-size: 17px; max-width: 34em; margin: 0 0 28px; }
 
 .panel {
   max-width: 640px; padding: 20px; border-radius: var(--r);
-  background: rgba(29, 17, 12, .82); border: 1px solid var(--line);
+  background: rgba(10, 19, 34, .78); border: 1px solid var(--line);
   backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
   box-shadow: 0 24px 60px rgba(0, 0, 0, .45);
 }
 .drop {
   display: grid; place-items: center; gap: 2px; text-align: center; cursor: pointer; padding: 26px 16px;
-  border: 2px dashed #6b4a37; border-radius: 12px; transition: .15s;
+  border: 2px dashed #35567d; border-radius: 12px; transition: .15s;
 }
 .drop:hover, .drop.over { border-color: var(--brass); background: rgba(242, 181, 68, .06); }
 .drop.has { border-style: solid; border-color: var(--brass); }
@@ -55,7 +72,7 @@ input.text { width: 100%; margin-top: 12px; }
 .meter { flex: 1; min-width: 120px; height: 8px; border-radius: 4px; background: var(--wood); border: 1px solid var(--line); overflow: hidden; }
 .meter i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--right), var(--brass) 70%, var(--wrong)); }
 #preview { flex: 1; min-width: 200px; height: 40px; }
-::placeholder { color: #8a7360; }
+::placeholder { color: #6f87a5; }
 :focus-visible { outline: 2px solid var(--brass); outline-offset: 1px; }
 
 .options { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 14px; align-items: flex-end; }
@@ -103,20 +120,21 @@ h2 { font: 800 clamp(30px, 4vw, 42px)/1.05 "Barlow Condensed", sans-serif; margi
 
 #tab { display: grid; gap: 10px; }
 #sheet-wrap { background: #f6ecd6; color: #1d110c; border-radius: 12px; padding: 14px 10px 6px; }
-.sheet-opts { font-size: 14px; padding: 0 8px 6px; color: #6b4a37; }
+.sheet-opts { font-size: 14px; padding: 0 8px 6px; color: #35567d; }
 .sheet-opts input { accent-color: #c88a1c; }
-#sheet { min-height: 120px; }
+#sheet { min-height: 120px; position: relative; }
+.sheet-cursor { position: absolute; width: 3px; background: rgba(214, 140, 20, .85); border-radius: 2px; box-shadow: 0 0 8px rgba(242, 181, 68, .8); pointer-events: none; transition: left .06s linear; z-index: 5; }
 #sheet .at-surface { color: #1d110c; }
-.row { border-radius: 12px; background: linear-gradient(180deg, #2b1a12, #21130d); border: 1px solid #3a271d; cursor: text; transition: border-color .2s; }
+.row { border-radius: 12px; box-shadow: inset 0 1px 0 rgba(255,255,255,.03); background: linear-gradient(180deg, #13243c, #0e1b2e); border: 1px solid #22395a; cursor: text; transition: border-color .2s; }
 .row.now { border-color: rgba(242, 181, 68, .55); }
 .row svg { display: block; width: 100%; }
 .s-name { fill: var(--muted); font: 600 12px "JetBrains Mono", monospace; }
 .s-line { stroke: #b9aa98; opacity: .55; }
-.tick { stroke: #3d2a1f; }
-.beat { stroke: #4a3226; stroke-dasharray: 2 4; }
-.bar { stroke: #a88f74; stroke-width: 2; }
+.tick { stroke: #1d3150; }
+.beat { stroke: #243c5c; stroke-dasharray: 2 4; }
+.bar { stroke: #8aa6c6; stroke-width: 2; }
 .m-label { fill: var(--brass); font: 700 11px "JetBrains Mono", monospace; }
-.t-label { fill: #8a7360; font: 600 10px "JetBrains Mono", monospace; }
+.t-label { fill: #6f87a5; font: 600 10px "JetBrains Mono", monospace; }
 .note circle { fill: var(--maple); }
 .note text { fill: #2a1708; font: 700 11px "JetBrains Mono", monospace; text-anchor: middle; dominant-baseline: central; }
 .note.right circle { fill: var(--right); }
@@ -141,9 +159,25 @@ textarea { width: 100%; min-height: 170px; font: 14px/1.4 "JetBrains Mono", mono
 .stat .k { font-size: 14px; color: var(--muted); margin-top: 4px; }
 .stat.main { grid-column: 1 / -1; background: var(--maple); color: var(--wood); }
 .stat.main .v { font-size: 72px; }
-.stat.main .k { color: #6b4a37; font-size: 15px; }
+.stat.main .k { color: #35567d; font-size: 15px; }
 .warn { grid-column: 1 / -1; color: var(--wrong); font-size: 14px; }
 
-footer { max-width: 1240px; margin: 0 auto; padding: 24px max(5vw, 16px) 40px; color: #8a7360; font-size: 13px; border-top: 1px solid var(--line); }
+footer { max-width: 1240px; margin: 0 auto; padding: 24px max(5vw, 16px) 40px; color: #6f87a5; font-size: 13px; border-top: 1px solid var(--line); }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+/* ---------- stage: your video + a live fretboard + the chord now ---------- */
+.stage { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-bottom: 14px; }
+.stage.with-video { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.3fr); align-items: stretch; }
+@media (max-width: 860px) { .stage.with-video { grid-template-columns: minmax(0, 1fr); } }
+.video-box { border-radius: 12px; overflow: hidden; background: #000; border: 1px solid var(--line); display: grid; place-items: center; }
+.video-box video { width: 100%; max-height: 360px; display: block; }
+.live {
+  border-radius: 12px; border: 1px solid var(--line); padding: 12px 14px 10px; display: flex; flex-direction: column; gap: 6px;
+  background: radial-gradient(90% 120% at 50% 40%, #1c3b63 0%, #0e1b2e 75%);
+}
+.live-head { display: flex; align-items: baseline; gap: 10px; }
+.chord-now { font: 800 40px/1 "Barlow Condensed", sans-serif; color: var(--maple); min-height: 40px; }
+.chord-next { font: 600 14px "JetBrains Mono", monospace; color: var(--muted); }
+#liveNeck { width: 100%; height: 150px; display: block; }
+.chord-label { fill: var(--maple); font: 700 13px "Barlow Condensed", sans-serif; letter-spacing: .02em; }

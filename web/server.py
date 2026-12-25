@@ -25,6 +25,7 @@ from pydantic import BaseModel
 
 import notation
 import percussion
+import chords
 import rhythm
 import tab
 from score_clip import align, flatten_tab
@@ -55,6 +56,15 @@ def find_beats(wav):
 
 UPLOADS = "audio/uploads"
 CLIPS = {}  # clip id -> wav path (lives until the server restarts)
+VIDEOS = {}  # clip id -> small mp4 of an uploaded video, cut like the audio
+
+
+def has_video(path):
+    """True if the file has a real video track (not just cover art in an audio file)."""
+    r = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=codec_name,nb_frames",
+                        "-of", "csv=p=0", path], capture_output=True, text=True)
+    info = r.stdout.strip()
+    return bool(info) and not info.startswith(("mjpeg", "png"))
 
 
 def title_of(file, url):
@@ -80,12 +90,15 @@ def transcribe(file: UploadFile | None = File(None), url: str = Form(""), capo: 
         # ffmpeg can't decode, and ffmpeg would pick it by default because it has more channels.
         if subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", raw, "-map", "0:a:0", "-ac", "1", source]).returncode:
             raise HTTPException(400, "Couldn't read that file as audio.")
+        raw_video = raw if has_video(raw) else None
     elif url.strip():
         if not url.strip().startswith(("http://", "https://")):
             raise HTTPException(400, "That doesn't look like a link (it should start with https://).")
         source = url.strip()
     else:
         raise HTTPException(400, "Give an audio file or a YouTube link.")
+    if not (file is not None and file.filename):
+        cid, raw_video = uuid.uuid4().hex[:10], None
     s = tab.seconds(start) if start.strip() else 0
     e = tab.seconds(end) if end.strip() else None
     if e is not None and e <= s:
@@ -100,6 +113,16 @@ def transcribe(file: UploadFile | None = File(None), url: str = Form(""), capo: 
         if not hint_fret.strip().isdigit() or int(hint_fret) > 20:
             raise HTTPException(400, "Hand position should be a fret number from 0 to 20.")
         hint = (int(hint_fret), None if hint_whole else tab.HINT_SECONDS)  # capo-relative, like the tab
+    # the video for the page: small H.264 mp4 (any browser plays it), cut like the audio so times line up.
+    # Runs at the same time as the transcription.
+    video_job = None
+    if raw_video:
+        video_out = os.path.join(UPLOADS, cid + "_web.mp4")
+        video_job = subprocess.Popen(["ffmpeg", "-loglevel", "error", "-y", "-ss", str(s), "-i", raw_video]
+                                     + (["-t", str(e - s)] if e is not None else [])
+                                     + ["-map", "0:v:0", "-map", "0:a:0", "-vf", "scale=-2:540", "-c:v", "libx264",
+                                        "-preset", "veryfast", "-crf", "28", "-c:a", "aac", "-movflags", "+faststart",
+                                        video_out])
     notes, spots = tab.make_tab(wav, listener="ymt3" if best else "basic-pitch", timbre=best, capo=capo, hint=hint)
     beats, downbeats = find_beats(wav)
     all_beats, beats = beats, rhythm.fold_tempo(beats, downbeats)  # 214 BPM -> 107: tracker counted eighths
@@ -125,10 +148,18 @@ def transcribe(file: UploadFile | None = File(None), url: str = Form(""), capo: 
     bpm = round(60 / statistics.median([b - a for a, b in zip(beats, beats[1:])])) if len(beats) > 2 else None
     tex_notes = [(snapped[i], *spots[i]) for i in snapped if spots[i]]
     tex_notes += [(p, s, "x") for p in hit_pos.values() for s in notation.HIT_STRINGS]  # a slap = dead notes "x"
-    tex = notation.alphatex(tex_notes, beats_used, downbeats, bpm, capo,
-                            title=title_of(file, url)) if tex_notes else None
-    cid = uuid.uuid4().hex[:10]
+    chord_names = []  # [(position in beats, "Cmaj7")] at each change, from the snapped notes
+    if snapped:
+        n_beats = int(max(p for p, *_ in tex_notes)) + 1
+        chord_names = chords.name_chords([(snapped[i], notes[i][1]) for i in snapped if spots[i]],
+                                         notation.bars_from(n_beats, beats_used, downbeats))
+    tex = notation.alphatex(tex_notes, beats_used, downbeats, bpm, capo, title=title_of(file, url),
+                            chords=dict(chord_names)) if tex_notes else None
     CLIPS[cid] = wav
+    video = None
+    if video_job and video_job.wait() == 0:
+        VIDEOS[cid] = video_out
+        video = f"/api/video/{cid}"
     out = [{"i": i, "t": round(t, 3), "midi": m, "string": sp[0], "fret": sp[1],
             "pos": str(snapped[i]) if i in snapped else None,
             "ts": round(rhythm.to_seconds([snapped[i]], beats_used)[0], 3) if i in snapped else None}
@@ -141,7 +172,16 @@ def transcribe(file: UploadFile | None = File(None), url: str = Form(""), capo: 
     text = "\n\n".join(tab.render(columns[k:k + 32]) for k in range(0, len(columns), 32))
     return {"id": cid, "audio": f"/api/audio/{cid}", "capo": capo, "notes": out, "text": text,
             "quality": quality, "beats": beats, "downbeats": downbeats,
-            "bpm": bpm, "alphatex": tex}
+            "bpm": bpm, "alphatex": tex, "video": video, "beats_used": [round(b, 4) for b in beats_used],
+            "chords": [{"pos": str(p), "ts": round(rhythm.to_seconds([p], beats_used)[0], 3), "name": n}
+                       for p, n in chord_names]}
+
+
+@app.get("/api/video/{cid}")
+def video_file(cid: str):
+    if cid not in VIDEOS:
+        raise HTTPException(404, "Video not found (server restarted?)")
+    return FileResponse(VIDEOS[cid], media_type="video/mp4")
 
 
 @app.get("/api/audio/{cid}")

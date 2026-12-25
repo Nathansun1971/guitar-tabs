@@ -890,3 +890,22 @@ whether a big feature is worth building *before* building it.
   (84.0 vs 87.8 F1). Demucs mattered a lot for Basic Pitch (+10 F1) but only adds ~1.4 points for Best.
   Caveat: the fake mix is one accompaniment, acoustic guitar as loud as the band. In real songs the guitar is
   often quieter under vocals, where separation should matter more. Next check: real songs, by ear.
+
+## 2026-12-25: Coldplay "Sparks" test: why strummed songs look messy
+- Me: "it should separate the layers, the strumming and something in the background; it gets messy."
+- Checked: YourMT3+ labels each note with an instrument. It already put the real bass and a bit of piano on their
+  own labels (we drop those), and 385 notes on one guitar label. So the layers aren't separable by label.
+- Built **Parts** (`layers.py`): strums = 3+ notes within 80 ms, line = single notes between. On GuitarSet's true
+  notes, solos have 2% of notes in "strums", strumming accompaniment 69%: the rule works. The app shows
+  Both / Strums / Single notes when a song has a real share of each. Sparks: 348 strum vs 16 line notes, so in
+  that clip it's really one strummed guitar (down AND up strums: notes low->high then high->low).
+- The real mess: every strum written as a 5-6 note column, and the same pitch changing string between strums.
+  Tried **shape memory** two ways:
+  1. after the DP, copy the held shape's spots: failed (tutorial 82 -> 76%; held shape got mixed into an
+     impossible one when two strums already disagreed).
+  2. inside the DP, a cost per note that's in both chords but moved (W_RESPOT): safe but small (Sparks flips
+     44 -> 40, accuracy flat everywhere). Kept at 1.0.
+  Most of the flips are real voicing changes (G-flat bass vs B-flat bass), not mistakes.
+- Lesson: for strummed parts the problem is the PRESENTATION. Real tabs write strumming as chord names + strum
+  rhythm. That's the Easy end of the difficulty slider (next).
+- Also fixed: End = "30s" crashed the server (times now accept 30s; bad times give a clear message).

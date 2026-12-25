@@ -73,6 +73,11 @@
           <button data-v="sheet" class="on" title="Real tab with rhythm (alphaTab)">Sheet</button>
           <button data-v="timeline" title="Every note at the time we heard it, with playback">Timeline</button>
         </div>
+        <div class="hidden" id="partBox" title="Songs that mix strumming with a picked line: show one part at a time">
+          <div class="seg" id="part">
+            <button data-v="both" class="on">Both</button><button data-v="strum">Strums</button><button data-v="line">Single notes</button>
+          </div>
+        </div>
         <button class="play" id="play" title="Play / pause (space)">▶</button>
         <div class="seg" id="source">
           <button data-v="audio" class="on" title="The recording">Recording</button>
@@ -119,6 +124,6 @@
   </main>
 
   <footer>Runs on this Mac only · Basic Pitch / YourMT3+ listen · a dynamic-programming picker chooses strings</footer>
-  <script src="app.js?v=6"></script>
+  <script src="app.js?v=8"></script>
 </body>
 </html>

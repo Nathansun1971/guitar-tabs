@@ -13,6 +13,8 @@ let selectedFile = null;
 let duration = 0;
 let snap = true;                 // draw/play notes at their snapped beat slot (rhythm.py) instead of the raw time
 const T = (n) => (snap && n.ts != null ? n.ts : n.t);
+let part = "both";               // Parts switch: "both", "strum" (3+ notes at once) or "line" (single notes) — layers.py
+const shown = () => data.notes.filter((n) => part === "both" || n.hit || n.layer === part);
 
 // ---------- input card ----------
 const capoSel = $("capo");
@@ -25,6 +27,7 @@ for (const seg of document.querySelectorAll(".seg")) {
     seg.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b === e.target));
     if (seg.id === "source") stop();
     if (seg.id === "view") setView(e.target.dataset.v);
+    if (seg.id === "part") setPart(e.target.dataset.v);
   });
 }
 
@@ -164,6 +167,16 @@ function renderSheet() {
   }
   at.tex(data.alphatex);
 }
+function setPart(p) {
+  stop();
+  part = data.texes && data.texes[p] ? p : "both";
+  $("part").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.v === part));
+  data.alphatex = (data.texes && data.texes[part]) || data.alphatex;
+  if (at) at.tex(data.alphatex);
+  draw();
+  liveKey = "";
+  showLive(position());
+}
 function setView(v) {
   stop();
   $("view").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.v === v));
@@ -200,6 +213,10 @@ function showResult() {
   if (data.video) { video.src = data.video; video.muted = false; } else video.removeAttribute("src");
   pos = 0;
   drawLiveNeck();
+  // Parts switch only when the song really has both strums and single-note lines
+  $("partBox").classList.toggle("hidden", !(data.texes && Object.keys(data.texes).length > 1));
+  part = "both";
+  $("part").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.v === "both"));
   renderSheet();
   setView(data.alphatex ? segValue("view") : "timeline");
   const last = data.notes.length ? data.notes[data.notes.length - 1].t : 0;
@@ -249,7 +266,7 @@ function draw() {
       const y = TOP + (5 - s) * GAP;
       svg += `<text class="s-name" x="12" y="${y + 4}">${NAMES[s]}</text><line class="s-line" x1="${LEFT}" y1="${y}" x2="${W - 6}" y2="${y}" stroke-width="${STRING_W[s]}"/>`;
     }
-    for (const n of data.notes) {
+    for (const n of shown()) {
       if (T(n) < r * SEC_PER_ROW || T(n) >= (r + 1) * SEC_PER_ROW) continue;
       const lab = labels[n.i];
       let title = n.hit ? "percussive hit (slap)" : `${noteName(n.midi + data.capo)} · ${NAMES[n.string]} string, fret ${n.fret}`;
@@ -393,7 +410,7 @@ function play() {
     const end = loop ? loop[1] : Infinity;
     synthStart = ctx.currentTime + 0.05;
     synthFrom = from;
-    for (const n of data.notes) {
+    for (const n of shown()) {
       if (T(n) < from || T(n) >= end) continue;
       const src = ctx.createBufferSource(), g = ctx.createGain();
       src.buffer = n.hit ? thump() : pluck(n.midi + data.capo);
@@ -488,7 +505,7 @@ function showCursor(t) {
   $("time").textContent = fmt(t);
   // light up notes sounding right now
   document.querySelectorAll(".note.lit").forEach((el) => el.classList.remove("lit"));
-  if (playing) for (const n of data.notes) if (T(n) <= t && t - T(n) < 0.18) document.querySelector(`.note[data-i="${n.i}"]`)?.classList.add("lit");
+  if (playing) for (const n of shown()) if (T(n) <= t && t - T(n) < 0.18) document.querySelector(`.note[data-i="${n.i}"]`)?.classList.add("lit");
   showLive(t);
 }
 
@@ -540,7 +557,7 @@ function showLive(t) {
   if (!data) return;
   // ringing notes: started before t, less than HOLD ago, and their string hasn't been played again since
   const ringing = {};
-  for (const n of data.notes) {
+  for (const n of shown()) {
     if (n.hit || T(n) > t + 0.02 || t - T(n) > HOLD) continue;
     if (!ringing[n.string] || T(n) >= T(ringing[n.string])) ringing[n.string] = n;
   }

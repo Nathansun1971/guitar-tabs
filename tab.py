@@ -131,7 +131,8 @@ def get_audio(source, start, length):
 def seconds(text):
     """'1:05' or '65' or '1:02:03' -> seconds, so times can be copied straight from YouTube."""
     total = 0.0
-    for part in str(text).split(":"):
+    text = str(text).strip().lower().rstrip("s").strip()  # "30s" -> "30"
+    for part in text.split(":"):
         total = total * 60 + float(part)
     return total
 
@@ -251,6 +252,20 @@ def path_cost(path):
     return sum(f * w for f, w in zip(path_features(path), weights()))
 
 
+W_RESPOT = 1.0  # cost per note in both chords that changes spot (respots). tools/shape_check.py: Sparks flips 44 -> 40, accuracy flat
+
+
+def respots(prev_shape, shape):
+    """Shape memory: how many pitches of `shape` were also in `prev_shape` but now sit on a different spot.
+    A player holds one chord shape and strums parts of it; a pitch jumping to another string between two strums of
+    the same chord is a fingering change nobody makes (Coldplay's Sparks: F#3 on D4, then on A9)."""
+    before = {OPEN_STRINGS[s] + f: (s, f) for s, f in prev_shape}
+    return sum(1 for s, f in shape if OPEN_STRINGS[s] + f in before and before[OPEN_STRINGS[s] + f] != (s, f))
+
+
+assert respots(((2, 4), (3, 3)), ((1, 9), (3, 3))) == 1  # F#3 moved from D4 to A9; A#3 stayed on G3
+
+
 def best_path(options_per_step, shape_cost=None):
     """Viterbi/DP: one shape per step (a note or a chord), minimising the total cost over the whole song.
     DP state = (shape, hand position): the same shape can be reached with the hand in different places.
@@ -265,7 +280,7 @@ def best_path(options_per_step, shape_cost=None):
         for (prev, hand), (cost, _) in layers[-1].items():
             for sh in options:
                 c, new_hand = step_cost(prev, hand, sh)
-                c += extra(k, sh)
+                c += extra(k, sh) + W_RESPOT * respots(prev, sh)
                 key = (sh, new_hand)
                 if key not in layer or cost + c < layer[key][0]:
                     layer[key] = (cost + c, (prev, hand))
@@ -387,6 +402,9 @@ def render(columns):
             row += (str(fret).rjust(width, "-") if fret is not None else "-" * width) + "-"
         lines.append("eBGDAE"[5 - string] + "|-" + row + "|")
     return "\n".join(lines)
+
+
+assert seconds("30s") == 30 and seconds("1:05") == 65
 
 
 def make_tab(source, start=0, length=None, listener="basic-pitch", separate=False, timbre=False, nn=False, capo=0,

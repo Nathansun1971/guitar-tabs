@@ -26,6 +26,7 @@ from pydantic import BaseModel
 import notation
 import percussion
 import chords
+import layers
 import rhythm
 import tab
 from score_clip import align, flatten_tab
@@ -100,8 +101,11 @@ def transcribe(file: UploadFile | None = File(None), url: str = Form(""), capo: 
         raise HTTPException(400, "Give an audio file or a YouTube link.")
     if not (file is not None and file.filename):
         cid, raw_video = uuid.uuid4().hex[:10], None
-    s = tab.seconds(start) if start.strip() else 0
-    e = tab.seconds(end) if end.strip() else None
+    try:
+        s = tab.seconds(start) if start.strip() else 0
+        e = tab.seconds(end) if end.strip() else None
+    except ValueError:
+        raise HTTPException(400, "Start/End should look like 0:30 or 30.")
     if e is not None and e <= s:
         raise HTTPException(400, "End must be after start.")
     try:
@@ -148,21 +152,32 @@ def transcribe(file: UploadFile | None = File(None), url: str = Form(""), capo: 
             else:
                 hit_pos[ref] = p
     bpm = round(60 / statistics.median([b - a for a, b in zip(beats, beats[1:])])) if len(beats) > 2 else None
-    tex_notes = [(snapped[i], *spots[i]) for i in snapped if spots[i]]
-    tex_notes += [(p, s, "x") for p in hit_pos.values() for s in notation.HIT_STRINGS]  # a slap = dead notes "x"
-    chord_names = []  # [(position in beats, "Cmaj7")] at each change, from the snapped notes
+    layer = layers.split_layers(notes)  # "strum" (3+ notes at once) or "line" (single notes in between)
+    hit_notes = [(p, s, "x") for p in hit_pos.values() for s in notation.HIT_STRINGS]  # a slap = dead notes "x"
+    tex_notes = [(snapped[i], *spots[i]) for i in snapped if spots[i]] + hit_notes
+    chord_names = []  # [(position in beats, "Cmaj7")] at each change
     if snapped:
         n_beats = int(max(p for p, *_ in tex_notes)) + 1
-        chord_names = chords.name_chords([(snapped[i], notes[i][1]) for i in snapped if spots[i]],
+        strum = [i for i in snapped if spots[i] and layer[i] == "strum"]
+        named_from = strum if len(strum) >= 8 else [i for i in snapped if spots[i]]  # the chords live in the strums
+        chord_names = chords.name_chords([(snapped[i], notes[i][1]) for i in named_from],
                                          notation.bars_from(n_beats, beats_used, downbeats))
-    tex = notation.alphatex(tex_notes, beats_used, downbeats, bpm, capo, title=title_of(file, url),
-                            chords=dict(chord_names)) if tex_notes else None
+    # one sheet per part: Both / Strums / Single notes (a part only exists if it has a real share of the notes)
+    texes = {}
+    for part in ("both", "strum", "line"):
+        keep = [(snapped[i], *spots[i]) for i in snapped if spots[i] and part in ("both", layer[i])]
+        if keep and (part == "both" or len(keep) >= 0.1 * len(snapped)):
+            texes[part] = notation.alphatex(keep + hit_notes, beats_used, downbeats, bpm, capo,
+                                            title=title_of(file, url), chords=dict(chord_names))
+    if len(texes) < 3:  # only one kind of playing: no point offering parts
+        texes = {k: v for k, v in texes.items() if k == "both"}
+    tex = texes.get("both")
     CLIPS[cid] = wav
     video = None
     if video_job and video_job.wait() == 0:
         VIDEOS[cid] = video_out
         video = f"/api/video/{cid}"
-    out = [{"i": i, "t": round(t, 3), "midi": m, "string": sp[0], "fret": sp[1],
+    out = [{"i": i, "t": round(t, 3), "midi": m, "string": sp[0], "fret": sp[1], "layer": layer[i],
             "pos": str(snapped[i]) if i in snapped else None,
             "ts": round(rhythm.to_seconds([snapped[i]], beats_used)[0], 3) if i in snapped else None}
            for i, ((t, m), sp) in enumerate(zip(notes, spots)) if sp is not None]
@@ -174,7 +189,7 @@ def transcribe(file: UploadFile | None = File(None), url: str = Form(""), capo: 
     text = "\n\n".join(tab.render(columns[k:k + 32]) for k in range(0, len(columns), 32))
     return {"id": cid, "audio": f"/api/audio/{cid}", "capo": capo, "notes": out, "text": text,
             "quality": quality, "full_song": full_song, "beats": beats, "downbeats": downbeats,
-            "bpm": bpm, "alphatex": tex, "video": video, "beats_used": [round(b, 4) for b in beats_used],
+            "bpm": bpm, "alphatex": tex, "texes": texes, "video": video, "beats_used": [round(b, 4) for b in beats_used],
             "chords": [{"pos": str(p), "ts": round(rhythm.to_seconds([p], beats_used)[0], 3), "name": n}
                        for p, n in chord_names]}
 

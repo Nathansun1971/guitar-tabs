@@ -1,6 +1,31 @@
 # Guitar Tab Generator
 
-Give it a YouTube link (or an audio file) of someone playing guitar, and it writes out a guitar tab you can learn from.
+**by Nathan Sun** · turn a guitar recording into a tab you can actually play.
+
+Paste a YouTube link, drop in a recording or record yourself. About a minute later you get a real tab: the notes,
+**which string and fret** a hand would use (picked by an optimizer, the core of this project), the rhythm, chord
+names, hammer-ons/pull-offs and strum directions, with playback, a live fretboard and Guitar Pro / PDF export.
+
+![The app: a generated tab with rhythm, chord names and H/P marks](showcase/app-sheet.png)
+
+![How it works](showcase/pipeline.svg)
+
+**Accuracy:** 79% of notes come out heard AND on the exact string + fret on 9 real YouTube covers (checked against
+the players' own tabs), 86% with video hand tracking. Details under [Results](#results).
+
+## Try it (Mac; Linux should work, Windows via WSL)
+
+```
+brew install python@3.11 ffmpeg yt-dlp
+git clone https://github.com/Nathansun1971/guitar-tabs.git
+cd guitar-tabs
+./setup.sh     # one time: builds the environments, downloads the models (~4 GB, 10-20 min)
+./run.sh       # opens http://127.0.0.1:8000
+```
+
+Everything runs on your own computer; no account, no cloud AI. A 30 s clip takes about a minute on an M-series Mac.
+
+## Command line
 
 ```
 python tab.py "https://www.youtube.com/watch?v=4UDgixtR8Ac" --start 0 --length 15
@@ -82,41 +107,43 @@ mkdir -p data/guitarset && cd data/guitarset
 curl -L -o annotation.zip "https://zenodo.org/records/3371780/files/annotation.zip?download=1" && unzip annotation.zip
 ```
 
-## Web app (local)
-```
-.venv/bin/python web/server.py
-```
-Then open http://127.0.0.1:8000. Drop in a recording or paste a YouTube link, set the capo, pick Fast (Basic Pitch) or
-Best (YourMT3+ + timbre). The Sheet view shows a real tab with rhythm (beats found by Beat This!, notes snapped to the beat by `rhythm.py`, drawn by alphaTab), with optional standard notation and a Guitar Pro download. The Timeline view draws every note at the time it was heard;
-play it back (the recording, or the tab on a synthesized guitar), slow down and loop. Paste the real tab to score it: notes turn green (right spot),
-red (right note, wrong spot) or gray (not in the real tab). Runs only on your machine.
+## Web app
 
-## Setup
+`./run.sh` (or `.venv/bin/python web/server.py`), then open http://127.0.0.1:8000.
+- **In:** a recording (also iPhone videos), a YouTube link, or the Record button. Optional: capo, start/end,
+  "lowest fret you press" (a hint for the optimizer), Full song (Demucs pulls the guitar out of a band),
+  percussive hits (slaps written as x).
+- **Sheet view:** a real tab with rhythm (Beat This! finds the beat, `rhythm.py` snaps notes), chord names,
+  H/P slurs and strum arrows, drawn by alphaTab. Download Guitar Pro (opens in MuseScore / TuxGuitar) or PDF.
+- **Timeline view:** every note where it was heard; play the recording (or your uploaded video) or a synthesized
+  guitar, slow down, loop, watch the live fretboard. Paste the real tab to score ours: green = right spot,
+  red = right note on the wrong string, gray = not in the real tab.
+- **Parts:** songs that mix strumming and picked lines can show one at a time.
 
-```
-python3.11 -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
-brew install yt-dlp ffmpeg
-```
-YourMT3+ and Demucs each live in their own venv under `third_party/` (see `tools/ymt3_transcribe.py`).
-Beat tracking (bar lines in the web app) uses [Beat This!](https://github.com/CPJKU/beat_this) in its own venv:
-`python3.11 -m venv third_party/beat-venv && third_party/beat-venv/bin/pip install "beat_this @ https://github.com/CPJKU/beat_this/archive/main.zip" soundfile`.
-Without it the app falls back to a seconds grid.
+## Credits
+
+Built on open models and libraries, each under its own license:
+[YourMT3+](https://huggingface.co/spaces/mimbres/YourMT3) (note transcription, Apache-2.0),
+[Demucs](https://github.com/facebookresearch/demucs) (source separation, MIT),
+[Beat This!](https://github.com/CPJKU/beat_this) (beat tracking, MIT),
+[Basic Pitch](https://github.com/spotify/basic-pitch) (fast listener, Apache-2.0),
+[alphaTab](https://www.alphatab.net) (tab rendering + player, MPL-2.0),
+[MediaPipe](https://developers.google.com/mediapipe) (hand tracking experiments).
+Training and test data: [GuitarSet](https://guitarset.weebly.com) (CC BY 4.0), EGDB, Guitar-TECHS.
+The fingering optimizer, timbre model, rhythm quantizer, chord namer, technique detection, evaluation and
+web app are this project's own work. Code was written with an AI pair programmer (Claude Code); the approach,
+experiments and decisions are mine. License: MIT (see `LICENSE`).
 
 ## Status
 
-- [x] Audio -> notes with Basic Pitch
-- [x] One command from a YouTube link to a tab
-- [x] DP fret assignment with a hand-built cost function
-- [x] Track hand position + hand-span cost
-- [x] Chords as one hand shape (one note per string, limited span)
-- [x] Better listener (YourMT3+) and guitar separation (Demucs)
-- [x] Hear the string from the sound (timbre)
-- [ ] Clean up noisy notes (rules failed; a better listener helped instead)
-- [x] Evaluate against human tabs (GuitarSet)
-- [x] Learn the cost weights from data (`tune.py`)
-- [x] Neural string picker (`neural.py`)
-- [ ] More training data (DadaGP, GOAT requested)
-- [ ] Web app
+- [x] Audio -> notes (Basic Pitch, then YourMT3+), guitar separation (Demucs)
+- [x] Fingering optimizer: DP with hand position, reach, chord shapes a hand can hold
+- [x] Hear the string from the sound (timbre model)
+- [x] Evaluation against human tabs (GuitarSet, real YouTube covers)
+- [x] Rhythm, chord names, hammer-ons/pull-offs, strum direction
+- [x] Web app with playback, live fretboard, Guitar Pro / PDF export
+- [x] Video hand tracking as a hint (experiments in `tools/`)
+- [ ] Slides (labels built from GuitarSet; first detector didn't work), harmonics
+- [ ] Difficulty slider (easy chord-shape version), edit mode
 
 Learning notes for every concept along the way: [`docs/journal.md`](docs/journal.md).

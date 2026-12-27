@@ -1,2 +1,1 @@
-basic-pitch==0.4.0
-torch
+-r requirements/main.txt

@@ -78,17 +78,24 @@ assert bars_from(9, list(range(9)), [0, 3, 6]) == [[0, 1, 2], [3, 4, 5], [6, 7, 
 assert bars_from(9, list(range(9)), [0, 2, 3, 7]) == [[0, 1, 2], [3, 4, 5, 6], [7, 8]]  # noisy: 4/4 on beats 3, 7
 
 
+def _with_effect(token, effect):
+    """Add a beat effect: 3.2.8 -> 3.2.8 {bd}; 3.2.8 {d} -> 3.2.8 {d bd}."""
+    return token[:-1] + f" {effect}}}" if token.endswith("}") else token + f" {{{effect}}}"
+
+
 def _with_chord(token, name):
     """Add a chord name above a beat: 3.2.8 -> 3.2.8 {ch "C"}; 3.2.8 {d} -> 3.2.8 {d ch "C"}."""
-    return token[:-1] + f' ch "{name}"}}' if token.endswith("}") else token + f' {{ch "{name}"}}'
+    return _with_effect(token, f'ch "{name}"')
 
 
 assert _with_chord("3.2.8", "C") == '3.2.8 {ch "C"}' and _with_chord("3.2.8 {d}", "Am") == '3.2.8 {d ch "Am"}'
 
 
-def alphatex(notes, beats, downbeats, bpm=None, capo=0, title="Generated tab", chords=None):
+def alphatex(notes, beats, downbeats, bpm=None, capo=0, title="Generated tab", chords=None, strums=None):
     """notes: [(position in beats (Fraction), string, fret[, "h"])]; beats: the beat times those positions count from.
-    chords: optional {position: "Cmaj7"} (chords.py), written above the note at that position."""
+    chords: optional {position: "Cmaj7"} (chords.py), written above the note at that position.
+    strums: optional {position: "d" or "u"} (layers.strum_directions): a strum arrow, and alphaTab's player
+    sweeps the strings in that direction instead of hitting them all at once."""
     if not notes:
         return f'\\title "{title}"\n.\nr.1 |'
     groups = {}
@@ -109,6 +116,9 @@ def alphatex(notes, beats, downbeats, bpm=None, capo=0, title="Generated tab", c
             # match chord positions to this beat's tokens: tokens for notes come in time order after an optional rest
             note_tokens = [k for k, t in enumerate(beat) if not t.startswith("r.")]
             for (frac, _), k in zip(per_beat[i], note_tokens):
+                way = (strums or {}).get(i + frac)
+                if way:
+                    beat[k] = _with_effect(beat[k], "bd" if way == "d" else "bu")
                 name = (chords or {}).get(i + frac)
                 if name:
                     beat[k] = _with_chord(beat[k], name)

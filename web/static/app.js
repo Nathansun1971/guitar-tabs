@@ -370,6 +370,22 @@ function pluck(midi) {  // Karplus-Strong: a burst of noise in a short feedback 
   return (pluckCache[midi] = buf);
 }
 
+const STRUM_STEP = 0.014;  // s between strings in a strum (real strums sweep 6 strings in ~50-100 ms)
+function strumTimes(notes) {
+  // notes the server marked "d"/"u" (direction read from the timing) -> Map(note -> {t, gain}): evenly swept in
+  // that direction from the strum's first note; up strums a bit lighter, like a real wrist
+  const out = new Map(), marked = notes.filter(n => n.dir).sort((a, b) => T(a) - T(b));
+  for (let k = 0; k < marked.length;) {
+    let j = k;
+    while (j + 1 < marked.length && T(marked[j + 1]) - T(marked[k]) <= 0.08 && marked[j + 1].dir === marked[k].dir) j++;
+    const group = marked.slice(k, j + 1), down = group[0].dir === "d", t0 = T(group[0]);  // earliest note
+    group.sort((a, b) => down ? a.string - b.string : b.string - a.string);
+    group.forEach((n, i) => out.set(n, { t: t0 + i * STRUM_STEP, gain: (down ? 0.24 : 0.17) * (1 - 0.05 * i) }));
+    k = j + 1;
+  }
+  return out;
+}
+
 let bodyIn = null;
 function guitarBody() {  // where every synth note goes: wooden-body resonances + a little room, so it's not a bare beep
   if (bodyIn) return bodyIn;
@@ -442,11 +458,14 @@ function play() {
     synthStart = ctx.currentTime + 0.05;
     synthFrom = from;
     const onString = {};  // the note still ringing on each string: a new note on that string stops it, like a real guitar
+    const strumAt = strumTimes(shown());
     for (const n of [...shown()].sort((a, b) => T(a) - T(b))) {
       if (T(n) < from || T(n) >= end) continue;
-      const src = ctx.createBufferSource(), g = ctx.createGain(), when = synthStart + (T(n) - from) / speed();
+      const st = strumAt.get(n);  // strummed: the pick sweeps the strings one after another
+      const src = ctx.createBufferSource(), g = ctx.createGain();
+      const when = synthStart + ((st ? st.t : T(n)) - from) / speed();
       src.buffer = n.hit ? thump() : pluck(n.midi + data.capo);
-      g.gain.value = n.legato ? 0.17 : 0.25;  // hammer-on / pull-off: softer, no pick
+      g.gain.value = n.legato ? 0.17 : st ? st.gain : 0.25;  // hammer-on / pull-off: softer, no pick
       src.connect(g).connect(guitarBody());
       src.start(when, n.legato ? 0.012 : 0);  // skipping the first 12 ms drops the noisy pick attack
       if (!n.hit) {

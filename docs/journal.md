@@ -951,3 +951,13 @@ whether a big feature is worth building *before* building it.
   hammer-ons, 5 pull-offs (e.g. 0h2h4 on the G string).
 - Not done: the .txt download doesn't write 3h5 (it's a time grid); hammer-on pairs YourMT3+ hears as one note
   are still missing.
+
+## 2026-12-27: strums that sound like strums
+- Me: make the tab playback sound like real strumming.
+- A strum is a sweep: a downstrum hits low E first, an upstrum high e first, ~10-20 ms apart per string.
+  YourMT3+'s note times keep that order (Sparks: strums spread ~30 ms).
+- `layers.strum_directions`: sign of the time-vs-string covariance -> "d"/"u". Checked against the beat:
+  on the beat 33 down / 2 up, on the "and" 40 up / 1 down. Matches how people strum (down-up-down-up).
+- Sheet + Guitar Pro: brush arrows (alphaTex `{bd}`/`{bu}`), and alphaTab's own player sweeps the strings.
+  Timeline synth: strum notes re-timed 14 ms apart in their direction, up strums lighter.
+- Also checked: no Claude/OpenAI/any AI API anywhere in the code. Every model runs on the laptop.

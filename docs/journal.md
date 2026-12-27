@@ -925,3 +925,11 @@ whether a big feature is worth building *before* building it.
   high ones, then a body filter (boosts around 100/210/420 Hz like a wooden box) and a little room echo.
 - Downloads: PDF button (alphaTab's print page -> "Save as PDF"). The Guitar Pro file opens in free apps
   (MuseScore, TuxGuitar) and Songsterr.
+- Follow-up (same night): the G chord came back on the 60 s run. Reason: YourMT3+ gives EVERY note velocity 127,
+  so "quiet note" rules never fire on Best. The real hole was the fallback: a chord with no holdable shape was
+  laid out note by note (two notes stacked on one string). Now `playable_part` drops the one note whose removal
+  leaves the easiest shape, preferring a note that's doubled in the chord (G2 D3 G3 A3 B3 G4 -> drop the
+  middle G -> 3-x-0-2-0-3, a normal Gadd9). Accuracy flat (GuitarSet 53.5%, Kenneth/tutorial unchanged).
+- `tools/playable_check.py`: counts unholdable chords and fast big jumps. fnapQeE2oHo 60 s: 0 unholdable,
+  2 jumps up to frets 14-17 (notes up to G#5 that only exist that high). Couldn't check by eye: that video is
+  filmed from inside the guitar. Could be real high notes or harmonics; left alone. Sparks, y_O3, YiC3: all clean.

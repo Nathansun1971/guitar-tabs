@@ -349,11 +349,30 @@ def group_notes(notes):
             groups.append([i])
     steps = []
     for g in groups:
-        if shapes([notes[i][1] for i in g]):
+        while g and not shapes([notes[i][1] for i in g]):
+            g = playable_part(notes, g)
+        if g:
             steps.append(g)
-        else:  # no playable shape (e.g. two notes that both need the same string): play them one by one
-            steps += [[i] for i in g]
     return steps
+
+
+def playable_part(notes, g):
+    """A chord with no holdable shape (often one misheard note, like an A3 inside a G chord): drop the one note
+    whose removal leaves the easiest shape (lowest top fret; ties: a note doubled elsewhere in the chord). The dropped note gets no spot. If no single drop
+    works, drop the last note and try again."""
+    best = None
+    for k in range(len(g)):
+        rest = g[:k] + g[k + 1:]
+        options = shapes([notes[i][1] for i in rest])
+        if options:
+            top = min(max(f for _, f in sh) for sh in options)
+            unique = notes[g[k]][1] % 12 not in {notes[i][1] % 12 for i in rest}  # tie: drop a doubled note first
+            if best is None or (top, unique) < best[0]:
+                best = ((top, unique), rest)
+    return best[1] if best else g[:-1]
+
+
+assert group_notes([(0, 43), (0, 50), (0, 55), (0, 57), (0, 59), (0, 67)]) == [[0, 1, 3, 4, 5]]  # drops the doubled G3 -> 3-x-0-2-0-3
 
 
 def hint_applies(hint, t, t0):
@@ -400,7 +419,7 @@ def assign_two_pass(notes, amps, strong_velocity, probs=None, hint=None):
     for i, (t, m) in enumerate(notes):
         if i in spot or not positions(m):
             continue
-        frets = [spot[strong[k]][1] for k in range(len(strong)) if abs(times[k] - t) <= 1.0 and spot[strong[k]][1] > 0]
+        frets = [spot[strong[k]][1] for k in range(len(strong)) if strong[k] in spot and abs(times[k] - t) <= 1.0 and spot[strong[k]][1] > 0]
         here = sum(frets) / len(frets) if frets else 0  # the hand's rough position around this note
         if not frets and hint_applies(hint, t, notes[0][0]):
             here = hint[0]

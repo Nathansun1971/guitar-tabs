@@ -400,6 +400,32 @@ def assign(notes, probs=None, hint=None):
     return [[(notes[i][1], spot) for i, spot in zip(g, shape)] for g, shape in zip(steps, path)]
 
 
+LEGATO_GAP = 0.25  # a hammer-on / pull-off follows the picked note within this many seconds
+
+
+def legato_like(a, b):
+    """Could note b (start_s, midi) be hammered on / pulled off from note a? Quick and a small step (1-4 semitones)."""
+    return CHORD_WINDOW < b[0] - a[0] <= LEGATO_GAP and 1 <= abs(b[1] - a[1]) <= 4
+
+
+def legato(notes, spots):
+    """{i: "h" or "p"}: note i is hammered on (up) / pulled off (down) from note i-1: both single notes (no chord
+    around them), quick small step, same string. Real players do this all the time in fingerstyle; written as
+    3h5 / 5p3, and the second note isn't picked (no pick attack, cuts the first note off)."""
+    def alone(i):
+        return all(abs(notes[j][0] - notes[i][0]) > CHORD_WINDOW for j in (i - 1, i + 1) if 0 <= j < len(notes))
+    out = {}
+    for i in range(1, len(notes)):
+        a, b = spots[i - 1], spots[i]
+        if a and b and a[0] == b[0] and legato_like(notes[i - 1], notes[i]) and alone(i - 1) and alone(i):
+            out[i] = "h" if b[1] > a[1] else "p"
+    return out
+
+
+assert legato([(0, 57), (0.15, 59), (0.3, 57), (1, 60)], [(3, 2), (3, 4), (3, 2), (4, 1)]) == {1: "h", 2: "p"}
+assert legato([(0, 57), (0.15, 59)], [(3, 2), (4, 0)]) == {}  # different strings: picked
+
+
 DROP_UNFIT = True  # quiet notes that don't fit their chord are dropped (see assign_two_pass)
 
 

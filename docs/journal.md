@@ -933,3 +933,21 @@ whether a big feature is worth building *before* building it.
 - `tools/playable_check.py`: counts unholdable chords and fast big jumps. fnapQeE2oHo 60 s: 0 unholdable,
   2 jumps up to frets 14-17 (notes up to G#5 that only exist that high). Couldn't check by eye: that video is
   filmed from inside the guitar. Could be real high notes or harmonics; left alone. Sparks, y_O3, YiC3: all clean.
+
+## 2026-12-26: hammer-ons and pull-offs
+- Me: this song has lots of hammer-ons; the tab tries to "replace the hammer-on noise with other notes" so it
+  sounds wonky.
+- A hammer-on: pick a note, then slam another finger down on the SAME string without picking (0h2 = open, then
+  fret 2). Pull-off is the reverse (2p0). The second note has no pick attack and it cuts the first note off.
+- Checked first: in the 60 s clip there were 25 quick (<0.25 s) small (1-4 semitone) steps between single notes,
+  and the picker already put 20 of them on one string. So the notes were mostly right; the SOUND was wrong:
+  our synth picked every note fresh and let the old one keep ringing on top.
+- Tried: a DP cost for putting such a pair on two strings (W_LEGATO). GuitarSet solos 52.3 -> 50.6%: real
+  players cross strings on quick runs too. Removed.
+- Built: `tab.legato(notes, spots)` marks note i as "h"/"p" when it follows note i-1 on the same string, quick,
+  small step, no chord around. App: synth stops the old note on a string when a new one starts (every note,
+  like a real string), hammered notes play softer without the pick click; timeline shows a small h/p; the
+  Sheet and Guitar Pro file get real H/P slurs (alphaTex `{h}` on the first note). fnapQeE2oHo 60 s: 15
+  hammer-ons, 5 pull-offs (e.g. 0h2h4 on the G string).
+- Not done: the .txt download doesn't write 3h5 (it's a time grid); hammer-on pairs YourMT3+ hears as one note
+  are still missing.

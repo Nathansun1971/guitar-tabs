@@ -276,9 +276,11 @@ function draw() {
       let title = n.hit ? "percussive hit (slap)" : `${noteName(n.midi + data.capo)} · ${NAMES[n.string]} string, fret ${n.fret}`;
       if (lab && lab.status === "wrong") title += ` · real tab: ${NAMES[lab.expected[0]]} string, fret ${lab.expected[1]}`;
       if (lab && lab.status === "extra") title += " · not in the real tab";
+      if (n.legato) title += n.legato === "h" ? " · hammer-on (don't pick it)" : " · pull-off (don't pick it)";
       const x = xOf(T(n), r), y = TOP + (5 - n.string) * GAP;
       svg += `<g class="note ${n.hit ? "hit" : lab ? lab.status : ""}" data-i="${n.i}"><title>${title}</title>`
-        + `<circle cx="${x}" cy="${y}" r="10"/><text x="${x}" y="${y + 0.5}">${n.fret}</text></g>`;
+        + `<circle cx="${x}" cy="${y}" r="10"/><text x="${x}" y="${y + 0.5}">${n.fret}</text></g>`
+        + (n.legato ? `<text class="legato" x="${x - 13}" y="${y - 12}">${n.legato}</text>` : "");
     }
     svg += `<line class="cursor" x1="0" y1="${TOP - 10}" x2="0" y2="${TOP + GAP * 5 + 10}" visibility="hidden"/></svg>`;
     div.innerHTML = svg;
@@ -439,13 +441,19 @@ function play() {
     const end = loop ? loop[1] : Infinity;
     synthStart = ctx.currentTime + 0.05;
     synthFrom = from;
-    for (const n of shown()) {
+    const onString = {};  // the note still ringing on each string: a new note on that string stops it, like a real guitar
+    for (const n of [...shown()].sort((a, b) => T(a) - T(b))) {
       if (T(n) < from || T(n) >= end) continue;
-      const src = ctx.createBufferSource(), g = ctx.createGain();
+      const src = ctx.createBufferSource(), g = ctx.createGain(), when = synthStart + (T(n) - from) / speed();
       src.buffer = n.hit ? thump() : pluck(n.midi + data.capo);
-      g.gain.value = 0.25;
+      g.gain.value = n.legato ? 0.17 : 0.25;  // hammer-on / pull-off: softer, no pick
       src.connect(g).connect(guitarBody());
-      src.start(synthStart + (T(n) - from) / speed());
+      src.start(when, n.legato ? 0.012 : 0);  // skipping the first 12 ms drops the noisy pick attack
+      if (!n.hit) {
+        const old = onString[n.string];
+        if (old) { old.g.gain.setTargetAtTime(0, when, 0.012); old.src.stop(when + 0.1); }
+        onString[n.string] = { src, g };
+      }
       synthNodes.push(src);
     }
     if (data.video) {  // your video plays along, silent, so you can watch your hands against our tab

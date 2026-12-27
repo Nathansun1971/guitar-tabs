@@ -181,3 +181,5 @@ footer { max-width: 1240px; margin: 0 auto; padding: 24px max(5vw, 16px) 40px; c
 .chord-next { font: 600 14px "JetBrains Mono", monospace; color: var(--muted); }
 #liveNeck { width: 100%; height: 150px; display: block; }
 .chord-label { fill: var(--maple); font: 700 13px "Barlow Condensed", sans-serif; letter-spacing: .02em; }
+
+.legato { fill: var(--maple); font: italic 700 11px 'JetBrains Mono', monospace; text-anchor: middle; }

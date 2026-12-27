@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 330" font-family="Inter, Helvetica, Arial, sans-serif">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#132640"/><stop offset="1" stop-color="#0a1322"/>
+    </linearGradient>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#f2b84b"/>
+    </marker>
+  </defs>
+  <rect width="1200" height="330" rx="18" fill="url(#bg)"/>
+  <text x="40" y="48" fill="#eef3fa" font-size="22" font-weight="700">How a recording becomes a playable tab</text>
+
+  <g font-size="13">
+    <!-- 1 -->
+    <rect x="40" y="80" width="170" height="150" rx="12" fill="#1b3354" stroke="#2a4566"/>
+    <text x="56" y="108" fill="#f2b84b" font-weight="700" font-size="12">1 · AUDIO IN</text>
+    <text x="56" y="134" fill="#eef3fa" font-weight="700" font-size="15">Recording</text>
+    <text x="56" y="158" fill="#9db1c9">YouTube link, upload</text>
+    <text x="56" y="176" fill="#9db1c9">or mic. Optional:</text>
+    <text x="56" y="194" fill="#9db1c9">Demucs pulls the</text>
+    <text x="56" y="212" fill="#9db1c9">guitar out of a band</text>
+    <!-- 2 -->
+    <rect x="235" y="80" width="170" height="150" rx="12" fill="#1b3354" stroke="#2a4566"/>
+    <text x="251" y="108" fill="#f2b84b" font-weight="700" font-size="12">2 · LISTEN</text>
+    <text x="251" y="134" fill="#eef3fa" font-weight="700" font-size="15">Which notes?</text>
+    <text x="251" y="158" fill="#9db1c9">YourMT3+ turns</text>
+    <text x="251" y="176" fill="#9db1c9">sound into notes:</text>
+    <text x="251" y="194" fill="#9db1c9">pitch + start time</text>
+    <!-- 3 -->
+    <rect x="430" y="80" width="170" height="150" rx="12" fill="#1b3354" stroke="#2a4566"/>
+    <text x="446" y="108" fill="#f2b84b" font-weight="700" font-size="12">3 · TIMBRE</text>
+    <text x="446" y="134" fill="#eef3fa" font-weight="700" font-size="15">Which string?</text>
+    <text x="446" y="158" fill="#9db1c9">A small neural net</text>
+    <text x="446" y="176" fill="#9db1c9">hears each note's</text>
+    <text x="446" y="194" fill="#9db1c9">overtones: thick vs</text>
+    <text x="446" y="212" fill="#9db1c9">thin strings differ</text>
+    <!-- 4: the core, highlighted -->
+    <rect x="625" y="72" width="190" height="166" rx="12" fill="#f5ead3" stroke="#f2b84b" stroke-width="2"/>
+    <text x="641" y="100" fill="#b5651d" font-weight="700" font-size="12">4 · OPTIMIZE (CORE)</text>
+    <text x="641" y="126" fill="#1a1208" font-weight="700" font-size="15">Where on the neck?</text>
+    <text x="641" y="150" fill="#3b2a14">Dynamic programming</text>
+    <text x="641" y="168" fill="#3b2a14">(Viterbi) picks the</text>
+    <text x="641" y="186" fill="#3b2a14">easiest string + fret</text>
+    <text x="641" y="204" fill="#3b2a14">path for the whole song,</text>
+    <text x="641" y="222" fill="#3b2a14">the way a hand moves</text>
+    <!-- 5 -->
+    <rect x="840" y="80" width="150" height="150" rx="12" fill="#1b3354" stroke="#2a4566"/>
+    <text x="856" y="108" fill="#f2b84b" font-weight="700" font-size="12">5 · RHYTHM</text>
+    <text x="856" y="134" fill="#eef3fa" font-weight="700" font-size="15">When?</text>
+    <text x="856" y="158" fill="#9db1c9">Beat tracking +</text>
+    <text x="856" y="176" fill="#9db1c9">a second DP snaps</text>
+    <text x="856" y="194" fill="#9db1c9">notes to 8ths,</text>
+    <text x="856" y="212" fill="#9db1c9">16ths, triplets</text>
+    <!-- 6 -->
+    <rect x="1015" y="80" width="145" height="150" rx="12" fill="#1b3354" stroke="#2a4566"/>
+    <text x="1031" y="108" fill="#f2b84b" font-weight="700" font-size="12">6 · TAB OUT</text>
+    <text x="1031" y="134" fill="#eef3fa" font-weight="700" font-size="15">Web app</text>
+    <text x="1031" y="158" fill="#9db1c9">Sheet + playback,</text>
+    <text x="1031" y="176" fill="#9db1c9">chord names, H/P,</text>
+    <text x="1031" y="194" fill="#9db1c9">live fretboard,</text>
+    <text x="1031" y="212" fill="#9db1c9">Guitar Pro / PDF</text>
+  </g>
+
+  <g stroke="#f2b84b" stroke-width="2" marker-end="url(#arrow)">
+    <line x1="212" y1="155" x2="232" y2="155"/>
+    <line x1="407" y1="155" x2="427" y2="155"/>
+    <line x1="602" y1="155" x2="622" y2="155"/>
+    <line x1="817" y1="155" x2="837" y2="155"/>
+    <line x1="992" y1="155" x2="1012" y2="155"/>
+  </g>
+
+  <text x="40" y="280" fill="#9db1c9" font-size="13">Optional hints feed step 4 as extra costs: hand tracking from video (MediaPipe) or "my hand stays near fret N".</text>
+  <text x="40" y="302" fill="#9db1c9" font-size="13">Every stage is scored against human-labeled tabs (GuitarSet + real YouTube covers), so each change is kept only if the numbers go up.</text>
+</svg>

@@ -135,7 +135,7 @@ $("go").addEventListener("click", async () => {
 // ---------- sheet view: a real tab with rhythm, drawn by alphaTab from the server's alphaTex ----------
 let at = null;
 function renderSheet() {
-  $("gp").disabled = !data.alphatex;
+  $("gp").disabled = $("pdf").disabled = !data.alphatex;
   if (!data.alphatex) return;
   if (!at) {
     at = new alphaTab.AlphaTabApi($("sheet"), {
@@ -198,6 +198,10 @@ $("gp").addEventListener("click", () => {
   a.href = URL.createObjectURL(new Blob([bytes], { type: "application/octet-stream" }));
   a.download = "tab.gp";
   a.click();
+});
+
+$("pdf").addEventListener("click", () => {
+  if (at && at.score) at.print();  // alphaTab opens a print-ready page; pick "Save as PDF" in the print dialog
 });
 
 // ---------- tab drawing ----------
@@ -348,16 +352,41 @@ function thump() {  // a slap: a short burst of noise that dies away fast
 
 function pluck(midi) {  // Karplus-Strong: a burst of noise in a short feedback loop sounds like a plucked string
   if (pluckCache[midi]) return pluckCache[midi];
-  const sr = ctx.sampleRate, f = 440 * 2 ** ((midi - 69) / 12), N = Math.round(sr / f), len = Math.floor(sr * 1.8);
+  const sr = ctx.sampleRate, f = 440 * 2 ** ((midi - 69) / 12), N = Math.round(sr / f), len = Math.floor(sr * 2.5);
   const buf = ctx.createBuffer(1, len, sr), d = buf.getChannelData(0), ring = new Float32Array(N);
-  for (let k = 0; k < N; k++) ring[k] = Math.random() * 2 - 1;
+  for (let k = 0, lp = 0; k < N; k++) ring[k] = lp = 0.5 * lp + 0.5 * (Math.random() * 2 - 1);  // softer pick: smoothed noise
+  const P = Math.max(1, Math.round(N * 0.13)), first = ring.slice();  // picked ~1/8 of the way from the bridge
+  for (let k = 0; k < N; k++) ring[k] = first[k] - first[(k + N - P) % N];
+  const t60 = 4.5 - 3 * Math.min(1, (midi - 40) / 40);  // low strings ring ~4.5 s, high ones ~1.5 s
+  const loss = 10 ** (-3 / (f * t60));
   for (let k = 0, j = 0; k < len; k++) {
     const a = ring[j], b = ring[(j + 1) % N];
     d[k] = a * (k > len - 2000 ? (len - k) / 2000 : 1);
-    ring[j] = 0.996 * 0.5 * (a + b);
+    ring[j] = loss * 0.5 * (a + b);
     j = (j + 1) % N;
   }
   return (pluckCache[midi] = buf);
+}
+
+let bodyIn = null;
+function guitarBody() {  // where every synth note goes: wooden-body resonances + a little room, so it's not a bare beep
+  if (bodyIn) return bodyIn;
+  bodyIn = ctx.createGain();
+  let node = bodyIn;
+  for (const [freq, gain, q] of [[100, 6, 1.2], [210, 4, 1.5], [420, 2, 2], [3000, -3, 0.7]]) {
+    const bq = ctx.createBiquadFilter();
+    bq.type = "peaking"; bq.frequency.value = freq; bq.gain.value = gain; bq.Q.value = q;
+    node = node.connect(bq);
+  }
+  const top = ctx.createBiquadFilter();
+  top.type = "lowpass"; top.frequency.value = 6000;
+  node = node.connect(top);
+  const room = ctx.createConvolver(), sr = ctx.sampleRate, ir = ctx.createBuffer(2, sr, sr), wet = ctx.createGain();
+  for (let c = 0; c < 2; c++) { const x = ir.getChannelData(c); for (let k = 0; k < sr; k++) x[k] = (Math.random() * 2 - 1) * Math.exp(-k / (sr * 0.18)); }
+  room.buffer = ir; wet.gain.value = 0.12;
+  node.connect(ctx.destination);
+  node.connect(room).connect(wet).connect(ctx.destination);
+  return bodyIn;
 }
 
 // Sheet view + "Our tab" = alphaTab's player (steady tempo). Everything else = the players below.
@@ -415,7 +444,7 @@ function play() {
       const src = ctx.createBufferSource(), g = ctx.createGain();
       src.buffer = n.hit ? thump() : pluck(n.midi + data.capo);
       g.gain.value = 0.25;
-      src.connect(g).connect(ctx.destination);
+      src.connect(g).connect(guitarBody());
       src.start(synthStart + (T(n) - from) / speed());
       synthNodes.push(src);
     }

@@ -16,7 +16,7 @@ from score_clip import flatten_ours, flatten_tab, score
 from tabparse import parse, capo_of
 from kenneth_video import SONGS
 
-WEIGHTS = (0.0, 0.5, 1.0, 2.0)
+WEIGHTS = (1.0,)  # shape memory sweep done (journal Dec 25); now 1.0 only
 res = {}
 def add(name, w, right, total):
     r = res.setdefault((name, w), [0, 0]); r[0] += right; r[1] += total

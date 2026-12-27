@@ -909,3 +909,19 @@ whether a big feature is worth building *before* building it.
 - Lesson: for strummed parts the problem is the PRESENTATION. Real tabs write strumming as chord names + strum
   rhythm. That's the Easy end of the difficulty slider (next).
 - Also fixed: End = "30s" crashed the server (times now accept 30s; bad times give a clear message).
+
+## 2026-12-26: impossible chord shapes, a nicer synth, PDF download
+- Me: a G chord came out as 3-5-7-0-0-3 (low E to high e): sounds right, can't be played.
+- Why: two holes. (1) A shape only had to fit in 5 frets; nobody counted fingers. That one needs a finger on
+  fret 3 on BOTH sides of the 5 and 7, with open strings in between, so no barre. (2) Quiet notes are placed
+  after the DP, one at a time, without checking the chord they land in.
+- Fix: `fingers_ok(shape)`: each fretted note needs a finger, except notes on the lowest fret can share one
+  barre (only if no open string sits between them). At most 4 fingers, and 4 fingers can't also stretch 5 frets.
+  Chord shapes must pass it. A quiet note must fit its chord (free string, still holdable) or it's dropped:
+  quiet + impossible = most likely a ghost. The screenshot chord now comes out as an open G with the extra A dropped.
+- Cost: GuitarSet 54.0 -> 53.6% (noise), Kenneth 78.7% and tutorial 82.1% unchanged. Worth it: the tab is playable.
+- Synth ("sounds retro"): same Karplus-Strong idea, made more guitar-like: softer pick (smoothed noise),
+  pluck position (1/8 from the bridge, removes some overtones like a real pick), low notes ring longer than
+  high ones, then a body filter (boosts around 100/210/420 Hz like a wooden box) and a little room echo.
+- Downloads: PDF button (alphaTab's print page -> "Save as PDF"). The Guitar Pro file opens in free apps
+  (MuseScore, TuxGuitar) and Songsterr.

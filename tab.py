@@ -169,6 +169,28 @@ def pick_lowest(options):
 assert pick_lowest(positions(55)) == (3, 0)  # G3 -> open G string
 
 
+def fingers_ok(shape):
+    """Can one hand hold this shape? Each fretted note needs a finger, except notes on the lowest fret can share
+    the index finger as a barre when no open string sits between them. Max 4 fingers, and 4 fingers can't also
+    stretch 5 frets. Catches e.g. G2-D3-A3 at frets 3-5-7 plus G4 at fret 3 on the high e with open G and B
+    in the middle (needs a finger on fret 3 on both sides of the 5 and 7)."""
+    fretted = [(s, f) for s, f in shape if f]
+    if len(fretted) < 2:
+        return True
+    lo = min(f for _, f in fretted)
+    low_strings = [s for s, f in fretted if f == lo]
+    opens = [s for s, f in shape if not f]
+    barre = not any(min(low_strings) < s < max(low_strings) for s in opens)
+    fingers = len(fretted) - (len(low_strings) - 1 if barre else 0)
+    span = max(f for _, f in fretted) - lo
+    return fingers <= 4 and not (fingers == 4 and span >= 4)
+
+
+assert fingers_ok(((0, 1), (1, 3), (2, 3), (3, 2), (4, 1), (5, 1)))      # F barre chord
+assert fingers_ok(((1, 3), (2, 2), (3, 0), (4, 1), (5, 0)))              # open C
+assert not fingers_ok(((0, 3), (1, 5), (2, 7), (3, 0), (4, 0), (5, 3)))  # the impossible G chord from the app
+
+
 def shapes(midis):
     """Every playable hand shape for notes sounding together: one spot per note,
     each on a different string, fretted notes within MAX_SPAN frets. A single note -> its positions."""
@@ -187,7 +209,7 @@ def shapes(midis):
             build(i + 1, used | {s}, chosen + [(s, f)], nlo, nhi)
 
     build(0, frozenset(), [], 99, -1)
-    return out
+    return [sh for sh in out if fingers_ok(sh)]
 
 
 assert shapes([55]) == [((0, 15),), ((1, 10),), ((2, 5),), ((3, 0),)]
@@ -359,6 +381,9 @@ def assign(notes, probs=None, hint=None):
     return [[(notes[i][1], spot) for i, spot in zip(g, shape)] for g, shape in zip(steps, path)]
 
 
+DROP_UNFIT = True  # quiet notes that don't fit their chord are dropped (see assign_two_pass)
+
+
 def assign_two_pass(notes, amps, strong_velocity, probs=None, hint=None):
     """Like assign, but quiet notes (velocity < strong_velocity) can't steer the hand: the DP plans the path on
     the confident notes only, then each quiet note goes on the spot closest to where the hand is at that moment.
@@ -371,8 +396,6 @@ def assign_two_pass(notes, amps, strong_velocity, probs=None, hint=None):
         for g, group in zip(group_notes(sub), assign(sub, sub_probs, hint)):
             for k, (_, s) in zip(g, group):
                 spot[strong[k]] = s
-    # shortcut: a quiet note in a chord is placed on its own, so it could share a string with a confident one;
-    # check against the chord's strings if tabs show collisions
     times = [notes[i][0] for i in strong]
     for i, (t, m) in enumerate(notes):
         if i in spot or not positions(m):
@@ -381,12 +404,20 @@ def assign_two_pass(notes, amps, strong_velocity, probs=None, hint=None):
         here = sum(frets) / len(frets) if frets else 0  # the hand's rough position around this note
         if not frets and hint_applies(hint, t, notes[0][0]):
             here = hint[0]
-        spot[i] = min(positions(m), key=lambda p: (abs(p[1] - here) if p[1] else abs(here - 0) * 0.5, p[1]))
+        # a quiet note inside a chord must fit the chord: a free string, and the whole shape still holdable
+        chord = [spot[k] for k in spot if abs(notes[k][0] - t) <= CHORD_WINDOW]
+        fits = [p for p in positions(m) if p[0] not in {s for s, _ in chord} and fingers_ok(tuple(chord) + (p,))
+                and max([f for _, f in chord + [p] if f] or [0]) - min([f for _, f in chord + [p] if f] or [0]) <= MAX_SPAN]
+        if not fits and DROP_UNFIT:
+            continue  # quiet and can't be played with the chord: most likely a ghost note
+        spot[i] = min(fits or positions(m), key=lambda p: (abs(p[1] - here) if p[1] else abs(here - 0) * 0.5, p[1]))
     return [spot.get(i) for i in range(len(notes))]
 
 
 assert assign([(0, 55)]) == [[(55, (3, 0))]]  # a lone G3: open G, not fret 15 on the low E
 assert assign_two_pass([(0, 55), (0.5, 57)], [0.9, 0.1], 60) == [(3, 0), (3, 2)]
+# a quiet A3 that would make this G chord unholdable (frets 3-5-7 + 3 on the high e) is dropped
+assert assign_two_pass([(0, 43), (0, 50), (0, 55), (0, 57), (0, 59), (0, 67)], [.8, .3, .8, .3, .8, .8], 55)[3] is None
 # a hint moves an ambiguous phrase: E4-F#4-G4 sits by the nut by default, up at frets 11-12 with hint 12
 assert [sp for g in assign([(0, 64), (0.5, 66), (1, 67)], hint=(12, None)) for _, sp in g] == [(5, 0), (3, 11), (3, 12)]
 

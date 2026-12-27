@@ -972,3 +972,14 @@ whether a big feature is worth building *before* building it.
   strings ringing at those pitches swamp the small glide.
 - Parked for the internship push (downloadable repo first). Next try if revisited: train a small classifier on
   these 7k labels (pitch-curve features from the mic, e.g. pYIN around the onset), `tools/slide_eval.py`.
+
+## 2026-12-27: making it downloadable
+- Goal (me): people can clone it from GitHub and try it; it should be clear it's mine (internship applications).
+- **License:** without one, nobody may legally reuse code even if it's public. MIT = anyone can use/copy it,
+  but must keep the copyright line "Copyright (c) 2026 Nathan Sun". That's the credit.
+- **Reproducible setup:** the 4 environments were built by hand. Now `requirements/*.txt` pins every package
+  (`pip freeze`), and `setup.sh` rebuilds each environment, downloads YourMT3+'s code + its one checkpoint from
+  Hugging Face (checked: our copy was unmodified, all 97 .py files match), and triggers the Beat This! and
+  Demucs model downloads. `run.sh` starts the server and opens the browser.
+- **Test like a stranger:** clone into an empty folder, run setup.sh from zero, make a tab. (A setup that only
+  works on the machine that wrote it is the classic way these fail.)

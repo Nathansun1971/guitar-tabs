@@ -961,3 +961,14 @@ whether a big feature is worth building *before* building it.
 - Sheet + Guitar Pro: brush arrows (alphaTex `{bd}`/`{bu}`), and alphaTab's own player sweeps the strings.
   Timeline synth: strum notes re-timed 14 ms apart in their direction, up strums lighter.
 - Also checked: no Claude/OpenAI/any AI API anywhere in the code. Every model runs on the laptop.
+
+## 2026-12-27: slides (parked, negative result)
+- Labels for free: GuitarSet has a pitch curve per string (hexaphonic pickup). Two back-to-back notes on one
+  string = a SLIDE if the curve glides steadily through the in-between pitches, a hammer/pull if it jumps
+  (e.g. slide 49.2 -> 49.4 -> 50.1 -> 50.7 -> 51.0; hammer 45.2 -> 48.3). Dev: 7,328 legato pairs, 1,501 slides.
+  First version of the label counted pluck wobble as gliding (44% "slides"); fixed by requiring a steady run.
+- Detector from the MIC audio only: energy at the in-between pitches just before note B (CQT, 3 bins/semitone).
+  Test player 04: precision 22%, recall 58%, F1 32% vs 29% for "call everything a slide". Doesn't work: other
+  strings ringing at those pitches swamp the small glide.
+- Parked for the internship push (downloadable repo first). Next try if revisited: train a small classifier on
+  these 7k labels (pitch-curve features from the mic, e.g. pYIN around the onset), `tools/slide_eval.py`.

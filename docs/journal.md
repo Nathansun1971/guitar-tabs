@@ -991,3 +991,11 @@ whether a big feature is worth building *before* building it.
 - **Hide the rarely used:** "Lowest fret you press", "Hand stays there" and "Percussive hits" moved under *More options*. The main row is just capo, start/end, full song, Make tab.
 - **Design tokens:** all colors live as CSS variables at the top of `style.css` (`--bg`, `--surface`, `--ink`, `--accent`...), so a color is changed in one place.
 - Sheet (alphaTab) now draws light-on-navy and uses Inter; the PDF switches back to black on white for printing.
+
+## Dec 27: Why the Percussive switch missed slaps
+- **Problem (me):** sometimes it misses slaps.
+- **Diagnosis** (`tools/hit_check.py` lists every percussive spike and which rule dropped it): the miss was never "too quiet". The listener (YourMT3+) **hears the slap as a note** (a lone low note like G3 or B2), and the old rule only believed the thump if it was louder than the ringing guitar (ratio ≥ 1). On my Dec 24 clip, the slap at 8.20 s became a fake G3.
+- **Fix:** one lone low note (G3 or lower) at a thump with ratio ≥ 0.2 = the slap fooled the listener -> write a hit, drop the note. Chords at a thump stay notes (strums have a sharp attack too).
+- **Cost check on GuitarSet** (nobody slaps, so every hit is fake; `tools/hit_rules_eval.py`): 10.0 -> 11.2 fake hits/min. Result: my clip 3/4 -> 4/4 slaps; tutorial intro 2/5 -> 3/5.
+- **Tried and rejected:** allowing hits on the "and" between beats doubles the fakes (10 -> 20/min); even only for very strong spikes it caught no real slap. The 2 slaps still missed in the tutorial land half a beat off AND on top of a chord, so the audio alone can't tell them from a strum.
+- Lesson: measure *why* a detector misses before loosening it: the obvious knob (the loudness cutoff) wasn't the problem at all.

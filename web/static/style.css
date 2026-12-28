@@ -84,6 +84,16 @@ input.text { width: 100%; margin-top: 12px; }
 .options { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px; align-items: flex-end; }
 .field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--ink-2); }
 .field input { width: 84px; }
+.field small { color: var(--ink-3); font-size: 11px; margin-left: 4px; }
+.clock { display: inline-flex; align-items: center; min-height: 40px; padding: 0 6px; background: var(--raised); border: 1px solid var(--line);
+  border-radius: 8px; transition: border-color .15s var(--ease), box-shadow .15s var(--ease); }
+.clock:hover { border-color: var(--line-2); }
+.clock:focus-within { border-color: rgba(241, 178, 74, .55); box-shadow: 0 0 0 3px rgba(241, 178, 74, .12); }
+.clock i { color: var(--ink-3); font-style: normal; padding: 0 1px; }
+.field .clock input { width: 2.4ch; min-height: 0; padding: 0; border: 0; background: none; text-align: center;
+  font-variant-numeric: tabular-nums; box-shadow: none; }
+.field .clock input:first-child { text-align: right; }
+.field .clock input:last-child { text-align: left; }
 .field.inline { flex-direction: row; align-items: center; gap: 8px; }
 .field.check span:last-child { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; color: var(--ink); font-size: 14px; }
 .field.check { cursor: pointer; }

@@ -124,6 +124,22 @@ $("rec").addEventListener("click", async () => {
   tick();
 });
 
+// Start/End: a minutes box and a seconds box -> "m:ss" for the server ("" = not set)
+function clock(id) {
+  const m = $(id + "M").value.trim(), s = $(id + "S").value.trim();
+  return m || s ? `${+m || 0}:${String(+s || 0).padStart(2, "0")}` : "";
+}
+for (const id of ["start", "end"]) {
+  for (const k of ["M", "S"]) $(id + k).addEventListener("input", (e) => {  // digits only; seconds stop at 59
+    let v = e.target.value.replace(/\D/g, "");
+    if (k === "S" && +v > 59) v = "59";
+    e.target.value = v;
+    if (k === "M" && v.length === 2) $(id + "S").focus();  // two minute digits typed: jump to seconds
+  });
+  $(id + "S").addEventListener("keydown", (e) => { if (e.key === "Backspace" && !e.target.value) $(id + "M").focus(); });
+}
+console.assert((() => { $("startM").value = "1"; $("startS").value = "5"; const r = clock("start"); $("startM").value = $("startS").value = ""; return r === "1:05" && clock("start") === ""; })(), "clock()");
+
 function setStatus(html, error = false) { $("status").innerHTML = html; $("status").classList.toggle("error", error); }
 
 $("go").addEventListener("click", async () => {
@@ -132,12 +148,12 @@ $("go").addEventListener("click", async () => {
   if (selectedFile) form.append("file", selectedFile);
   form.append("url", $("url").value);
   form.append("capo", capoSel.value);
-  form.append("start", $("start").value);
+  form.append("start", clock("start"));
   form.append("hint_fret", $("hintFret").value);
   form.append("hint_whole", $("hintWhole").checked);
   form.append("percussive", $("percussive").checked);
   form.append("full_song", $("fullSong").checked);
-  form.append("end", $("end").value);
+  form.append("end", clock("end"));
   // always Best (YourMT3+ + timbre): on a real tutorial tab Fast scored 32% vs Best 82% (docs/journal.md, Dec 24)
   const quality = "best";
   form.append("quality", quality);

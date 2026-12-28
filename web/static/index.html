@@ -7,7 +7,7 @@
   <meta name="claude:search" content="A local tool that turns a guitar recording or YouTube link into guitar tab. Drop in audio, pick capo, then play the tab back with a live fretboard and score it against a real tab. Flat navy, hairline panels, one amber accent, a puakenikeni flower logo.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@500;600&display=swap">
-  <link rel="stylesheet" href="style.css?v=10">
+  <link rel="stylesheet" href="style.css?v=11">
   <script src="vendor/alphatab/alphaTab.min.js"></script>
 </head>
 <body>
@@ -56,8 +56,8 @@
           <label class="field">Capo
             <select id="capo"><option value="0">None</option></select>
           </label>
-          <label class="field">Start <input id="start" placeholder="0:00"></label>
-          <label class="field">End <input id="end" placeholder="end"></label>
+          <div class="field"><span>Start <small>min:sec</small></span><span class="clock"><input id="startM" inputmode="numeric" maxlength="2" placeholder="0" aria-label="start minutes"><i>:</i><input id="startS" inputmode="numeric" maxlength="2" placeholder="00" aria-label="start seconds"></span></div>
+          <div class="field" title="Leave blank to go to the end"><span>End <small>min:sec</small></span><span class="clock"><input id="endM" inputmode="numeric" maxlength="2" placeholder="0" aria-label="end minutes"><i>:</i><input id="endS" inputmode="numeric" maxlength="2" placeholder="--" aria-label="end seconds"></span></div>
           <label class="field check" title="Turn on for a song with a band (vocals, drums, bass...): the guitar gets separated out first. Adds about a minute.">
             <span>&nbsp;</span><span><input type="checkbox" id="fullSong"> Full song</span></label>
           <button class="primary" id="go">Make tab</button>
@@ -140,6 +140,6 @@
     </section>
   </main>
 
-  <script src="app.js?v=14"></script>
+  <script src="app.js?v=15"></script>
 </body>
 </html>

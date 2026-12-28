@@ -7,12 +7,11 @@
   <meta name="claude:search" content="A local tool that turns a guitar recording or YouTube link into guitar tab. Drop in audio, pick capo, then play the tab back with a live fretboard and score it against a real tab. Flat navy, hairline panels, one amber accent, a puakenikeni flower logo.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@500;600&display=swap">
-  <link rel="stylesheet" href="style.css?v=8">
+  <link rel="stylesheet" href="style.css?v=9">
   <script src="vendor/alphatab/alphaTab.min.js"></script>
 </head>
 <body>
   <header class="hero">
-    <svg id="neck" aria-hidden="true"></svg>
     <div class="hero-in">
       <div class="brand">
         <svg class="flower" viewBox="-20 -20 40 40" aria-hidden="true">
@@ -25,16 +24,14 @@
           </g>
           <circle r="2.6" fill="#e48a1f"/>
         </svg>
-        Tab generator
+        <span>Tab generator</span>
       </div>
-      <h1>Turn a recording into tab you can play.</h1>
-      <p class="lede">It listens for the notes, then picks the string and fret a real hand would use.</p>
 
       <section class="panel" id="input">
         <label class="drop" id="drop">
           <input type="file" id="file" accept="audio/*,video/*" hidden>
           <span class="drop-main" id="dropText">Drop a recording here</span>
-          <span class="drop-sub">or click to browse · .m4a .mp3 .wav .mov</span>
+          <span class="drop-sub">or click to pick a file</span>
         </label>
         <div class="rec-row">
           <button class="ghost rec" id="rec" title="Record from this Mac's microphone"><i class="rec-dot"></i><span id="recLabel">Record from mic</span></button>
@@ -119,19 +116,17 @@
     </section>
 
     <section class="band hidden" id="check">
-      <div class="head"><h2>How close was it?</h2></div>
+      <div class="head"><h2>Check it</h2></div>
       <div class="check-grid">
         <div>
-          <p class="hint">Paste the tab you actually played: six lines like <code>e|--0--1--|</code>, written out in full.</p>
           <textarea id="truth" spellcheck="false" placeholder="e|-----0-------0---|&#10;B|---1---1-------1-|&#10;G|-2-------2-------|&#10;D|-----------------|&#10;A|-----------------|&#10;E|-----------------|"></textarea>
           <button class="primary" id="score">Score it</button>
         </div>
-        <div class="stats" id="stats"><p class="empty">Your score shows up here, and every note on the tab turns green, red or grey.</p></div>
+        <div class="stats" id="stats"><p class="empty">Paste the real tab to score it.</p></div>
       </div>
     </section>
   </main>
 
-  <footer>Runs on your computer · YourMT3+ hears the notes · a dynamic-programming optimizer picks the strings and frets</footer>
-  <script src="app.js?v=12"></script>
+  <script src="app.js?v=13"></script>
 </body>
 </html>

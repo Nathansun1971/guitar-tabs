@@ -310,33 +310,6 @@ function draw() {
 }
 window.addEventListener("resize", () => data && draw());
 
-// ---------- hero picture: a fretboard, frets placed by the real fret rule ----------
-function drawNeck() {
-  const svg = $("neck"), W = svg.clientWidth, H = svg.clientHeight;
-  if (!W) return;
-  const wide = W >= 1000;  // wide: neck sits right of the text; narrow: no room, so no picture
-  if (!wide) { svg.innerHTML = ""; return; }
-  const h = Math.min(H * 0.4, 260), top = wide ? H * 0.3 : 8, nut = wide ? Math.max(W * 0.6, 770) : W * 0.12, L = (W - nut) * 2.05;  // scale length
-  const fx = (n) => nut + L * (1 - 2 ** (-n / 12));   // fret n sits at L(1 - 2^(-n/12)) from the nut
-  const sy = (s) => top + h * (0.1 + 0.8 * (5 - s) / 5);
-  // line art: a slightly lighter navy board, hairline frets, light strings; the one accent marks the finger dots
-  let g = `<rect x="${nut}" y="${top}" width="${W}" height="${h}" rx="6" fill="#111d31" stroke="rgba(148,178,220,.12)"/>`;
-  g += `<rect x="${nut - 8}" y="${top - 2}" width="6" height="${h + 4}" rx="2" fill="#a3b1c6"/>`;  // nut
-  for (const n of [3, 5, 7, 9, 15, 17]) g += `<circle cx="${(fx(n - 1) + fx(n)) / 2}" cy="${top + h / 2}" r="${h * 0.035}" fill="#25344f"/>`;
-  for (const dy of [-0.2, 0.2]) g += `<circle cx="${(fx(11) + fx(12)) / 2}" cy="${top + h * (0.5 + dy)}" r="${h * 0.035}" fill="#25344f"/>`;
-  for (let n = 1; n <= 20; n++) g += `<line x1="${fx(n)}" y1="${top}" x2="${fx(n)}" y2="${top + h}" stroke="#2c3d5a" stroke-width="2"/>`;
-  for (let s = 0; s < 6; s++) g += `<line x1="${nut - 8}" y1="${sy(s)}" x2="${W}" y2="${sy(s)}" stroke="#8d9bb2" stroke-width="${STRING_W[s]}" opacity=".7"/>`;
-  // a G major shape near the nut, the way the tab view draws finger dots
-  for (const [s, f] of [[0, 3], [1, 2], [5, 3]]) {
-    const x = (fx(f - 1) + fx(f)) / 2, y = sy(s);
-    g += `<circle cx="${x}" cy="${y}" r="${h * 0.07}" fill="#f1b24a"/>`
-      + `<text x="${x}" y="${y + 1}" fill="#1d1405" font-family="JetBrains Mono, monospace" font-weight="600" font-size="${h * 0.075}" text-anchor="middle" dominant-baseline="central">${f}</text>`;
-  }
-  svg.innerHTML = g;
-}
-drawNeck();
-window.addEventListener("resize", drawNeck);
-document.fonts?.ready.then(drawNeck);
 
 const NOTE = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
 function noteName(m) { return NOTE[m % 12] + (Math.floor(m / 12) - 1); }

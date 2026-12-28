@@ -29,7 +29,7 @@ Everything runs on your own computer; no account, no cloud AI. A 30 s clip takes
 
 ```
 git pull
-./setup.sh     # quick when nothing new needs downloading
+./setup.sh     # a couple of minutes when the models are already downloaded
 ```
 
 ## Command line

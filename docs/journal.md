@@ -983,3 +983,11 @@ whether a big feature is worth building *before* building it.
   Demucs model downloads. `run.sh` starts the server and opens the browser.
 - **Test like a stranger:** clone into an empty folder, run setup.sh from zero, make a tab. (A setup that only
   works on the machine that wrote it is the classic way these fail.)
+
+## Dec 27: Redesign: why the app looked "vibe coded", and the fix
+- **What made it look generated:** too many effects all at once: glowing dots, gradient backgrounds, a fake wood grain, 3 fonts (a condensed display font, Inter and a monospace font) and 5+ accent colors. Each one alone is fine; together they compete, and nothing stands out.
+- **The fix is subtraction.** Took discipline from Linear (flat dark panels with 1-pixel faint borders, pill-shaped grey buttons, one font) and a music feel from Moises (a big *light-weight* headline, one bright color only on the main button). Kept my navy and the puakenikeni flower.
+- **One accent rule:** amber now means only "do this / playing now": the Make tab button, play button, playback cursor, lit finger dots. Green/red/grey stay because they carry meaning (scoring).
+- **Hide the rarely used:** "Lowest fret you press", "Hand stays there" and "Percussive hits" moved under *More options*. The main row is just capo, start/end, full song, Make tab.
+- **Design tokens:** all colors live as CSS variables at the top of `style.css` (`--bg`, `--surface`, `--ink`, `--accent`...), so a color is changed in one place.
+- Sheet (alphaTab) now draws light-on-navy and uses Inter; the PDF switches back to black on white for printing.

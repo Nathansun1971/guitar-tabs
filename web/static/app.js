@@ -133,6 +133,16 @@ $("go").addEventListener("click", async () => {
 });
 
 // ---------- sheet view: a real tab with rhythm, drawn by alphaTab from the server's alphaTex ----------
+function setPlayIcon(on) {  // pause bars while playing, a triangle otherwise
+  $("play").innerHTML = on ? '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2.5 1.5h3.2v11H2.5zM8.3 1.5h3.2v11H8.3z"/></svg>' : '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3 1.5v11l9.5-5.5z"/></svg>';
+  $("play").setAttribute("aria-label", on ? "Pause" : "Play");
+}
+
+// sheet colours: light ink on the navy panel; PDF/print goes back to black on white
+const SHEET_DARK = { mainGlyphColor: "#e9eef6", secondaryGlyphColor: "#a3b1c6", scoreInfoColor: "#e9eef6",
+  staffLineColor: "#33445f", barSeparatorColor: "#56688a", barNumberColor: "#7d8ca3" };
+const SHEET_PRINT = { mainGlyphColor: "#000000", secondaryGlyphColor: "#666666", scoreInfoColor: "#000000",
+  staffLineColor: "#a5a5a5", barSeparatorColor: "#222222", barNumberColor: "#c80000" };
 let at = null;
 function renderSheet() {
   $("gp").disabled = $("pdf").disabled = !data.alphatex;
@@ -140,7 +150,7 @@ function renderSheet() {
   if (!at) {
     at = new alphaTab.AlphaTabApi($("sheet"), {
       core: { fontDirectory: "vendor/alphatab/font/", useWorkers: false },
-      display: { staveProfile: alphaTab.StaveProfile.Tab, scale: 0.95 },
+      display: { staveProfile: alphaTab.StaveProfile.Tab, scale: 0.95, resources: SHEET_DARK },
       // alphaTab's own player: plays the written tab at ONE steady tempo with a guitar soundfont + a cursor on the sheet
       player: {
         enablePlayer: true, enableCursor: true, enableUserInteraction: true,
@@ -149,7 +159,7 @@ function renderSheet() {
       },
     });
     at.playerStateChanged.on((e) => {  // 0 = paused/stopped (incl. the end of the song), 1 = playing
-      if (mode === "sheet" && e.state === 0 && playing) { playing = false; mode = null; $("play").textContent = "▶"; }
+      if (mode === "sheet" && e.state === 0 && playing) { playing = false; mode = null; setPlayIcon(false); }
     });
     at.playerPositionChanged.on((e) => {  // alphaTab playing: tick -> beat -> recording seconds, for the fretboard
       if (mode !== "sheet") return;
@@ -159,6 +169,10 @@ function renderSheet() {
     // rhythm stems under the fret numbers (the point of this view); no loudness marks (we don't detect dynamics)
     at.settings.notation.rhythmMode = alphaTab.TabRhythmMode?.ShowWithBars ?? 2;
     at.settings.notation.elements.set(alphaTab.NotationElement.EffectDynamics, false);
+    // Inter for every text alphaTab draws (title, effects, fret numbers) instead of its Georgia/Arial defaults
+    const res = at.settings.display.resources, inter = (f) => new f.constructor("Inter, sans-serif", f.size, f.style, f.weight);
+    for (const [k, f] of res.elementFonts) res.elementFonts.set(k, inter(f));
+    if (res.tablatureFont) res.tablatureFont = inter(res.tablatureFont);
     at.updateSettings();
     at.renderFinished.on(() => {
       collectSheetBeats();
@@ -201,7 +215,7 @@ $("gp").addEventListener("click", () => {
 });
 
 $("pdf").addEventListener("click", () => {
-  if (at && at.score) at.print();  // alphaTab opens a print-ready page; pick "Save as PDF" in the print dialog
+  if (at && at.score) at.print(undefined, { display: { resources: SHEET_PRINT } });  // a print-ready page; "Save as PDF" in the dialog
 });
 
 // ---------- tab drawing ----------
@@ -300,25 +314,23 @@ window.addEventListener("resize", () => data && draw());
 function drawNeck() {
   const svg = $("neck"), W = svg.clientWidth, H = svg.clientHeight;
   if (!W) return;
-  const wide = W >= 1000;  // wide: neck sits right of the text; narrow: faint strip behind it
+  const wide = W >= 1000;  // wide: neck sits right of the text; narrow: no room, so no picture
+  if (!wide) { svg.innerHTML = ""; return; }
   const h = Math.min(H * 0.4, 260), top = wide ? H * 0.3 : 8, nut = wide ? Math.max(W * 0.6, 770) : W * 0.12, L = (W - nut) * 2.05;  // scale length
-  svg.style.opacity = wide ? 1 : 0.22;
   const fx = (n) => nut + L * (1 - 2 ** (-n / 12));   // fret n sits at L(1 - 2^(-n/12)) from the nut
   const sy = (s) => top + h * (0.1 + 0.8 * (5 - s) / 5);
-  let g = `<defs><linearGradient id="wd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b2419"/><stop offset="1" stop-color="#24150f"/></linearGradient>
-    <linearGradient id="fw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e8e2d6"/><stop offset="1" stop-color="#8f877a"/></linearGradient></defs>`;
-  g += `<rect x="${nut - 6}" y="${top + h + 14}" width="${W}" height="18" fill="#000" opacity=".25"/>`;  // shadow
-  g += `<rect x="${nut}" y="${top}" width="${W}" height="${h}" fill="url(#wd)"/>`;
-  g += `<rect x="${nut - 10}" y="${top - 2}" width="10" height="${h + 4}" rx="2" fill="#efe4cc"/>`;  // bone nut
-  for (const n of [3, 5, 7, 9, 15, 17]) g += `<circle cx="${(fx(n - 1) + fx(n)) / 2}" cy="${top + h / 2}" r="${h * 0.045}" fill="#e9dcc3" opacity=".8"/>`;
-  for (const dy of [-0.2, 0.2]) g += `<circle cx="${(fx(11) + fx(12)) / 2}" cy="${top + h * (0.5 + dy)}" r="${h * 0.045}" fill="#e9dcc3" opacity=".8"/>`;
-  for (let n = 1; n <= 20; n++) g += `<rect x="${fx(n) - 2}" y="${top}" width="4" height="${h}" fill="url(#fw)"/>`;
-  for (let s = 0; s < 6; s++) g += `<line x1="${nut - 10}" y1="${sy(s)}" x2="${W}" y2="${sy(s)}" stroke="#d9d0c0" stroke-width="${STRING_W[s] * 1.3}" opacity=".85"/>`;
+  // line art: a slightly lighter navy board, hairline frets, light strings; the one accent marks the finger dots
+  let g = `<rect x="${nut}" y="${top}" width="${W}" height="${h}" rx="6" fill="#111d31" stroke="rgba(148,178,220,.12)"/>`;
+  g += `<rect x="${nut - 8}" y="${top - 2}" width="6" height="${h + 4}" rx="2" fill="#a3b1c6"/>`;  // nut
+  for (const n of [3, 5, 7, 9, 15, 17]) g += `<circle cx="${(fx(n - 1) + fx(n)) / 2}" cy="${top + h / 2}" r="${h * 0.035}" fill="#25344f"/>`;
+  for (const dy of [-0.2, 0.2]) g += `<circle cx="${(fx(11) + fx(12)) / 2}" cy="${top + h * (0.5 + dy)}" r="${h * 0.035}" fill="#25344f"/>`;
+  for (let n = 1; n <= 20; n++) g += `<line x1="${fx(n)}" y1="${top}" x2="${fx(n)}" y2="${top + h}" stroke="#2c3d5a" stroke-width="2"/>`;
+  for (let s = 0; s < 6; s++) g += `<line x1="${nut - 8}" y1="${sy(s)}" x2="${W}" y2="${sy(s)}" stroke="#8d9bb2" stroke-width="${STRING_W[s]}" opacity=".7"/>`;
   // a G major shape near the nut, the way the tab view draws finger dots
   for (const [s, f] of [[0, 3], [1, 2], [5, 3]]) {
     const x = (fx(f - 1) + fx(f)) / 2, y = sy(s);
-    g += `<circle cx="${x}" cy="${y}" r="${h * 0.075}" fill="#f2b544" style="filter:drop-shadow(0 0 10px rgba(242,181,68,.8))"/>`
-      + `<text x="${x}" y="${y + 1}" fill="#2a1708" font-family="JetBrains Mono, monospace" font-weight="700" font-size="${h * 0.08}" text-anchor="middle" dominant-baseline="central">${f}</text>`;
+    g += `<circle cx="${x}" cy="${y}" r="${h * 0.07}" fill="#f1b24a"/>`
+      + `<text x="${x}" y="${y + 1}" fill="#1d1405" font-family="JetBrains Mono, monospace" font-weight="600" font-size="${h * 0.075}" text-anchor="middle" dominant-baseline="central">${f}</text>`;
   }
   svg.innerHTML = g;
 }
@@ -440,7 +452,7 @@ function play() {
     at.playbackSpeed = speed();
     at.play();
     playing = true;
-    $("play").textContent = "❚❚";
+    setPlayIcon(true);
     return;
   }
   const from = loop && (pos < loop[0] || pos >= loop[1]) ? loop[0] : pos;
@@ -483,7 +495,7 @@ function play() {
     }
   }
   playing = true;
-  $("play").textContent = "❚❚";
+  setPlayIcon(true);
 }
 
 // the sheet's beats in time order, with where alphaTab drew them (rebuilt after every render)
@@ -517,7 +529,7 @@ function stop() {
   synthNodes = [];
   playing = false;
   mode = null;
-  $("play").textContent = "▶";
+  setPlayIcon(false);
 }
 
 function seek(t) {
@@ -594,17 +606,16 @@ function liveGeometry() {
 }
 function drawLiveNeck() {
   const { svg, W, H, nut, fx, sy } = liveGeometry();
-  let g = `<defs><linearGradient id="lw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a2c1c"/><stop offset="1" stop-color="#2b170e"/></linearGradient></defs>`;
-  g += `<rect x="${nut}" y="4" width="${W - nut - 4}" height="${H - 8}" rx="4" fill="url(#lw)"/>`;  // rosewood board
-  g += `<rect x="${nut - 6}" y="2" width="6" height="${H - 4}" rx="2" fill="#efe4cc"/>`;  // nut
-  for (const n of [3, 5, 7, 9, 15]) if (n <= LIVE_FRETS) g += `<circle cx="${(fx(n - 1) + fx(n)) / 2}" cy="${H / 2}" r="4" fill="#e9dcc3" opacity=".55"/>`;
-  for (const dy of [-0.22, 0.22]) g += `<circle cx="${(fx(11) + fx(12)) / 2}" cy="${H * (0.5 + dy)}" r="4" fill="#e9dcc3" opacity=".55"/>`;
+  let g = `<rect x="${nut}" y="4" width="${W - nut - 4}" height="${H - 8}" rx="6" fill="#142139"/>`;  // board
+  g += `<rect x="${nut - 5}" y="2" width="4" height="${H - 4}" rx="2" fill="#a3b1c6"/>`;  // nut
+  for (const n of [3, 5, 7, 9, 15]) if (n <= LIVE_FRETS) g += `<circle cx="${(fx(n - 1) + fx(n)) / 2}" cy="${H / 2}" r="3.5" fill="#25344f"/>`;
+  for (const dy of [-0.22, 0.22]) g += `<circle cx="${(fx(11) + fx(12)) / 2}" cy="${H * (0.5 + dy)}" r="3.5" fill="#25344f"/>`;
   for (let n = 1; n <= LIVE_FRETS; n++) {
-    g += `<rect x="${fx(n) - 1.5}" y="4" width="3" height="${H - 8}" fill="#b8b0a2"/>`;
-    if ([3, 5, 7, 9, 12, 15].includes(n)) g += `<text x="${(fx(n - 1) + fx(n)) / 2}" y="${H}" fill="#9db1c9" font-size="9" font-family="JetBrains Mono, monospace" text-anchor="middle">${n}</text>`;
+    g += `<line x1="${fx(n)}" y1="4" x2="${fx(n)}" y2="${H - 4}" stroke="#2c3d5a" stroke-width="1.5"/>`;
+    if ([3, 5, 7, 9, 12, 15].includes(n)) g += `<text x="${(fx(n - 1) + fx(n)) / 2}" y="${H}" fill="#7d8ca3" font-size="9" font-family="JetBrains Mono, monospace" text-anchor="middle">${n}</text>`;
   }
-  for (let s = 0; s < 6; s++) g += `<line x1="${nut - 6}" y1="${sy(s)}" x2="${W - 4}" y2="${sy(s)}" stroke="#d9d0c0" stroke-width="${STRING_W[s]}" opacity=".85"/>`
-    + `<text x="4" y="${sy(s) + 4}" fill="#9db1c9" font-size="11" font-weight="600" font-family="JetBrains Mono, monospace">${NAMES[s]}</text>`;
+  for (let s = 0; s < 6; s++) g += `<line x1="${nut - 5}" y1="${sy(s)}" x2="${W - 4}" y2="${sy(s)}" stroke="#8d9bb2" stroke-width="${STRING_W[s]}" opacity=".7"/>`
+    + `<text x="4" y="${sy(s) + 4}" fill="#7d8ca3" font-size="11" font-weight="500" font-family="JetBrains Mono, monospace">${NAMES[s]}</text>`;
   g += `<g id="liveDots"></g>`;
   svg.innerHTML = g;
   liveKey = "";
@@ -633,9 +644,9 @@ function showLive(t) {
     const age = Math.max(0, t - T(n)), op = Math.max(0.35, 1 - age / HOLD);
     const x = n.fret === 0 ? nut - 16 : (fx(n.fret - 1) + fx(n.fret)) / 2, y = sy(n.string);
     g += n.fret === 0
-      ? `<circle cx="${x}" cy="${y}" r="8" fill="none" stroke="#f2b544" stroke-width="2.5" opacity="${op}"/>`
-      : `<g opacity="${op}"><circle cx="${x}" cy="${y}" r="11" fill="#f2b544" style="filter:drop-shadow(0 0 8px rgba(242,181,68,.85))"/>`
-        + `<text x="${x}" y="${y + 0.5}" fill="#2a1708" font-size="11" font-weight="700" font-family="JetBrains Mono, monospace" text-anchor="middle" dominant-baseline="central">${n.fret}</text></g>`;
+      ? `<circle cx="${x}" cy="${y}" r="8" fill="none" stroke="#f1b24a" stroke-width="2" opacity="${op}"/>`
+      : `<g opacity="${op}"><circle cx="${x}" cy="${y}" r="10" fill="#f1b24a"/>`
+        + `<text x="${x}" y="${y + 0.5}" fill="#1d1405" font-size="11" font-weight="600" font-family="JetBrains Mono, monospace" text-anchor="middle" dominant-baseline="central">${n.fret}</text></g>`;
   }
   dots.innerHTML = g;
 }

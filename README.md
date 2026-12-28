@@ -25,6 +25,13 @@ cd guitar-tabs
 
 Everything runs on your own computer; no account, no cloud AI. A 30 s clip takes about a minute on an M-series Mac.
 
+**Get the latest version** (I keep improving it):
+
+```
+git pull
+./setup.sh     # quick when nothing new needs downloading
+```
+
 ## Command line
 
 ```

@@ -31,17 +31,49 @@ for (const seg of document.querySelectorAll(".seg")) {
   });
 }
 
+// sliding pill: each segmented control draws one highlight that glides to whichever button has .on
+function slide(seg) {
+  const b = seg.querySelector("button.on");
+  if (!b || !b.offsetWidth) return;
+  seg.style.setProperty("--x", b.offsetLeft + "px");
+  seg.style.setProperty("--w", b.offsetWidth + "px");
+  requestAnimationFrame(() => seg.classList.add("ready"));  // no glide on the very first placement
+}
+for (const seg of document.querySelectorAll(".seg")) {
+  new MutationObserver(() => slide(seg)).observe(seg, { subtree: true, attributeFilter: ["class"] });
+  new ResizeObserver(() => slide(seg)).observe(seg);  // also fires when a hidden toolbar first shows
+}
+
+// the flower turns slowly, and spins up while the tab is being made
+const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const spin = still ? null : document.querySelector(".flower").animate(
+  [{ transform: "rotate(0deg)" }, { transform: "rotate(360deg)" }], { duration: 24000, iterations: Infinity });
+function busy(on) {
+  document.body.classList.toggle("busy", on);
+  if (!spin) return;
+  const from = spin.playbackRate, to = on ? 10 : 1, t0 = performance.now();
+  const step = (now) => {  // ease the speed change over 0.8 s instead of jumping
+    const k = Math.min(1, (now - t0) / 800);
+    spin.updatePlaybackRate(from + (to - from) * (1 - (1 - k) ** 3));
+    if (k < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
 const drop = $("drop");
 function pick(file) {
   selectedFile = file;
   if (!file || !file.recorded) $("preview").classList.add("hidden");
-  $("dropText").textContent = file ? file.name : "Drop an audio or video file here";
+  $("dropText").textContent = file ? file.name : "Drop a recording here";
   drop.classList.toggle("has", !!file);
+  if (file && !still) document.querySelector(".guitar").animate(  // a little hop: got it
+    [{ transform: "rotate(-24deg)" }, { transform: "translateY(-6px) rotate(-10deg)" }, { transform: "rotate(-24deg)" }],
+    { duration: 420, easing: "cubic-bezier(.22, 1, .36, 1)" });
   if (file) $("url").value = "";
 }
 $("file").addEventListener("change", (e) => pick(e.target.files[0]));
 drop.addEventListener("dragover", (e) => { e.preventDefault(); drop.classList.add("over"); });
-drop.addEventListener("dragleave", () => drop.classList.remove("over"));
+drop.addEventListener("dragleave", (e) => { if (!drop.contains(e.relatedTarget)) drop.classList.remove("over"); });
 drop.addEventListener("drop", (e) => { e.preventDefault(); drop.classList.remove("over"); pick(e.dataTransfer.files[0]); });
 $("url").addEventListener("input", () => { if ($("url").value) pick(null); });
 
@@ -111,6 +143,7 @@ $("go").addEventListener("click", async () => {
   form.append("quality", quality);
   stop();
   $("go").disabled = true;
+  busy(true);
   const t0 = Date.now();
   const tick = () => setStatus(`<span class="spinner"></span>Listening and picking strings… ${Math.round((Date.now() - t0) / 1000)} s`
     + ($("fullSong").checked ? " (full song: separating the guitar first, a couple of minutes)" : " (about a minute)"));
@@ -129,6 +162,7 @@ $("go").addEventListener("click", async () => {
   } finally {
     clearInterval(timer);
     $("go").disabled = false;
+    busy(false);
   }
 });
 
@@ -223,7 +257,7 @@ function showResult() {
   $("result").classList.remove("hidden");
   $("check").classList.remove("hidden");
   $("legend").classList.add("hidden");
-  $("stats").innerHTML = `<p class="empty">Your score shows up here, and every note on the tab turns green, red or grey.</p>`;
+  $("stats").innerHTML = `<p class="empty">Paste the real tab to score it.</p>`;
   $("meta").textContent = `${data.full_song ? "Full song · " : ""}${data.quality === "best" ? "Best" : "Fast"} · capo ${data.capo || "none"}` + (data.bpm ? ` · ~${data.bpm} BPM` : "");
   $("audio").src = data.audio;
   $("videoBox").classList.toggle("hidden", !data.video);

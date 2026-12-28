@@ -35,15 +35,26 @@ body { background: var(--bg); color: var(--ink); font: 15px/1.55 var(--sans); mi
 .hero { min-height: 100vh; display: grid; place-items: center; padding: 40px max(5vw, 16px); }
 .hero-in { width: 100%; max-width: 560px; display: grid; gap: 28px; }
 .brand { display: grid; justify-items: center; gap: 12px; font-weight: 500; font-size: 22px; letter-spacing: -.02em; }
-.flower { width: 56px; height: 56px; animation: bloom 16s linear infinite; }
-@keyframes bloom { to { transform: rotate(360deg); } }
+.flower { width: 56px; height: 56px; }
+.tagline { margin: -16px 0 0; text-align: center; color: var(--ink-2); font-size: 15px; }
+.byline { position: absolute; top: 18px; right: max(3vw, 16px); z-index: 2; color: var(--ink-3); font-size: 13px; text-decoration: none;
+  padding: 4px 10px; border-radius: 999px; transition: color .15s var(--ease), background .15s var(--ease); }
+.byline:hover { color: var(--ink); background: rgba(255, 255, 255, .05); }
 .hero:has(~ main .band:not(.hidden)) { min-height: auto; padding-bottom: 8px; }
 
 .panel { padding: 20px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); }
-.drop { display: grid; place-items: center; gap: 4px; text-align: center; cursor: pointer; padding: 28px 16px;
-  border: 1px dashed var(--line-2); border-radius: 10px; transition: background .2s var(--ease), border-color .2s var(--ease); }
-.drop:hover, .drop.over { background: var(--raised); border-color: var(--ink-3); }
-.drop.has { border-style: solid; border-color: var(--line-2); background: var(--raised); }
+.drop { display: grid; place-items: center; gap: 4px; text-align: center; cursor: pointer; padding: 22px 16px 24px;
+  border: 1px solid var(--line); border-radius: 12px; background: var(--raised);
+  transition: background .25s var(--ease), border-color .25s var(--ease), box-shadow .25s var(--ease); }
+.drop:hover { border-color: var(--line-2); }
+.drop.over { border-color: rgba(241, 178, 74, .6); background: #1a2640; box-shadow: 0 0 0 4px rgba(241, 178, 74, .1); }
+.drop.has { border-color: var(--line-2); }
+.guitar { width: 34px; height: 74px; margin-bottom: 6px; transform: rotate(-24deg); transition: transform .45s cubic-bezier(.22, 1, .36, 1); }
+.drop:hover .guitar { transform: rotate(-16deg); }
+.drop.over .guitar { transform: translateY(-4px) rotate(-6deg) scale(1.08); }
+.strings { transform-box: fill-box; transform-origin: center; }
+.drop.over .strings, .busy .strings { animation: strum .09s linear infinite alternate; }
+@keyframes strum { from { transform: translateX(-.35px); } to { transform: translateX(.35px); } }
 .drop-main { font-weight: 500; font-size: 15px; }
 .drop-sub { color: var(--ink-3); font-size: 13px; }
 
@@ -52,8 +63,15 @@ input.text, .field input, .field select, textarea {
   border-radius: 8px; padding: 0 12px; min-height: 40px; transition: border-color .15s var(--ease);
 }
 input.text:hover, .field input:hover, .field select:hover, textarea:hover { border-color: var(--line-2); }
+input.text:focus, .field input:focus, .field select:focus, textarea:focus { outline: none; border-color: rgba(241, 178, 74, .55); box-shadow: 0 0 0 3px rgba(241, 178, 74, .12); }
+.field select { appearance: none; -webkit-appearance: none; padding-right: 30px; cursor: pointer;
+  background: var(--raised) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' fill='none' stroke='%23a3b1c6' stroke-width='1.5'%3E%3Cpath d='M1 1l4 4 4-4'/%3E%3C/svg%3E") no-repeat right 12px center; }
+input, select, textarea, button { transition-property: border-color, box-shadow, background, color, transform; transition-duration: .15s; transition-timing-function: var(--ease); }
 input.text { width: 100%; margin-top: 12px; }
-.rec-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 12px; }
+.rec-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+.rec-row input.text { flex: 1; margin: 0; }
+.rec-row .meter, .rec-row #preview { flex-basis: 100%; }
+.rec { min-height: 40px !important; }
 .rec { display: inline-flex; align-items: center; gap: 8px; }
 .rec-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--wrong); }
 .rec.on { border-color: var(--wrong); color: var(--wrong); }
@@ -68,7 +86,13 @@ input.text { width: 100%; margin-top: 12px; }
 .field input { width: 84px; }
 .field.inline { flex-direction: row; align-items: center; gap: 8px; }
 .field.check span:last-child { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; color: var(--ink); font-size: 14px; }
-.field.check input { width: 16px; height: 16px; min-height: 0; accent-color: var(--accent); }
+.field.check { cursor: pointer; }
+.field.check input, .sheet-opts input { appearance: none; -webkit-appearance: none; position: relative; width: 30px; height: 18px; min-height: 0; padding: 0; margin: 0;
+  border-radius: 999px; background: var(--selected); border: 1px solid var(--line-2); cursor: pointer; flex: none; }
+.field.check input::before, .sheet-opts input::before { content: ""; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%;
+  background: var(--ink-2); transition: transform .25s cubic-bezier(.22, 1, .36, 1), background .2s var(--ease); }
+.field.check input:checked, .sheet-opts input:checked { background: var(--accent); border-color: var(--accent); }
+.field.check input:checked::before, .sheet-opts input:checked::before { transform: translateX(12px); background: var(--accent-ink); }
 .more { width: 100%; }
 .more summary { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; color: var(--ink-2); font-size: 13px;
   list-style: none; padding: 4px 0; border-radius: 6px; }
@@ -78,13 +102,21 @@ input.text { width: 100%; margin-top: 12px; }
 .more[open] summary::before { transform: rotate(45deg); }
 .more summary:hover { color: var(--ink); }
 .more .options { margin-top: 8px; padding-top: 12px; border-top: 1px solid var(--line); }
+.more { interpolate-size: allow-keywords; }
+.more::details-content { height: 0; opacity: 0; overflow: clip;
+  transition: height .3s var(--ease), opacity .25s var(--ease), content-visibility .3s allow-discrete; }
+.more[open]::details-content { height: auto; opacity: 1; }
 
 /* segmented control: a pill track, the chosen option a lighter navy */
-.seg { display: inline-flex; background: var(--raised); border: 1px solid var(--line); border-radius: 999px; padding: 3px; }
+.seg { position: relative; display: inline-flex; background: var(--raised); border: 1px solid var(--line); border-radius: 999px; padding: 3px; }
+.seg::before { content: ""; position: absolute; top: 3px; bottom: 3px; left: 0; width: var(--w, 0); transform: translateX(var(--x, 0));
+  border-radius: 999px; background: var(--selected); box-shadow: inset 0 0 0 1px var(--line); }
+.seg.ready::before { transition: transform .3s cubic-bezier(.22, 1, .36, 1), width .3s cubic-bezier(.22, 1, .36, 1); }
+.seg button { position: relative; }
 .seg button { font: inherit; font-size: 14px; border: 0; background: none; color: var(--ink-2); padding: 0 14px; border-radius: 999px;
   cursor: pointer; min-height: 30px; transition: color .15s var(--ease), background .15s var(--ease); }
 .seg button:hover { color: var(--ink); }
-.seg button.on { background: var(--selected); color: var(--ink); font-weight: 500; box-shadow: inset 0 0 0 1px var(--line); }
+.seg button.on { color: var(--ink); }
 
 button.primary { font: 600 15px var(--sans); letter-spacing: -.01em; border: 0; border-radius: 999px; padding: 0 20px; min-height: 40px;
   cursor: pointer; background: var(--accent); color: var(--accent-ink); transition: background .15s var(--ease), transform .1s var(--ease); }
@@ -94,6 +126,7 @@ button.primary:active { transform: scale(.98); }
 button.primary:disabled { opacity: .55; cursor: wait; }
 button.ghost { font: inherit; font-size: 14px; color: var(--ink); background: rgba(255, 255, 255, .03); border: 1px solid var(--line);
   border-radius: 999px; padding: 0 14px; min-height: 34px; cursor: pointer; transition: background .15s var(--ease), border-color .15s var(--ease); }
+button.ghost:active, .seg button:active { transform: scale(.97); }
 button.ghost:hover { background: rgba(255, 255, 255, .07); border-color: var(--line-2); }
 button.ghost:disabled { opacity: .4; cursor: default; }
 button.ghost.on { background: var(--selected); border-color: var(--line-2); }
@@ -107,6 +140,11 @@ button.ghost.on { background: var(--selected); border-color: var(--line-2); }
 /* ---------- result + check ---------- */
 main { max-width: 1200px; margin: 0 auto; padding: 0 max(5vw, 16px); }
 .band { padding: 48px 0; }
+.band:not(.hidden) { animation: rise .5s cubic-bezier(.22, 1, .36, 1) both; }
+#check:not(.hidden) { animation-delay: .08s; }
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } }
+.status:not(:empty) { animation: fade .25s var(--ease); }
+@keyframes fade { from { opacity: 0; } }
 .band + .band { border-top: 1px solid var(--line); }
 .head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 20px; }
 h2 { font-weight: 500; font-size: 28px; line-height: 1.15; letter-spacing: -.02em; margin: 0; }
@@ -132,7 +170,6 @@ h2 { font-weight: 500; font-size: 28px; line-height: 1.15; letter-spacing: -.02e
 #sheet-wrap { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 14px 10px 6px; }
 .sheet-opts { font-size: 13px; padding: 0 8px 6px; color: var(--ink-2); }
 .sheet-opts label { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
-.sheet-opts input { accent-color: var(--accent); }
 #sheet { min-height: 120px; position: relative; }
 .sheet-cursor { position: absolute; width: 2px; background: var(--accent); border-radius: 1px; pointer-events: none; transition: left .06s linear; z-index: 5; }
 #sheet .at-cursor-bar { background: rgba(241, 178, 74, .06); }
@@ -189,4 +226,10 @@ textarea { width: 100%; min-height: 170px; padding: 10px 12px; font: 13px/1.45 v
 .chord-next { font: 500 13px var(--sans); color: var(--ink-3); }
 #liveNeck { width: 100%; height: 150px; display: block; }
 
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+/* reduced motion: nothing moves or spins; colour and fade feedback stays */
+@media (prefers-reduced-motion: reduce) {
+  .guitar, .drop:hover .guitar, .drop.over .guitar { transform: rotate(-24deg); transition: none; }
+  .drop.over .strings, .busy .strings, .rec.on .rec-dot { animation: none; }
+  .band:not(.hidden) { animation-name: fade; }
+  .seg.ready::before { transition: none; }
+}

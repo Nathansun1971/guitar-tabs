@@ -413,7 +413,7 @@ window.addEventListener("resize", () => data && draw());
 // ---------- the form is a panel over the wall: drag its edge to slide it either way ----------
 const NARROW = matchMedia("(max-width: 860px)");  // phones stack the two instead
 const SPLIT = 11 / 21;  // where it starts, as a share of the window
-let split = SPLIT, gliding = 0;
+let split = SPLIT, gliding = 0, keepFlower = null;
 function layoutPanel() {
   const w = $("start").clientWidth, x = split * w, min = Math.min(440, w * .5);
   if (!w) return;
@@ -424,6 +424,7 @@ function layoutPanel() {
   $("grip").classList.toggle("end", split > .99);
   $("grip").setAttribute("aria-valuenow", Math.round(split * 100));
   guitar3d?.setLeft(NARROW.matches ? 0 : x);
+  keepFlower?.(NARROW.matches ? w : x);
 }
 function slideTo(to) {  // glide to a resting place; the guitar gets a strum when it has the wall to itself
   cancelAnimationFrame(gliding);
@@ -484,12 +485,20 @@ import("./guitar3d.js?v=11").then(({ mountGuitar }) => {
   $("guitar").classList.add("ready");
 }).catch((e) => { console.warn("3D guitar unavailable, showing the picture instead:", e); $("guitar").classList.add("flat"); });
 
-// ---------- a puakenikeni that tags along behind the cursor. Stop, reach for it, and a page from a botany book opens. ----------
+// ---------- a puakenikeni that tags along behind the cursor, but only on the form's side: over the guitar it follows up and down. Stop, reach for it, and a page from a botany book opens. ----------
 {
   const flower = $("pua"), book = $("book"), LEASH = 64;  // px it keeps from the cursor
   const at = { x: 0, y: 0, a: 0 }, goal = { x: 0, y: 0 };
-  let raf = 0, last = 0, met = false;
+  let raf = 0, last = 0, met = false, edge = Infinity;  // edge = as far right as it may go
   const place = () => { flower.style.transform = `translate(${at.x}px, ${at.y}px) rotate(${at.a}deg)`; };
+  const wake = () => { if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); } };
+  const fence = (x) => Math.min(edge, Math.max(36, x));
+  keepFlower = (side) => {  // the panel's edge moved: push the flower along with it
+    edge = side - 46;
+    flower.inert = side < 1;
+    flower.style.left = met ? "" : `${side - 84}px`;
+    if (met) { goal.x = fence(goal.x); at.x = Math.min(at.x, edge); place(); wake(); }
+  };
   const frame = (t) => {
     const dt = Math.min(.05, (t - last) / 1000), k = 1 - Math.exp(-7 * dt), dx = (goal.x - at.x) * k, dy = (goal.y - at.y) * k;
     last = t; at.x += dx; at.y += dy; at.a += (dx + dy * .3) * .9;  // rolls the way it drifts
@@ -500,11 +509,11 @@ import("./guitar3d.js?v=11").then(({ mountGuitar }) => {
   };
   addEventListener("pointermove", (e) => {
     if (still || e.pointerType === "touch" || book.open || !$("start").clientWidth) return;
-    if (!met) { met = true; const r = flower.getBoundingClientRect(); at.x = goal.x = r.x + r.width / 2; at.y = goal.y = r.y + r.height / 2; flower.classList.add("free"); }
+    if (!met) { met = true; const r = flower.getBoundingClientRect(); at.x = goal.x = r.x + r.width / 2; at.y = goal.y = r.y + r.height / 2; flower.style.left = ""; flower.classList.add("free"); }
     const dx = e.clientX - goal.x, dy = e.clientY - goal.y, d = Math.hypot(dx, dy);
     if (d <= LEASH) return;  // close enough to touch: it waits for you
-    goal.x = e.clientX - dx / d * LEASH; goal.y = e.clientY - dy / d * LEASH;
-    if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); }
+    goal.x = fence(e.clientX - dx / d * LEASH); goal.y = e.clientY - dy / d * LEASH;
+    wake();
   });
   flower.addEventListener("click", async () => {
     if (!$("pages").children.length) {

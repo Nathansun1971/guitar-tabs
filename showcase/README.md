@@ -5,9 +5,10 @@ Everything for the project page on my site. Pick the length you need; every numb
 
 Files in this folder:
 - `pipeline.svg`: how it works, one picture (scales to any size)
-- `app-home.png`: the landing screen
-- `app-sheet.png`: generated tab with rhythm, H/P hammer-on marks and chord names
-- `app-timeline.png`: timeline view: every note where we heard it, plus the live fretboard
+- `home.jpg`: the landing screen
+- `player-vs-tab.gif`: the player's fingers above our tab, on a real jazz solo (GuitarSet, CC BY 4.0: credit it)
+- `scored.jpg`: timeline view with every note graded, on a funk solo (GuitarSet, CC BY 4.0: credit it)
+- `four-places.jpg`: one note, four places to play it
 
 Repo: https://github.com/Nathansun1971/guitar-tabs
 

@@ -2,7 +2,8 @@
 
     python3 tools/build_demo.py        # writes demo-site/, plain files that any free host can serve
 
-It copies web/static, swaps the upload form for a short intro, and adds the "how it works" part (web/demo/).
+It copies web/static, swaps the upload form for a short intro, plays the demo songs (tools/make_demo_songs.py) and adds
+the "how it works" part (web/demo/).
 The app's page stays the only source, so a change to the app shows up here after a rebuild.
 A video at web/demo/demo.mp4 is added above the example when it exists.
 """
@@ -30,6 +31,12 @@ def cut(text, start, end):
     return text[:i], text[i:j], text[j:]
 
 
+def swap(text, old, new):
+    """Replace something that must be there exactly once. Fails loudly if the page changed."""
+    assert text.count(old) == 1, f"expected one {old!r}, found {text.count(old)}"
+    return text.replace(old, new)
+
+
 def main():
     shutil.rmtree(OUT, ignore_errors=True)
     shutil.copytree(SRC, OUT)
@@ -38,6 +45,17 @@ def main():
     # app.js still looks up the form's inputs, so they stay in the page, hidden and switched off
     spare = form.replace('class="form" id="input"', 'id="spare" hidden inert')
     page = before + read(ADD, "hero.html") + spare + after
+    # the demo's own songs: a picker above the title, and the player's hand above ours
+    page = swap(page, '      <div class="head">', read(ADD, "songs.html") + '      <div class="head">')
+    page = swap(page, '          <svg id="liveNeck"', read(ADD, "real_neck.html") + '          <svg id="liveNeck"')
+    page = swap(page, 'notes playing now"></svg>\n', 'notes playing now"></svg>\n' + read(ADD, "match.html"))
+    page = swap(page, '      <audio id="audio"', read(ADD, "credit.html") + '      <audio id="audio"')
+    page = swap(page, 'title="The recording">Recording<', 'title="The real recording">Original<')
+    shutil.rmtree(os.path.join(OUT, "example"))
+    os.mkdir(os.path.join(OUT, "songs"))
+    for name in os.listdir(os.path.join(ADD, "songs")):
+        if name.endswith((".m4a", "S.md")) or name in ("jazz.json", "funk.json", "ballad.json"):
+            shutil.copy(os.path.join(ADD, "songs", name), os.path.join(OUT, "songs"))
     film = ""
     if os.path.exists(os.path.join(ADD, "demo.mp4")):
         shutil.copy(os.path.join(ADD, "demo.mp4"), OUT)
@@ -46,7 +64,7 @@ def main():
     page = page.replace("  </main>\n", "  </main>\n\n" + read(ADD, "how.html"), 1)
     write("index.html", page)
     write("style.css", read(SRC, "style.css") + read(ADD, "demo.css"))
-    write("app.js", read(SRC, "app.js") + read(ADD, "demo.js"))
+    write("app.js", swap(read(SRC, "app.js"), "example/greensleeves.json", "songs/jazz.json") + read(ADD, "demo.js"))
     print("Built demo-site/")
 
 

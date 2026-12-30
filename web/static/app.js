@@ -200,6 +200,7 @@ async function loadExample() {
     const example = await r.json();
     if (data) return;  // your own tab got here first
     data = example;
+    labels = example.labels || {};
     showResult();
   } catch (e) { console.warn("Couldn't load the example:", e); if (!data) { $("page").classList.add("hidden"); $("cue").classList.add("hidden"); } }
 }
@@ -314,8 +315,8 @@ function showResult() {
   $("title").textContent = data.title || "Your tab";
   $("legend").classList.add("hidden");
   $("stats").innerHTML = `<p class="empty">Paste the real tab on the left. You'll see how many notes were heard, and how many landed on the right string and fret.</p>`;
-  $("meta").textContent = [data.example && "Example, played by a synthesized guitar", data.full_song && "Guitar separated from the band",
-    data.capo ? `Capo ${data.capo}` : "No capo", data.bpm && `about ${data.bpm} BPM`, `${data.notes.length} notes`].filter(Boolean).join(" · ");
+  $("meta").textContent = [data.example && (data.about || "Example, played by a synthesized guitar"), data.full_song && "Guitar separated from the band",
+    data.capo ? `Capo ${data.capo}` : !data.about && "No capo", data.bpm && `about ${data.bpm} BPM`, !data.about && `${data.notes.length} notes`].filter(Boolean).join(" · ");
   $("audio").src = data.audio;
   $("videoBox").classList.toggle("hidden", !data.video);
   $("stage").classList.toggle("with-video", !!data.video);
@@ -890,15 +891,33 @@ function drawLiveNeck(el = $("liveNeck")) {  // a real piece of wood (photo: amb
   svg.innerHTML = g;
   liveKey = "";
 }
+function ringingAt(notes, at, t) {  // started before t, less than HOLD ago, and their string hasn't been played again since
+  const ringing = {};
+  for (const n of notes) {
+    if (n.hit || at(n) > t + 0.02 || t - at(n) > HOLD) continue;
+    if (!ringing[n.string] || at(n) >= at(ringing[n.string])) ringing[n.string] = n;
+  }
+  return Object.values(ringing);
+}
+const DOT = { right: "#8fd9b0", wrong: "#ff8475", extra: "#c3c8d2" };  // after a check against the real tab; plain cream before
+function fingerDots(ringing, at, t, { fx, sy, nut }, marks = {}) {
+  let g = "";
+  for (const n of ringing) {
+    const op = Math.max(0.65, 1 - Math.max(0, t - at(n)) / HOLD), status = marks[n.i]?.status, color = DOT[status] || "#f3dc9c";
+    // a fading dot sits on a solid disc, so the string never shows through the number
+    const x = n.fret === 0 ? nut - 16 : (fx(n.fret - 1) + fx(n.fret)) / 2, y = sy(n.string);
+    const shape = (r, look) => status === "wrong" ? `<rect x="${x - r}" y="${y - r}" width="${2 * r}" height="${2 * r}" rx="3" ${look}/>` : `<circle cx="${x}" cy="${y}" r="${r}" ${look}/>`;
+    g += n.fret === 0
+      ? shape(8, `fill="none" stroke="${color}" stroke-width="2" opacity="${op}"`)
+      : shape(12, `fill="#1b0f0a" opacity=".85"`) + `<g opacity="${op}">${shape(11, `fill="${color}"`)}`
+        + `<text x="${x}" y="${y + 0.5}" fill="#2c1a0e" font-size="13" font-weight="700" font-family="JetBrains Mono, monospace" text-anchor="middle" dominant-baseline="central">${n.fret}</text></g>`;
+  }
+  return g;
+}
 function showLive(t) {
   if (!data) return;
-  // ringing notes: started before t, less than HOLD ago, and their string hasn't been played again since
-  const ringing = {};
-  for (const n of shown()) {
-    if (n.hit || T(n) > t + 0.02 || t - T(n) > HOLD) continue;
-    if (!ringing[n.string] || T(n) >= T(ringing[n.string])) ringing[n.string] = n;
-  }
-  const key = Object.values(ringing).map((n) => n.i).sort().join(",");
+  const ringing = ringingAt(shown(), T, t);
+  const key = ringing.map((n) => n.i).sort().join(",");
   // chord name now / next
   const ch = (data.chords || []).filter((c) => (snap ? c.ts : c.ts) <= t + 0.02);
   const first = (data.chords || [])[0];  // before the first chord: already show it, so you can get your hand ready
@@ -908,19 +927,8 @@ function showLive(t) {
   $("chordNext").textContent = nxt ? `Next ${nxt.name}` : "";
   if (key === liveKey) return;
   liveKey = key;
-  const { fx, sy, nut } = liveGeometry(), dots = $("liveDots");
-  if (!dots) return;
-  let g = "";
-  for (const n of Object.values(ringing)) {
-    const age = Math.max(0, t - T(n)), op = Math.max(0.65, 1 - age / HOLD);
-    // a fading dot sits on a solid disc, so the string never shows through the number
-    const x = n.fret === 0 ? nut - 16 : (fx(n.fret - 1) + fx(n.fret)) / 2, y = sy(n.string);
-    g += n.fret === 0
-      ? `<circle cx="${x}" cy="${y}" r="8" fill="none" stroke="#f3dc9c" stroke-width="2" opacity="${op}"/>`
-      : `<circle cx="${x}" cy="${y}" r="12" fill="#1b0f0a" opacity=".85"/><g opacity="${op}"><circle cx="${x}" cy="${y}" r="11" fill="#f3dc9c"/>`
-        + `<text x="${x}" y="${y + 0.5}" fill="#2c1a0e" font-size="13" font-weight="700" font-family="JetBrains Mono, monospace" text-anchor="middle" dominant-baseline="central">${n.fret}</text></g>`;
-  }
-  dots.innerHTML = g;
+  const dots = $("liveDots");
+  if (dots) dots.innerHTML = fingerDots(ringing, T, t, liveGeometry(), labels);
 }
 window.addEventListener("resize", () => { if (data) { drawLiveNeck(); showLive(position()); } });
 

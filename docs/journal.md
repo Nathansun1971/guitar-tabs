@@ -1008,3 +1008,9 @@ whether a big feature is worth building *before* building it.
 - **Only controls get an outline.** If it has a border you can click it; if it's just text, you can't. Before, both looked the same.
 - **Two colors with jobs:** navy for the pages, brown only for real wood (the wall and the fretboard). Cream marks "do this" and "playing now".
 - **Photo rights:** the repo is public, so every picture in it needs a license. Both wood photos are CC0 (free for any use). The flower is a drawing until I have a photo I'm allowed to share.
+
+## Dec 30: Demo songs, tested fairly
+- **The problem:** our saved string model trained on GuitarSet, so showing it a GuitarSet song is like handing out last year's exam with the answers.
+- **Held-out test:** train it again without that player and without those songs, then let it pick the strings. YourMT3+ never saw chord progression 3 either, so all the songs come from there.
+- **Result on all 100 of those clips:** 86% of notes heard, 87% of those on the right string, 76% end to end (clip average).
+- **Cherry-picking:** the three songs on the page are above average (86-90%). That's fine only because the page gives the average too.

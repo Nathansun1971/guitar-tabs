@@ -32,3 +32,40 @@ $("copy").addEventListener("click", async () => {
   catch { getSelection().selectAllChildren($("cmd")); $("copy").textContent = "Press Cmd+C"; }
   setTimeout(() => { $("copy").textContent = "Copy"; }, 2000);
 });
+
+// the demo songs: pick one, hear the original or our tab, and see the player's hand above ours
+snap = false;  // both hands on the recording's own clock, so they can be compared note by note
+sheetSynth = () => false;  // "Our tab" keeps the player's timing too, so you can flip between the two mid-song
+$("songs").addEventListener("click", async (e) => {
+  const key = e.target.dataset.v;
+  if (!key || !data || key === data.id) return;
+  stop();
+  setLoop(false);
+  const r = await fetch(`songs/${key}.json`).catch(() => null);
+  if (!r?.ok || segValue("songs") !== key) return;  // offline, or they already picked another one
+  data = await r.json();
+  labels = data.labels;
+  showResult();
+});
+{
+  let was = false;
+  $("source").addEventListener("click", () => { was = playing; }, true);  // before the app's own handler stops the music
+  $("source").addEventListener("click", (e) => { if (was && e.target.dataset.v) play(); });
+
+  const neck = $("realNeck"), ours = showLive, at = (n) => n.t;
+  let key = "", drawn = null;
+  const board = () => {
+    drawLiveNeck(neck);
+    neck.innerHTML = neck.innerHTML.replace(/id="(\w+)"/g, 'id="real-$1"').replace(/url\(#(\w+)\)/g, "url(#real-$1)");
+    key = "";
+  };
+  showLive = (t) => {
+    ours(t);
+    if (!data?.real) return;
+    if (drawn !== neck.clientWidth) { drawn = neck.clientWidth; board(); }
+    const now = ringingAt(data.real, at, t), k = now.map((n) => n.i).join();
+    if (k === key) return;
+    key = k;
+    $("real-liveDots").innerHTML = fingerDots(now, at, t, liveGeometry(neck));
+  };
+}

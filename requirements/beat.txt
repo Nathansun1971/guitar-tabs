@@ -1,4 +1,4 @@
-beat-this @ https://github.com/CPJKU/beat_this/archive/main.zip#sha256=917267cf89f4bce6428dd42df988b4a07e37f992bd47c2a1f4c36ffead92dca0
+beat-this @ https://github.com/CPJKU/beat_this/archive/b95c8ab0c58c2d9fcfd40508ae8dffbc05ac4f5c.zip
 cffi==2.1.1
 einops==0.8.2
 filelock==4.6.1

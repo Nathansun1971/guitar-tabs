@@ -1008,3 +1008,10 @@ whether a big feature is worth building *before* building it.
 - **Only controls get an outline.** If it has a border you can click it; if it's just text, you can't. Before, both looked the same.
 - **Two colors with jobs:** navy for the pages, brown only for real wood (the wall and the fretboard). Cream marks "do this" and "playing now".
 - **Photo rights:** the repo is public, so every picture in it needs a license. Both wood photos are CC0 (free for any use). The flower is a drawing until I have a photo I'm allowed to share.
+
+## Dec 30: Why "works on my Mac" wasn't enough
+- **What happened:** installing from a fresh copy on Linux failed at the first step. My version list was saved from a Mac, and Basic Pitch uses a different engine on each system: Apple's CoreML on a Mac, TensorFlow 2.15 on Linux. TensorFlow 2.15 needs older numpy and protobuf than the Mac list asks for, so no set of versions could satisfy both.
+- **Fix:** a second list for Linux (`requirements/main-linux.txt`), and `setup.sh` picks the right one.
+- **The hidden download:** on Linux, PyTorch comes with Nvidia graphics card libraries by default, about 5 GB in each environment. The app only uses the CPU, so setup now asks for the small CPU build.
+- **Pin what you download:** setup used the newest copy of Beat This! together with a checksum of today's copy, so it would have broken the next time its author changed anything. Now it asks for one exact version. Same for YourMT3+.
+- Lesson: the only real install test is a fresh copy on a machine that isn't yours.

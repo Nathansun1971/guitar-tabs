@@ -89,7 +89,7 @@ curl -L -o annotation.zip "https://zenodo.org/records/3371780/files/annotation.z
 ## Command line
 
 ```
-python tab.py "https://www.youtube.com/watch?v=4UDgixtR8Ac" --start 0 --length 15
+.venv/bin/python tab.py "https://www.youtube.com/watch?v=4UDgixtR8Ac" --start 0 --length 15
 ```
 ```
 e|-----5---15-------14-14----------10---5-3-3-5-15----14---

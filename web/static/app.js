@@ -215,9 +215,9 @@ function setPlayIcon(on) {  // pause bars while playing, a triangle otherwise
   $("play").setAttribute("aria-label", on ? "Pause" : "Play");
 }
 
-// sheet colours: light ink on the navy panel; PDF/print goes back to black on white
-const SHEET_DARK = { mainGlyphColor: "#f6f1e4", secondaryGlyphColor: "#b9c3d6", scoreInfoColor: "#f6f1e4",
-  staffLineColor: "#36496f", barSeparatorColor: "#5d7098", barNumberColor: "#93a0ba" };
+// sheet colours: navy ink on cream paper; PDF/print goes to black on white
+const SHEET_PAPER = { mainGlyphColor: "#14213d", secondaryGlyphColor: "#4a5876", scoreInfoColor: "#14213d",
+  staffLineColor: "#a89f8b", barSeparatorColor: "#6b6757", barNumberColor: "#6a6048" };
 const SHEET_PRINT = { mainGlyphColor: "#000000", secondaryGlyphColor: "#666666", scoreInfoColor: "#000000",
   staffLineColor: "#a5a5a5", barSeparatorColor: "#222222", barNumberColor: "#c80000" };
 let at = null;
@@ -227,7 +227,7 @@ function renderSheet() {
   if (!at) {
     at = new alphaTab.AlphaTabApi($("sheet"), {
       core: { fontDirectory: "vendor/alphatab/font/", useWorkers: false },
-      display: { staveProfile: alphaTab.StaveProfile.Tab, scale: innerWidth < 640 ? 0.95 : 1.1, resources: SHEET_DARK },
+      display: { staveProfile: alphaTab.StaveProfile.Tab, scale: innerWidth < 640 ? 0.95 : 1.1, resources: SHEET_PAPER },
       // alphaTab's own player: plays the written tab at ONE steady tempo with a guitar soundfont + a cursor on the sheet
       player: {
         enablePlayer: true, enableCursor: true, enableUserInteraction: true,
@@ -341,7 +341,7 @@ function draw() {
   const box = $("tab");
   box.innerHTML = "";
   rows = [];
-  const W = box.clientWidth - 2;
+  const pad = getComputedStyle(box), W = box.clientWidth - parseFloat(pad.paddingLeft) - parseFloat(pad.paddingRight);
   $("total").textContent = fmt(duration);
   $("seek").max = duration;
   if (W < 100) return;  // hidden: drawn when the timeline is opened
@@ -503,7 +503,7 @@ import("./guitar3d.js?v=12").then(({ mountGuitar }) => {
     flower.classList.toggle("moving", Math.hypot(dx, dy) / dt > 260);  // on the run it never gets in the way of a click
     raf = moving ? requestAnimationFrame(frame) : 0;
   };
-  const under = (y) => Math.min(y, $("start").getBoundingClientRect().bottom - 30);  // it stays with the form when you scroll down
+  const under = (y) => Math.min(y, $("start").getBoundingClientRect().bottom - $("grip").parentElement.offsetHeight + $("grip").offsetHeight - 30);  // it stays with the form when you scroll down
   addEventListener("scroll", () => { if (met && !book.open) { goal.y = under(goal.y); at.y = under(at.y); place(); wake(); } }, { passive: true });
   addEventListener("pointermove", (e) => {
     if (still || e.pointerType === "touch" || book.open || !$("start").clientWidth) return;
@@ -730,6 +730,8 @@ function sheetCursor(tick) {
   el.classList.remove("hidden");
   follow(sheetBar(tick));
 }
+
+addEventListener("scroll", () => $("stage").classList.toggle("stuck", $("stage").getBoundingClientRect().top < 1), { passive: true });  // needs a backing only once the sheet slides under it
 
 // Point at the sheet: the note you would jump to lights up, so it's clear that the notes can be clicked.
 $("sheet").addEventListener("pointermove", (e) => {

@@ -29,6 +29,8 @@
   --sans: Figtree, -apple-system, system-ui, sans-serif;
   --display: "Yeseva One", Georgia, serif;
   --mono: "JetBrains Mono", ui-monospace, monospace;
+  --dusk: #0a1733;      /* where the two walls and the tab section meet */
+  --fall: 38svh;        /* how long the walls take to fade into it, below the first screen */
   --gutter: clamp(16px, 4vw, 56px);
 }
 * { box-sizing: border-box; min-width: 0; }
@@ -89,24 +91,27 @@ select { appearance: none; -webkit-appearance: none; padding-right: 36px; cursor
 .brand img { width: 34px; height: 34px; }
 
 /* ---------- start page: the form on a navy wall, the 3D guitar on an oak one, the same window light on both ---------- */
-.hero { position: relative; display: grid; min-height: 100svh; overflow-x: clip; }
+.hero { position: relative; display: grid; min-height: calc(100svh + var(--fall)); overflow-x: clip; }
+/* the light runs out as you scroll down: eased steps, so there is no visible line */
+.hero::after { content: ""; position: absolute; z-index: 1; inset: auto 0 0; height: calc(var(--fall) + 24px); pointer-events: none;
+  background: linear-gradient(rgb(10 23 51 / 0), rgb(10 23 51 / .06) 15%, rgb(10 23 51 / .22) 32%, rgb(10 23 51 / .5) 52%, rgb(10 23 51 / .78) 70%, rgb(10 23 51 / .94) 85%, var(--dusk)); }
 .guitar { grid-area: 1 / 1; position: sticky; top: 0; width: 100%; height: 100svh; background: #2c1d13; touch-action: pan-y; cursor: grab; overflow: hidden; user-select: none; -webkit-user-select: none; }
 .guitar.held { cursor: grabbing; }
 .guitar canvas { display: block; opacity: 0; transition: opacity .6s var(--ease); }
 .guitar.ready canvas { opacity: 1; }
 .guitar.flat { background: #2c1d13 url(guitar.jpg) center / cover; cursor: default; }
 .hero-in { --raised: rgb(5 13 33 / .66); --selected: rgb(5 13 33 / .82); --ink-2: #d2dcec; --ink-3: #b4c1d8; --line-2: #8ea6cc; --edge: #86a0ca;
-  grid-area: 1 / 1; position: relative; width: 52.38%; background: #0f2549 url(sunlight.webp?v=2) center / cover; display: flex; flex-direction: column; justify-content: space-between; align-items: center; gap: 32px; padding: 28px var(--gutter); }
+  grid-area: 1 / 1; position: relative; width: 52.38%; background: #0f2549 url(sunlight.webp?v=2) center / cover; display: flex; flex-direction: column; justify-content: space-between; align-items: center; gap: 32px; padding: 28px var(--gutter) calc(28px + var(--fall)); }
 .hero-in > * { width: 100%; max-width: 520px; }
 /* the panel's edge: a slim grip on the wall side */
-.grip { position: absolute; top: 0; bottom: 0; width: 28px; margin-left: -4px; cursor: ew-resize; touch-action: none; outline: 0; z-index: 2; }
+.grip { position: absolute; top: 0; bottom: var(--fall); width: 28px; margin-left: -4px; cursor: ew-resize; touch-action: none; outline: 0; z-index: 2; }
 .grip::before { content: ""; position: sticky; display: block; top: calc(50svh - 32px); width: 6px; height: 64px; margin-left: 12px; border-radius: 3px; background: var(--ink); box-shadow: 0 1px 4px rgb(0 0 0 / .5); transition: transform .2s var(--ease); }
 .grip:hover::before, .sliding .grip::before { transform: scale(1.35, 1.15); }
 .grip:focus-visible::before { outline: 2px solid var(--accent); outline-offset: 4px; }
 .grip.end { margin-left: -28px; }
 .sliding, .sliding * { cursor: ew-resize !important; user-select: none; -webkit-user-select: none; }
 /* the puakenikeni: rests on the panel until there is a cursor to follow */
-.pua { position: absolute; z-index: 3; bottom: 88px; width: 60px; height: 60px; min-height: 0; padding: 4px; background: none; border-radius: 50%; }
+.pua { position: absolute; z-index: 3; bottom: calc(var(--fall) + 88px); width: 60px; height: 60px; min-height: 0; padding: 4px; background: none; border-radius: 50%; }
 .pua img { display: block; width: 100%; height: 100%; filter: drop-shadow(0 3px 5px rgba(40, 20, 0, .35)); transition: transform .25s var(--ease); }
 .pua:hover img { transform: scale(1.2) rotate(20deg); }
 .pua:active { transform: none; }
@@ -208,8 +213,9 @@ select { appearance: none; -webkit-appearance: none; padding-right: 36px; cursor
 
 /* ---------- tab page ---------- */
 /* the same burst, seen from further away: a glow behind the title that fades out down the page */
-#page { --glow: url(grain.webp) center top / max(1000px, 100vw), radial-gradient(ellipse 72vw 600px at 50% 90px, #1c5689 0%, #164774 22%, #103259 46%, #0c2140 70%, var(--bg) 100%); --ink-2: #c6d1e4; --ink-3: #a9b6cf; --edge: #7a92bd; }
-#page::before { content: ""; position: fixed; inset: 0; z-index: -1; background: var(--glow); background-blend-mode: soft-light, normal; }
+#page { position: relative; --glow: radial-gradient(ellipse 80vw 720px at 50% 180px, #1a4778 0%, #173f6d 20%, #12315a 45%, #0d2345 70%, var(--dusk) 100%); --ink-2: #c6d1e4; --ink-3: #a9b6cf; --edge: #7a92bd; }
+#page::before { content: ""; position: fixed; inset: 0; z-index: -1; background: var(--glow); }
+#page::after { content: ""; position: absolute; z-index: -1; top: 0; left: 50%; width: 100vw; height: 220px; margin-left: -50vw; background: linear-gradient(var(--dusk), rgb(10 23 51 / .8) 30%, rgb(10 23 51 / .3) 70%, rgb(10 23 51 / 0)); }
 main { padding: 0 var(--gutter); max-width: 1440px; margin: 0 auto; }
 /* under the form: the example until you make a tab of your own */
 #page { min-height: 100svh; }
@@ -225,7 +231,7 @@ main { padding: 0 var(--gutter); max-width: 1440px; margin: 0 auto; }
 
 .stage { display: grid; gap: 16px; padding: 12px 0; z-index: 10; }
 .stage.with-video { grid-template-columns: minmax(0, 3fr) minmax(0, 7fr); }
-@media (min-width: 861px) and (min-height: 700px) { .stage { position: sticky; top: 0; background: var(--glow); background-attachment: fixed; background-blend-mode: soft-light, normal; } }  /* stays in view while the sheet scrolls */
+@media (min-width: 861px) and (min-height: 700px) { .stage { position: sticky; top: 0; } .stage.stuck { background: var(--glow); background-attachment: fixed; } }  /* stays in view while the sheet scrolls */
 .video-box { border-radius: 16px; overflow: hidden; background: #060d1c; display: grid; place-items: center; }
 .video-box video { width: 100%; height: 100%; max-height: 210px; object-fit: contain; display: block; }
 .live { display: grid; grid-template-columns: 148px minmax(0, 1fr); align-items: center; gap: 20px; }
@@ -243,6 +249,9 @@ main { padding: 0 var(--gutter); max-width: 1440px; margin: 0 auto; }
 .dot { width: 13px; height: 13px; border-radius: 50%; }
 .dot.right { background: var(--right); } .dot.wrong { background: var(--wrong); border-radius: 3px; } .dot.extra { border: 2px solid var(--extra); }
 
+/* the tab is written on a sheet of cream music paper, in navy ink; blue marks where you are */
+#sheet-wrap, #tab { --ink: #14213d; --ink-2: #44516d; --ink-3: #6a6048; --line: #ddd0b0; --line-2: #b5a987; --accent: #1f66b0; --accent-ink: #fff; --right: #23875a; --wrong: #cf4a38; --extra: #7d7663; --surface: #f9efd9; --bg: #f9efd9;
+  color: var(--ink); background: #f9efd9 url(paper.webp); border-radius: 6px; padding: 28px clamp(12px, 3vw, 40px) 36px; box-shadow: 0 1px 0 #fffaf0 inset, 0 18px 50px rgb(2 7 20 / .5); }
 #sheet { cursor: pointer; min-height: 160px; position: relative; margin-inline: -8px; }
 .sheet-cursor { position: absolute; width: 3px; background: var(--accent); border-radius: 2px; pointer-events: none; transition: left .06s linear; z-index: 5; }
 #sheet:not(.own-cursor) .at-cursors { visibility: hidden; }  /* alphaTab's cursor only while its player runs */
@@ -250,15 +259,15 @@ main { padding: 0 var(--gutter); max-width: 1440px; margin: 0 auto; }
 #sheet .at-cursor-beat { background: var(--accent); width: 3px; }
 #sheet .at-selection div { background: var(--accent); opacity: .15; }
 #tab { display: grid; gap: 12px; }
-.sheet-hover { position: absolute; border-radius: 6px; background: var(--accent); opacity: .2; pointer-events: none; z-index: 4; }
-.row { border-radius: 12px; background: var(--surface); cursor: pointer; box-shadow: inset 0 0 0 1px transparent; transition: background .2s var(--ease); overflow: hidden; }
-.row.now { background: var(--raised); }
+.sheet-hover { position: absolute; border-radius: 6px; background: var(--accent); opacity: .16; pointer-events: none; z-index: 4; }
+.row { border-radius: 6px; cursor: pointer; box-shadow: inset 0 0 0 1px transparent; transition: background .2s var(--ease); overflow: hidden; }
+.row.now { background: rgb(31 102 176 / .08); }
 .row svg { display: block; width: 100%; }
 .s-name { fill: var(--ink-3); font: 400 13px var(--mono); }
-.s-line { stroke: #63759a; opacity: .6; }
+.s-line { stroke: #8d8468; opacity: .8; }
 .tick { stroke: var(--line); }
 .beat { stroke: var(--line-2); stroke-dasharray: 2 4; }
-.bar { stroke: #63759a; stroke-width: 1.5; }
+.bar { stroke: #6b6757; stroke-width: 1.5; }
 .m-label, .t-label { fill: var(--ink-3); font: 400 13px var(--mono); }
 .note circle, .note rect { fill: var(--ink); }
 .note text { fill: var(--bg); font: 700 13px var(--mono); font-variant-numeric: slashed-zero; text-anchor: middle; dominant-baseline: central; }
@@ -301,6 +310,7 @@ input[type=range]::-moz-range-thumb { width: 28px; height: 28px; border: 0; back
 
 @media (pointer: coarse) { .seg button { min-height: 44px; } }
 @media (max-width: 860px) {
+  :root { --fall: 90px; }
   .hero { grid-template-columns: minmax(0, 1fr); }
   .grip { display: none; }
   .spread { grid-template-columns: minmax(0, 1fr); background: none; }

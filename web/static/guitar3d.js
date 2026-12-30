@@ -316,7 +316,7 @@ export function mountGuitar(el, { still = false, onPluck = () => {} } = {}) {
   }
   new ResizeObserver(fit).observe(el);
 
-  if (!still) addEventListener("pointermove", (e) => { if (e.pointerType === "touch" || drag || !el.clientWidth) return; const r = el.getBoundingClientRect(); look.y = THREE.MathUtils.clamp((e.clientX - r.left - r.width * center) / innerWidth, -1, 1) * .55; look.x = THREE.MathUtils.clamp((e.clientY - r.top - r.height / 2) / innerHeight, -1, 1) * .38; wake(); });
+  if (!still) addEventListener("pointermove", (e) => { if (e.pointerType === "touch" || drag || !el.clientWidth) return; const r = el.getBoundingClientRect(); if (r.bottom < 0) return; look.y = THREE.MathUtils.clamp((e.clientX - r.left - r.width * center) / innerWidth, -1, 1) * .55; look.x = THREE.MathUtils.clamp((e.clientY - r.top - r.height / 2) / innerHeight, -1, 1) * .38; wake(); });
   const ray = new THREE.Raycaster(), pluck = (i) => { const d = strings[i].userData; d.amp = still ? 0 : 2.6 - i * .25; d.t0 = performance.now(); wake(); };
   function stringAt(e) {
     const r = el.getBoundingClientRect(); ray.setFromCamera(new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2), camera);

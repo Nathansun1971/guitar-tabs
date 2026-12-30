@@ -180,6 +180,7 @@ $("go").addEventListener("click", async () => {
     labels = {};
     setStatus("");
     showResult();
+    glide($("page"));
   } catch (err) {
     setStatus(err.message, true);
   } finally {
@@ -189,33 +190,24 @@ $("go").addEventListener("click", async () => {
   }
 });
 
-// the example: a finished result saved as a file (tools/make_example.py), so it works without the listening models
-$("example").addEventListener("click", async () => {
+// One page: the form on top, a tab right below it. The example (a finished result saved as a file, tools/make_example.py,
+// so it works without the listening models) is there from the start; your own tab takes its place.
+async function loadExample() {
+  if (data) return;
   try {
     const r = await fetch("example/greensleeves.json");
-    if (!r.ok) throw new Error();
-    data = await r.json();
-    labels = {};
-    setStatus("");
+    if (!r.ok) throw new Error(r.status);
+    const example = await r.json();
+    if (data) return;  // your own tab got here first
+    data = example;
     showResult();
-  } catch (e) { setStatus("Couldn't open the example.", true); }
-});
-
-// two pages in one: the start page, and the tab page once there is a tab
-function showPage(tab, fromHistory = false) {
-  if (!fromHistory && tab !== (location.hash === "#tab")) history.pushState(null, "", tab ? "#tab" : location.pathname);
-  stop();
-  $("start").classList.toggle("hidden", tab);
-  $("page").classList.toggle("hidden", !tab);
-  $("example").classList.toggle("hidden", !tab && !!data);
-  $("back").classList.toggle("hidden", !data);
-  window.scrollTo(0, 0);
+  } catch (e) { console.warn("Couldn't load the example:", e); if (!data) { $("page").classList.add("hidden"); $("cue").classList.add("hidden"); } }
 }
-function openTab(fromHistory) { showPage(true, fromHistory); draw(); drawLiveNeck(); showLive(pos); }
-$("again").addEventListener("click", () => showPage(false));
-$("back").addEventListener("click", () => openTab());
-window.addEventListener("popstate", () => (location.hash === "#tab" && data ? openTab(true) : showPage(false, true)));  // the browser's Back button
-if (location.hash) history.replaceState(null, "", location.pathname);  // reloaded: the tab is gone, start fresh
+addEventListener("load", () => setTimeout(loadExample, 600));  // the form and the guitar go first
+const glide = (el) => el.scrollIntoView({ behavior: still ? "auto" : "smooth" });
+$("cue").addEventListener("click", (e) => { e.preventDefault(); glide($("page")); });
+$("again").addEventListener("click", () => { stop(); glide($("start")); });
+const atForm = () => $("start").getBoundingClientRect().bottom > innerHeight / 2;  // is the form what you're looking at?
 
 // ---------- sheet view: a real tab with rhythm, drawn by alphaTab from the server's alphaTex ----------
 function setPlayIcon(on) {  // pause bars while playing, a triangle otherwise
@@ -314,7 +306,11 @@ $("pdf").addEventListener("click", () => {
 
 // ---------- tab drawing ----------
 function showResult() {
-  showPage(true);
+  stop();
+  $("page").classList.remove("waiting", "hidden");
+  $("page").classList.toggle("sample", !!data.example);
+  $("cue").classList.remove("hidden");
+  $("cueText").textContent = data.example ? "Scroll down for an example" : "Your tab is below";
   $("title").textContent = data.title || "Your tab";
   $("legend").classList.add("hidden");
   $("stats").innerHTML = `<p class="empty">Paste the real tab on the left. You'll see how many notes were heard, and how many landed on the right string and fret.</p>`;
@@ -472,7 +468,7 @@ new ResizeObserver(layoutPanel).observe($("start"));
 const OPEN = [40, 45, 50, 55, 59, 64];
 let guitar3d = null;
 function strumGuitar() { for (let s = 0; s < 6; s++) setTimeout(() => guitar3d?.pluck(s), s * 35); }
-import("./guitar3d.js?v=11").then(({ mountGuitar }) => {
+import("./guitar3d.js?v=12").then(({ mountGuitar }) => {
   guitar3d = mountGuitar($("guitar"), { still, onPluck(s) {
     ctx = ctx || new AudioContext();
     const src = ctx.createBufferSource(), vol = ctx.createGain();
@@ -507,13 +503,15 @@ import("./guitar3d.js?v=11").then(({ mountGuitar }) => {
     flower.classList.toggle("moving", Math.hypot(dx, dy) / dt > 260);  // on the run it never gets in the way of a click
     raf = moving ? requestAnimationFrame(frame) : 0;
   };
+  const under = (y) => Math.min(y, $("start").getBoundingClientRect().bottom - 30);  // it stays with the form when you scroll down
+  addEventListener("scroll", () => { if (met && !book.open) { goal.y = under(goal.y); at.y = under(at.y); place(); wake(); } }, { passive: true });
   addEventListener("pointermove", (e) => {
     if (still || e.pointerType === "touch" || book.open || !$("start").clientWidth) return;
     if (!met) { met = true; const r = flower.getBoundingClientRect(); at.x = goal.x = r.x + r.width / 2; at.y = goal.y = r.y + r.height / 2; flower.style.left = ""; flower.classList.add("free"); }
-    if (e.clientX > edge + 26) { goal.x = edge; goal.y = e.clientY; return wake(); }  // you're at the guitar: wait at the edge, level with you
+    if (e.clientX > edge + 26) { goal.x = edge; goal.y = under(e.clientY); return wake(); }  // you're at the guitar: wait at the edge, level with you
     const dx = e.clientX - goal.x, dy = e.clientY - goal.y, d = Math.hypot(dx, dy);
     if (d <= LEASH) return;  // close enough to touch: it waits for you
-    goal.x = fence(e.clientX - dx / d * LEASH); goal.y = e.clientY - dy / d * LEASH;
+    goal.x = fence(e.clientX - dx / d * LEASH); goal.y = under(e.clientY - dy / d * LEASH);
     wake();
   });
   flower.addEventListener("click", async () => {
@@ -713,7 +711,7 @@ function sheetBar(tick) {  // top and bottom of that beat's line, in window pixe
 }
 let followed = null;  // the line we last scrolled to: scroll once per line, so the user can still scroll away
 function follow(line) {
-  if (!playing || !line) return;
+  if (!playing || !line || atForm()) return;  // you scrolled up to the form: leave the page where it is
   const key = Math.round(line.top + window.scrollY);
   if (key === followed) return;
   followed = key;
@@ -797,7 +795,7 @@ $("loop").addEventListener("click", () => setLoop(!loop));
 $("snap").addEventListener("click", () => { snap = !snap; $("snap").classList.toggle("on", snap); $("snap").setAttribute("aria-pressed", snap); if (playing) { stop(); play(); } draw(); });
 document.addEventListener("keydown", (e) => {
   const el = document.activeElement, typing = ["TEXTAREA", "SELECT"].includes(el.tagName) || (el.tagName === "INPUT" && el.type !== "range");
-  if (e.code === "Space" && data && !$("page").classList.contains("hidden") && !typing) {
+  if (e.code === "Space" && data && !atForm() && !typing) {
     e.preventDefault();
     playing ? stop() : play();
   }

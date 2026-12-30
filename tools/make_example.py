@@ -1,4 +1,4 @@
-"""Build the example song that the web app's "Try the example" button opens (web/static/example/).
+"""Build the example song that the web app's example below the form uses (web/static/example/).
 
     .venv/bin/python tools/make_example.py
 

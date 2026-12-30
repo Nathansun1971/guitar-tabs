@@ -13,7 +13,7 @@
   <meta property="og:image" content="preview.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="flower.png" type="image/png">
-  <link rel="stylesheet" href="style.css?v=41">
+  <link rel="stylesheet" href="style.css?v=43">
   <script src="vendor/alphatab/alphaTab.min.js"></script>
 </head>
 <body>
@@ -49,12 +49,13 @@
         </details>
         <div class="go-row">
           <button class="primary" id="go">Make tab</button>
-          <button class="ghost big" id="example">Try the example</button>
-          <button class="ghost big hidden" id="back">Back to your tab</button>
         </div>
         <div class="status" id="status" role="status"></div>
       </div>
-      <a class="byline" href="https://github.com/Nathansun1971/guitar-tabs">by Nathan Sun</a>
+      <div class="foot">
+        <a class="cue" id="cue" href="#page"><span id="cueText">Scroll down for an example</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14m0 0 6-6m-6 6-6-6"/></svg></a>
+        <a class="byline" href="https://github.com/Nathansun1971/guitar-tabs">by Nathan Sun</a>
+      </div>
     </div>
     <div class="grip" id="grip" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Resize the form" aria-controls="panel" aria-valuemin="0" aria-valuemax="100" title="Drag me"></div>
     <button class="pua" id="pua" aria-label="Puakenikeni. What is this flower?" aria-haspopup="dialog"><img src="puakenikeni/flower.webp" alt="" draggable="false"></button>
@@ -64,14 +65,14 @@
     <div class="pages" id="pages"></div>
   </dialog>
 
-  <main id="page" class="hidden">
+  <main id="page" class="waiting">
     <nav class="top">
       <div class="brand"><img src="flower.png" alt="">Tab generator</div>
       <button class="ghost plus" id="again">New tab</button>
     </nav>
     <section id="result">
       <div class="head">
-        <div><h1 id="title">Your tab</h1><p class="meta" id="meta"></p></div>
+        <div><h2 id="title">Your tab</h2><p class="meta" id="meta"></p></div>
         <div class="downloads"><span>Download</span>
           <button class="ghost get" id="pdf" title="Print the sheet or save it as a PDF">PDF</button>
           <button class="ghost get" id="gp" title="For Guitar Pro, TuxGuitar or MuseScore">Guitar Pro</button>
@@ -132,6 +133,6 @@
     </div>
   </main>
 
-  <script src="app.js?v=41"></script>
+  <script src="app.js?v=43"></script>
 </body>
 </html>

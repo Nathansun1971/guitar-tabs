@@ -106,7 +106,7 @@ select { appearance: none; -webkit-appearance: none; padding-right: 36px; cursor
 .grip.end { margin-left: -28px; }
 .sliding, .sliding * { cursor: ew-resize !important; user-select: none; -webkit-user-select: none; }
 /* the puakenikeni: rests on the panel until there is a cursor to follow */
-.pua { position: absolute; z-index: 3; bottom: 24px; width: 60px; height: 60px; min-height: 0; padding: 4px; background: none; border-radius: 50%; }
+.pua { position: absolute; z-index: 3; bottom: 88px; width: 60px; height: 60px; min-height: 0; padding: 4px; background: none; border-radius: 50%; }
 .pua img { display: block; width: 100%; height: 100%; filter: drop-shadow(0 3px 5px rgba(40, 20, 0, .35)); transition: transform .25s var(--ease); }
 .pua:hover img { transform: scale(1.2) rotate(20deg); }
 .pua:active { transform: none; }
@@ -200,6 +200,10 @@ select { appearance: none; -webkit-appearance: none; padding-right: 36px; cursor
 .status.error { color: var(--wrong); font-weight: 500; }
 .status.error::before { content: "Problem: "; font-weight: 600; }
 .byline { display: flex; align-items: center; min-height: 44px; color: var(--ink-2); font-size: 15px; text-decoration: underline; text-decoration-color: var(--edge); text-underline-offset: 4px; }
+.foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 24px; }
+.cue { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: var(--ink); font-weight: 500; text-decoration: none; }
+.cue svg { width: 20px; height: 20px; fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform .2s var(--ease); }
+.cue:hover svg { transform: translateY(4px); }
 .byline:hover { color: var(--ink); text-decoration-color: currentColor; }
 
 /* ---------- tab page ---------- */
@@ -207,9 +211,14 @@ select { appearance: none; -webkit-appearance: none; padding-right: 36px; cursor
 #page { --glow: url(grain.webp) center top / max(1000px, 100vw), radial-gradient(ellipse 72vw 600px at 50% 90px, #1c5689 0%, #164774 22%, #103259 46%, #0c2140 70%, var(--bg) 100%); --ink-2: #c6d1e4; --ink-3: #a9b6cf; --edge: #7a92bd; }
 #page::before { content: ""; position: fixed; inset: 0; z-index: -1; background: var(--glow); background-blend-mode: soft-light, normal; }
 main { padding: 0 var(--gutter); max-width: 1440px; margin: 0 auto; }
+/* under the form: the example until you make a tab of your own */
+#page { min-height: 100svh; }
+#page.waiting > * { visibility: hidden; }
+#page.sample .top, #page.sample #check { display: none; }
+#page.sample { padding-top: 48px; } #page.sample #result { padding-bottom: 72px; }
 .top { display: flex; justify-content: space-between; align-items: center; padding: 20px 0; }
 .head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 12px 32px; padding: 20px 0 24px; }
-.head h1 { font-size: clamp(34px, 4.4vw, 56px); overflow-wrap: anywhere; }
+.head h2 { font-size: clamp(34px, 4.4vw, 56px); overflow-wrap: anywhere; }
 .meta { color: var(--ink-2); margin-top: 8px; }
 .downloads { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .downloads span { color: var(--ink-3); margin-right: 4px; }
@@ -316,9 +325,9 @@ input[type=range]::-moz-range-thumb { width: 28px; height: 28px; border: 0; back
   .dock .seg { flex: 1; } .dock .seg button { flex: 1; padding: 0 8px; }
   .speed { font-size: 0; gap: 0; }
 }
-html:has(#page:not(.hidden)) { scroll-padding: 232px 0 112px; }  /* tabbing never lands under the fixed bars */
+#page :is(button, a, input, select, textarea) { scroll-margin: 232px 0 112px; }  /* tabbing never lands under the fixed bars */
 @media (max-height: 500px) {  /* a phone on its side */
-  .top { padding: 4px 0; } .head { padding: 4px 0 8px; } .head h1 { font-size: 30px; }
+  .top { padding: 4px 0; } .head { padding: 4px 0 8px; } .head h2 { font-size: 30px; }
   .dock { padding-block: 4px; } .play { width: 44px; height: 44px; }
 }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { transition: none !important; animation: none !important; } }

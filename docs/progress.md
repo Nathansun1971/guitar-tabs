@@ -126,5 +126,5 @@ Format: **what I said/asked → what we did → what happened → what I learned
 
 - **Me (Dec 30):** "make the web app look pretty", then "it all looks like slop", then "make the guitar a 3D object".
   → Threw away 8 style mockups and kept my simple layout. Built a 3D blue-burst guitar on an oak wall in window light, a
-  real wood fretboard, a hidden "Hi :)" and a puakenikeni page. Tried a dark blue wall, went back to oak.
+  real wood fretboard, a hidden "Hi :)" and a puakenikeni page. Tried a dark blue wall, went back to oak. The example is no longer behind a button: you scroll down to it, and your own tab lands in the same spot.
   → Learned: real objects, real photos and a few hidden details beat a named "style". Pick from pictures, not descriptions.

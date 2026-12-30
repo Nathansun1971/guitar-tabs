@@ -4,7 +4,9 @@
 
 By **Nathan Sun** · [How it works](#how-it-works) · [Results](#how-good-is-it) · [Try it](#try-it-mac-linux-should-work-windows-via-wsl)
 
-![The app: drop in a recording on the left, a blue guitar you can spin on the right](showcase/home.jpg)
+**[Try the live demo](https://guitar-tab-demo.vercel.app/)** (nothing to install)
+
+[![The app: drop in a recording on the left, a blue guitar you can spin on the right](showcase/home.jpg)](https://guitar-tab-demo.vercel.app/)
 
 I started guitar in October 2026 and kept finding songs with no tab online. So I built an app that listens to a
 recording and writes the tab: the notes, which string and fret to play them on, the rhythm and the chord names.
@@ -15,6 +17,7 @@ recording and writes the tab: the notes, which string and fret to play them on, 
 
 The top fretboard is what the guitarist really played. The bottom one is what the app worked out from the sound alone.
 Green means it picked the exact same spot. The models never trained on this song.
+[Hear it with sound in the demo.](https://guitar-tab-demo.vercel.app/)
 
 ## Hearing the note is only half the job
 

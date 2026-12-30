@@ -11,6 +11,7 @@ import os
 import shutil
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SITE = "https://guitar-tab-demo.vercel.app/"  # link previews need the picture's full address
 SRC, ADD, OUT = (os.path.join(ROOT, p) for p in ("web/static", "web/demo", "demo-site"))
 
 
@@ -56,6 +57,10 @@ def main():
     for name in os.listdir(os.path.join(ADD, "songs")):
         if name.endswith((".m4a", "S.md")) or name in ("jazz.json", "funk.json", "ballad.json"):
             shutil.copy(os.path.join(ADD, "songs", name), os.path.join(OUT, "songs"))
+    page = swap(page, 'property="og:image" content="preview.png"', f'property="og:image" content="{SITE}preview.jpg"')
+    page = swap(page, '  <meta property="og:type"', f'  <meta property="og:url" content="{SITE}">\n  <meta property="og:type"')
+    os.remove(os.path.join(OUT, "preview.png"))  # that one shows the app's form; the demo has its own picture
+    shutil.copy(os.path.join(ADD, "preview.jpg"), OUT)
     film = ""
     if os.path.exists(os.path.join(ADD, "demo.mp4")):
         shutil.copy(os.path.join(ADD, "demo.mp4"), OUT)

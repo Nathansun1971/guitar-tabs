@@ -1000,6 +1000,16 @@ whether a big feature is worth building *before* building it.
 - **Tried and rejected:** allowing hits on the "and" between beats doubles the fakes (10 -> 20/min); even only for very strong spikes it caught no real slap. The 2 slaps still missed in the tutorial land half a beat off AND on top of a chord, so the audio alone can't tell them from a strum.
 - Lesson: measure *why* a detector misses before loosening it: the obvious knob (the loudness cutoff) wasn't the problem at all.
 
+## Dec 30: Demo songs, tested fairly
+- **The problem:** our saved string model trained on GuitarSet, so showing it a GuitarSet song is like handing out last year's exam with the answers.
+- **Held-out test:** train it again without that player and without those songs, then let it pick the strings. YourMT3+ never saw chord progression 3 either, so all the songs come from there.
+- **Result on all 100 of those clips:** 86% of notes heard, 87% of those on the right string, 76% end to end (clip average).
+- **Cherry-picking:** the three songs on the page are above average (86-90%). That's fine only because the page gives the average too.
+
+## Dec 30: The demo is live
+- **https://guitar-tab-demo.vercel.app** is only files, dropped on Vercel as a zip. No server runs any of my code, so it's free.
+- **Link previews:** when you text a link, the phone fetches the page and reads its `og:image` tag. It needs the picture's full address (`https://...`), because the phone has no "current folder" to look in.
+
 ## Dec 30: The web app redesign
 - **3D guitar** (`web/static/guitar3d.js`, three.js): no downloaded model. The body is an outline pushed into a solid, and the burst is a picture painted on it. Drag to spin it, click a string to pluck it.
 - **Window light is a projected picture.** The lamp shines through an image of a window frame and palm leaves, like a slide projector. The dark bars fall on the wall and the guitar the way real sun would.
@@ -1008,9 +1018,3 @@ whether a big feature is worth building *before* building it.
 - **Only controls get an outline.** If it has a border you can click it; if it's just text, you can't. Before, both looked the same.
 - **Two colors with jobs:** navy for the pages, brown only for real wood (the wall and the fretboard). Cream marks "do this" and "playing now".
 - **Photo rights:** the repo is public, so every picture in it needs a license. Both wood photos are CC0 (free for any use). The flower is a drawing until I have a photo I'm allowed to share.
-
-## Dec 30: Demo songs, tested fairly
-- **The problem:** our saved string model trained on GuitarSet, so showing it a GuitarSet song is like handing out last year's exam with the answers.
-- **Held-out test:** train it again without that player and without those songs, then let it pick the strings. YourMT3+ never saw chord progression 3 either, so all the songs come from there.
-- **Result on all 100 of those clips:** 86% of notes heard, 87% of those on the right string, 76% end to end (clip average).
-- **Cherry-picking:** the three songs on the page are above average (86-90%). That's fine only because the page gives the average too.

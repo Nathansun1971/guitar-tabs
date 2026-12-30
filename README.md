@@ -2,7 +2,7 @@
 
 ### Drop in a guitar recording and get tab you can actually play
 
-By **Nathan Sun** · [How it works](#how-it-works) · [Results](#how-good-is-it) · [Try it](#try-it-mac-linux-should-work-windows-via-wsl)
+By **Nathan Sun** · [How it works](#how-it-works) · [Results](#how-good-is-it) · [Install](#install)
 
 ![The app: drop in a recording on the left, a blue guitar you can spin on the right](showcase/home.jpg)
 
@@ -51,24 +51,76 @@ Across a test set of recordings it never trained on, the first version averaged 
 - Pull the guitar out of a full band recording first
 - Download the tab as Guitar Pro, PDF or text
 
-## Try it (Mac; Linux should work, Windows via WSL)
+## Install
+
+You need a Mac or Linux computer (on Windows, use [WSL](https://learn.microsoft.com/windows/wsl/install) and follow
+the Linux steps), about 10 GB of free disk space, and 10-20 minutes for the downloads.
+
+**1. Get the tools it needs**
+
+On a Mac, with [Homebrew](https://brew.sh):
 
 ```
-brew install python@3.11 ffmpeg yt-dlp
+brew install git python@3.11 ffmpeg yt-dlp
+```
+
+<details>
+<summary>On Linux (Ubuntu/Debian)</summary>
+
+```
+sudo apt install git curl ffmpeg
+curl -LsSf https://astral.sh/uv/install.sh | sh
+```
+
+Open a new terminal, then:
+
+```
+uv python install 3.11
+uv tool install yt-dlp
+```
+
+</details>
+
+**2. Download the app and set it up** (one time)
+
+```
 git clone https://github.com/Nathansun1971/guitar-tabs.git
 cd guitar-tabs
-./setup.sh     # one time: builds the environments, downloads the models (~4 GB, 10-20 min)
-./run.sh       # opens http://127.0.0.1:8000
+./setup.sh
 ```
 
-Everything runs on your own computer; no account, no cloud AI. A 30 s clip takes about a minute on an M-series Mac.
+**3. Start it**
 
-**Get the latest version** (I keep improving it):
+```
+./run.sh
+```
+
+Your browser opens http://127.0.0.1:8000. Scroll down there for a built-in example. Press Ctrl+C in the terminal to
+stop the app. Everything runs on your own computer: no account, no cloud AI. A 30 s clip takes about a minute on an M-series Mac.
+
+<details>
+<summary>Update to the latest version</summary>
 
 ```
 git pull
-./setup.sh     # a couple of minutes when the models are already downloaded
+./setup.sh
 ```
+
+This takes a couple of minutes when the models are already downloaded.
+
+</details>
+
+<details>
+<summary>Something went wrong?</summary>
+
+- **`Missing: ...` from setup.sh:** a tool from step 1 isn't installed, or the terminal was open before you installed
+  it. Open a new terminal and try again.
+- **Setup stopped halfway:** run `./setup.sh` again. It keeps what's already done.
+- **A YouTube link stopped working:** YouTube changes often, so update yt-dlp (`brew upgrade yt-dlp`, or
+  `uv tool upgrade yt-dlp` on Linux). Uploading a file always works.
+- **`address already in use`:** the app is already running in another terminal. Use that one, or stop it with Ctrl+C.
+
+</details>
 
 ## What's next
 

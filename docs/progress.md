@@ -123,3 +123,18 @@ Format: **what I said/asked → what we did → what happened → what I learned
   → Scored it: Fast 32%, Best 82%, Best + hand hint at fret 0 94%. Fast's junk notes dragged the whole tab to frets
   7-10 (height cost didn't fix it). Extra notes: ringing chord notes re-detected + slaps heard as bass notes.
   → Learned: always try the hand hint; next fix could be a "was this note really plucked again?" check.
+
+- **Me (Dec 30):** "make the web app look pretty", then "it all looks like slop", then "make the guitar a 3D object".
+  → Threw away 8 style mockups and kept my simple layout. Built a 3D blue-burst guitar on an oak wall in window light, a
+  real wood fretboard, a hidden "Hi :)" and a puakenikeni page. Tried a dark blue wall, went back to oak. The example is no longer behind a button: you scroll down to it, and your own tab lands in the same spot.
+  → Learned: real objects, real photos and a few hidden details beat a named "style". Pick from pictures, not descriptions.
+
+- **Me (Dec 30):** "should I make this a website or just leave it for download?"
+  → Both: a free demo site anyone can click, and the download for making tabs. Built the demo from the app's own page.
+  → Learned: a static site is only files, so it's free to host. Running models needs a server, which costs money.
+
+- **Me (Dec 30):** "the demo songs gotta be something more impressive the model can do, and show the original playing and our tabs."
+  → Swapped Greensleeves (typed in by hand) for three real GuitarSet recordings. The page shows the player's hand above
+  ours and flips between the recording and our tab mid-song. Same string and fret: jazz solo 86%, funk solo 90%, ballad 87%.
+  All 100 test clips average 76%, and the page says so.
+  → Learned: showing the real answer next to ours is more convincing than any score, and picked examples need the average next to them.

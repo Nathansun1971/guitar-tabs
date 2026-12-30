@@ -925,3 +925,96 @@ whether a big feature is worth building *before* building it.
   high ones, then a body filter (boosts around 100/210/420 Hz like a wooden box) and a little room echo.
 - Downloads: PDF button (alphaTab's print page -> "Save as PDF"). The Guitar Pro file opens in free apps
   (MuseScore, TuxGuitar) and Songsterr.
+- Follow-up (same night): the G chord came back on the 60 s run. Reason: YourMT3+ gives EVERY note velocity 127,
+  so "quiet note" rules never fire on Best. The real hole was the fallback: a chord with no holdable shape was
+  laid out note by note (two notes stacked on one string). Now `playable_part` drops the one note whose removal
+  leaves the easiest shape, preferring a note that's doubled in the chord (G2 D3 G3 A3 B3 G4 -> drop the
+  middle G -> 3-x-0-2-0-3, a normal Gadd9). Accuracy flat (GuitarSet 53.5%, Kenneth/tutorial unchanged).
+- `tools/playable_check.py`: counts unholdable chords and fast big jumps. fnapQeE2oHo 60 s: 0 unholdable,
+  2 jumps up to frets 14-17 (notes up to G#5 that only exist that high). Couldn't check by eye: that video is
+  filmed from inside the guitar. Could be real high notes or harmonics; left alone. Sparks, y_O3, YiC3: all clean.
+
+## 2026-12-26: hammer-ons and pull-offs
+- Me: this song has lots of hammer-ons; the tab tries to "replace the hammer-on noise with other notes" so it
+  sounds wonky.
+- A hammer-on: pick a note, then slam another finger down on the SAME string without picking (0h2 = open, then
+  fret 2). Pull-off is the reverse (2p0). The second note has no pick attack and it cuts the first note off.
+- Checked first: in the 60 s clip there were 25 quick (<0.25 s) small (1-4 semitone) steps between single notes,
+  and the picker already put 20 of them on one string. So the notes were mostly right; the SOUND was wrong:
+  our synth picked every note fresh and let the old one keep ringing on top.
+- Tried: a DP cost for putting such a pair on two strings (W_LEGATO). GuitarSet solos 52.3 -> 50.6%: real
+  players cross strings on quick runs too. Removed.
+- Built: `tab.legato(notes, spots)` marks note i as "h"/"p" when it follows note i-1 on the same string, quick,
+  small step, no chord around. App: synth stops the old note on a string when a new one starts (every note,
+  like a real string), hammered notes play softer without the pick click; timeline shows a small h/p; the
+  Sheet and Guitar Pro file get real H/P slurs (alphaTex `{h}` on the first note). fnapQeE2oHo 60 s: 15
+  hammer-ons, 5 pull-offs (e.g. 0h2h4 on the G string).
+- Not done: the .txt download doesn't write 3h5 (it's a time grid); hammer-on pairs YourMT3+ hears as one note
+  are still missing.
+
+## 2026-12-27: strums that sound like strums
+- Me: make the tab playback sound like real strumming.
+- A strum is a sweep: a downstrum hits low E first, an upstrum high e first, ~10-20 ms apart per string.
+  YourMT3+'s note times keep that order (Sparks: strums spread ~30 ms).
+- `layers.strum_directions`: sign of the time-vs-string covariance -> "d"/"u". Checked against the beat:
+  on the beat 33 down / 2 up, on the "and" 40 up / 1 down. Matches how people strum (down-up-down-up).
+- Sheet + Guitar Pro: brush arrows (alphaTex `{bd}`/`{bu}`), and alphaTab's own player sweeps the strings.
+  Timeline synth: strum notes re-timed 14 ms apart in their direction, up strums lighter.
+- Also checked: no Claude/OpenAI/any AI API anywhere in the code. Every model runs on the laptop.
+
+## 2026-12-27: slides (parked, negative result)
+- Labels for free: GuitarSet has a pitch curve per string (hexaphonic pickup). Two back-to-back notes on one
+  string = a SLIDE if the curve glides steadily through the in-between pitches, a hammer/pull if it jumps
+  (e.g. slide 49.2 -> 49.4 -> 50.1 -> 50.7 -> 51.0; hammer 45.2 -> 48.3). Dev: 7,328 legato pairs, 1,501 slides.
+  First version of the label counted pluck wobble as gliding (44% "slides"); fixed by requiring a steady run.
+- Detector from the MIC audio only: energy at the in-between pitches just before note B (CQT, 3 bins/semitone).
+  Test player 04: precision 22%, recall 58%, F1 32% vs 29% for "call everything a slide". Doesn't work: other
+  strings ringing at those pitches swamp the small glide.
+- Parked for the internship push (downloadable repo first). Next try if revisited: train a small classifier on
+  these 7k labels (pitch-curve features from the mic, e.g. pYIN around the onset), `tools/slide_eval.py`.
+
+## 2026-12-27: making it downloadable
+- Goal (me): people can clone it from GitHub and try it; it should be clear it's mine (internship applications).
+- **License:** without one, nobody may legally reuse code even if it's public. MIT = anyone can use/copy it,
+  but must keep the copyright line "Copyright (c) 2026 Nathan Sun". That's the credit.
+- **Reproducible setup:** the 4 environments were built by hand. Now `requirements/*.txt` pins every package
+  (`pip freeze`), and `setup.sh` rebuilds each environment, downloads YourMT3+'s code + its one checkpoint from
+  Hugging Face (checked: our copy was unmodified, all 97 .py files match), and triggers the Beat This! and
+  Demucs model downloads. `run.sh` starts the server and opens the browser.
+- **Test like a stranger:** clone into an empty folder, run setup.sh from zero, make a tab. (A setup that only
+  works on the machine that wrote it is the classic way these fail.)
+
+## Dec 27: Redesign: why the app looked "vibe coded", and the fix
+- **What made it look generated:** too many effects all at once: glowing dots, gradient backgrounds, a fake wood grain, 3 fonts (a condensed display font, Inter and a monospace font) and 5+ accent colors. Each one alone is fine; together they compete, and nothing stands out.
+- **The fix is subtraction.** Took discipline from Linear (flat dark panels with 1-pixel faint borders, pill-shaped grey buttons, one font) and a music feel from Moises (a big *light-weight* headline, one bright color only on the main button). Kept my navy and the puakenikeni flower.
+- **One accent rule:** amber now means only "do this / playing now": the Make tab button, play button, playback cursor, lit finger dots. Green/red/grey stay because they carry meaning (scoring).
+- **Hide the rarely used:** "Lowest fret you press", "Hand stays there" and "Percussive hits" moved under *More options*. The main row is just capo, start/end, full song, Make tab.
+- **Design tokens:** all colors live as CSS variables at the top of `style.css` (`--bg`, `--surface`, `--ink`, `--accent`...), so a color is changed in one place.
+- Sheet (alphaTab) now draws light-on-navy and uses Inter; the PDF switches back to black on white for printing.
+
+## Dec 27: Why the Percussive switch missed slaps
+- **Problem (me):** sometimes it misses slaps.
+- **Diagnosis** (`tools/hit_check.py` lists every percussive spike and which rule dropped it): the miss was never "too quiet". The listener (YourMT3+) **hears the slap as a note** (a lone low note like G3 or B2), and the old rule only believed the thump if it was louder than the ringing guitar (ratio ≥ 1). On my Dec 24 clip, the slap at 8.20 s became a fake G3.
+- **Fix:** one lone low note (G3 or lower) at a thump with ratio ≥ 0.2 = the slap fooled the listener -> write a hit, drop the note. Chords at a thump stay notes (strums have a sharp attack too).
+- **Cost check on GuitarSet** (nobody slaps, so every hit is fake; `tools/hit_rules_eval.py`): 10.0 -> 11.2 fake hits/min. Result: my clip 3/4 -> 4/4 slaps; tutorial intro 2/5 -> 3/5.
+- **Tried and rejected:** allowing hits on the "and" between beats doubles the fakes (10 -> 20/min); even only for very strong spikes it caught no real slap. The 2 slaps still missed in the tutorial land half a beat off AND on top of a chord, so the audio alone can't tell them from a strum.
+- Lesson: measure *why* a detector misses before loosening it: the obvious knob (the loudness cutoff) wasn't the problem at all.
+
+## Dec 30: Demo songs, tested fairly
+- **The problem:** our saved string model trained on GuitarSet, so showing it a GuitarSet song is like handing out last year's exam with the answers.
+- **Held-out test:** train it again without that player and without those songs, then let it pick the strings. YourMT3+ never saw chord progression 3 either, so all the songs come from there.
+- **Result on all 100 of those clips:** 86% of notes heard, 87% of those on the right string, 76% end to end (clip average).
+- **Cherry-picking:** the three songs on the page are above average (86-90%). That's fine only because the page gives the average too.
+
+## Dec 30: The demo is live
+- **https://guitar-tab-demo.vercel.app** is only files, dropped on Vercel as a zip. No server runs any of my code, so it's free.
+- **Link previews:** when you text a link, the phone fetches the page and reads its `og:image` tag. It needs the picture's full address (`https://...`), because the phone has no "current folder" to look in.
+
+## Dec 30: The web app redesign
+- **3D guitar** (`web/static/guitar3d.js`, three.js): no downloaded model. The body is an outline pushed into a solid, and the burst is a picture painted on it. Drag to spin it, click a string to pluck it.
+- **Window light is a projected picture.** The lamp shines through an image of a window frame and palm leaves, like a slide projector. The dark bars fall on the wall and the guitar the way real sun would.
+- **No hard lines between sections:** both walls fade into the same dark navy the tab section starts with, so scrolling feels like one page. The fade uses several uneven steps, because a plain two-color fade shows a visible edge where it starts.
+- **The tab sits on paper:** navy ink on cream is easier to read than light text on blue, and it looks like real sheet music.
+- **Only controls get an outline.** If it has a border you can click it; if it's just text, you can't. Before, both looked the same.
+- **Two colors with jobs:** navy for the pages, brown only for real wood (the wall and the fretboard). Cream marks "do this" and "playing now".
+- **Photo rights:** the repo is public, so every picture in it needs a license. Both wood photos are CC0 (free for any use). The flower is a drawing until I have a photo I'm allowed to share.

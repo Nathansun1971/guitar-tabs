@@ -6,3 +6,9 @@ data/
 third_party/
 tabs/private/
 video/
+
+# local tools (design skills, macOS files)
+.claude/
+skills-lock.json
+.DS_Store
+demo-site/

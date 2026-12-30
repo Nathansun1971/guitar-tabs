@@ -152,7 +152,11 @@ def transcribe(file: UploadFile | None = File(None), url: str = Form(""), capo: 
             else:
                 hit_pos[ref] = p
     bpm = round(60 / statistics.median([b - a for a, b in zip(beats, beats[1:])])) if len(beats) > 2 else None
+    leg = tab.legato(notes, spots)  # {i: "h"/"p"}: note i is hammered on / pulled off from note i-1
+    ham = lambda i: ("h",) if i + 1 in leg else ()  # alphaTex marks the note the slur starts from
     layer = layers.split_layers(notes)  # "strum" (3+ notes at once) or "line" (single notes in between)
+    way = layers.strum_directions(notes, spots, layer)  # {i: "d"/"u"}: down or up strum, from the timing
+    strum_at = {snapped[i]: w for i, w in way.items() if i in snapped}
     hit_notes = [(p, s, "x") for p in hit_pos.values() for s in notation.HIT_STRINGS]  # a slap = dead notes "x"
     tex_notes = [(snapped[i], *spots[i]) for i in snapped if spots[i]] + hit_notes
     chord_names = []  # [(position in beats, "Cmaj7")] at each change
@@ -165,10 +169,10 @@ def transcribe(file: UploadFile | None = File(None), url: str = Form(""), capo: 
     # one sheet per part: Both / Strums / Single notes (a part only exists if it has a real share of the notes)
     texes = {}
     for part in ("both", "strum", "line"):
-        keep = [(snapped[i], *spots[i]) for i in snapped if spots[i] and part in ("both", layer[i])]
+        keep = [(snapped[i], *spots[i], *ham(i)) for i in snapped if spots[i] and part in ("both", layer[i])]
         if keep and (part == "both" or len(keep) >= 0.1 * len(snapped)):
             texes[part] = notation.alphatex(keep + hit_notes, beats_used, downbeats, bpm, capo,
-                                            title=title_of(file, url), chords=dict(chord_names))
+                                            title=title_of(file, url), chords=dict(chord_names), strums=strum_at)
     if len(texes) < 3:  # only one kind of playing: no point offering parts
         texes = {k: v for k, v in texes.items() if k == "both"}
     tex = texes.get("both")
@@ -177,7 +181,7 @@ def transcribe(file: UploadFile | None = File(None), url: str = Form(""), capo: 
     if video_job and video_job.wait() == 0:
         VIDEOS[cid] = video_out
         video = f"/api/video/{cid}"
-    out = [{"i": i, "t": round(t, 3), "midi": m, "string": sp[0], "fret": sp[1], "layer": layer[i],
+    out = [{"i": i, "t": round(t, 3), "midi": m, "string": sp[0], "fret": sp[1], "layer": layer[i], "legato": leg.get(i), "dir": way.get(i),
             "pos": str(snapped[i]) if i in snapped else None,
             "ts": round(rhythm.to_seconds([snapped[i]], beats_used)[0], 3) if i in snapped else None}
            for i, ((t, m), sp) in enumerate(zip(notes, spots)) if sp is not None]
@@ -187,7 +191,7 @@ def transcribe(file: UploadFile | None = File(None), url: str = Form(""), capo: 
             for h, t in enumerate(hits)]
     columns = [[spots[i] for i in g if spots[i]] for g in tab.group_notes(notes)]
     text = "\n\n".join(tab.render(columns[k:k + 32]) for k in range(0, len(columns), 32))
-    return {"id": cid, "audio": f"/api/audio/{cid}", "capo": capo, "notes": out, "text": text,
+    return {"id": cid, "title": title_of(file, url), "audio": f"/api/audio/{cid}", "capo": capo, "notes": out, "text": text,
             "quality": quality, "full_song": full_song, "beats": beats, "downbeats": downbeats,
             "bpm": bpm, "alphatex": tex, "texes": texes, "video": video, "beats_used": [round(b, 4) for b in beats_used],
             "chords": [{"pos": str(p), "ts": round(rhythm.to_seconds([p], beats_used)[0], 3), "name": n}

@@ -1,0 +1,46 @@
+
+/* ---------- demo site only (web/demo) ---------- */
+.lede { font-size: 19px; line-height: 1.55; color: var(--ink-2); max-width: 34em; margin-bottom: 12px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; border-radius: 10px; font-weight: 500; text-decoration: none; color: var(--ink); transition: background .15s var(--ease), transform .1s var(--ease); }
+.btn:active { transform: scale(.97); }
+.btn.primary { color: var(--accent-ink); font-weight: 600; } .btn.primary:hover { background: var(--accent-hover); }
+.btn.ghost:hover { background: var(--selected); box-shadow: inset 0 0 0 1px var(--ink-2); }
+.film { max-width: 1100px; margin: 0 auto; padding: 24px var(--gutter) 72px; } .film video { display: block; width: 100%; border-radius: 6px; background: #000; box-shadow: 0 18px 50px rgb(2 7 20 / .5); }
+.how { --ink-2: #c6d1e4; --ink-3: #a9b6cf; --edge: #7a92bd; max-width: 1200px; margin: 0 auto; padding: 120px var(--gutter) 96px; display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 3fr); gap: 120px 64px; }
+.how h2 { font-size: clamp(30px, 3.4vw, 44px); margin-bottom: 16px; }
+.how p, .how li { font-size: 18px; line-height: 1.6; color: var(--ink-2); max-width: 36em; }
+.how p em { font-style: normal; color: var(--ink); font-weight: 600; }
+.four, .own { grid-column: 1 / -1; }
+#fourNeck { display: block; width: 100%; height: 190px; margin: 32px 0 16px; }
+.spot { cursor: pointer; outline: none; }
+.spot circle { fill: var(--accent); stroke: #2c1a0e; stroke-width: 1.5; transition: r .15s var(--ease); }
+.spot:hover circle, .spot:focus-visible circle, .spot.on circle { r: 17px; }
+.spot:focus-visible circle { stroke: #fff; stroke-width: 3; }
+.spot text { fill: var(--accent-ink); font: 700 14px var(--mono); text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+.how .said { color: var(--ink); min-height: 1.6em; }
+.steps ol { margin: 0; padding: 0 0 0 1.4em; display: grid; gap: 18px; }
+.steps li { padding-left: 8px; } .steps li::marker { color: var(--accent); font: 400 22px var(--display); }
+.steps b { color: var(--ink); font-weight: 600; }
+.score { align-self: center; } .score .big { font: 400 clamp(72px, 9vw, 120px)/1 var(--display); color: var(--accent); margin-bottom: 12px; }
+.own { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 5fr); gap: 32px 64px; align-items: start; }
+.own p { margin-bottom: 14px; } .own p a { color: var(--ink); text-underline-offset: 4px; }
+.own .btn { margin-top: 8px; }
+.cmd { position: relative; background: #060e20; border-radius: 6px; }
+.cmd pre { margin: 0; padding: 72px 24px 28px; overflow-x: auto; font: 400 14px/1.9 var(--mono); color: #e6ecf8; }
+.cmd button { position: absolute; top: 12px; right: 12px; }
+@media (max-width: 860px) { .how, .own { grid-template-columns: minmax(0, 1fr); } .how { gap: 80px 0; padding-top: 80px; } #fourNeck { height: 160px; } .cmd pre { font-size: 13px; padding-inline: 16px; } }
+/* the songs: the player's hand above ours */
+.pick { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 40px; }
+.pick p { flex: 1 1 420px; max-width: 46em; color: var(--ink-2); line-height: 1.55; }
+.live { gap: 8px 20px; grid-template-columns: 108px minmax(0, 1fr); } .live-head, #legend, #snap { display: none; }
+#realNeck, #liveNeck { display: block; width: 100%; height: 132px; }
+.whose { font: 400 21px/1.1 var(--display); white-space: nowrap; }
+.match { display: flex; flex-wrap: wrap; gap: 8px 24px; grid-column: 2; color: var(--ink-2); font-size: 15px; }
+.match span { display: inline-flex; align-items: center; gap: 8px; }
+.match .right { background: #8fd9b0; } .match .extra { border: 0; background: #c3c8d2; }
+.credit { margin-top: 20px; color: var(--ink-2); font-size: 15px; } .credit a { color: inherit; text-underline-offset: 3px; }
+@media (max-width: 860px) { .live { grid-template-columns: minmax(0, 1fr); } .match { grid-column: 1; } .whose { font-size: 20px; } }
+@media (max-width: 860px) and (min-height: 640px) {  /* phones: both hands stay in view while the sheet scrolls under them */
+  .stage { position: sticky; top: 0; padding: 8px 0; } .stage.stuck { background: var(--glow); background-attachment: fixed; }
+  .live { gap: 2px; } .whose { font-size: 17px; } #realNeck, #liveNeck { height: 104px; } .match { font-size: 12px; gap: 4px 12px; } .match .dot { width: 10px; height: 10px; }
+}

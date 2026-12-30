@@ -18,6 +18,8 @@ MIN_RATIO = 0.15     # percussive / harmonic energy in the 70 ms after the spike
 FAKE_NOTE_RATIO = 1.0  # above this, a "note" starting at the spike is the hit fooling the listener
 NEAR = 0.06          # s: a note starting this close to a spike belongs to it
 ON_BEAT = 0.08       # s: a hit must be this close to a beat (Beat This!), if beats are given
+LONE_LOW = (55, 0.2)      # (max midi, min ratio): ONE low note at a spike = the slap fooled the listener; +1 false hit/min on GuitarSet, finds 2 missed slaps
+EIGHTH_STRENGTH = None  # spikes this strong may also sit halfway between beats; off: +2 false hits/min, caught no real slap
 
 
 def spikes(wav):
@@ -34,18 +36,33 @@ def spikes(wav):
     return [(float(times[i]), float(perc[i]), float(Ps[i:i + 3].sum() / (Hs[i:i + 3].sum() + 1e-9))) for i in pk]
 
 
-def find_hits(wav, notes, min_strength=MIN_STRENGTH, min_ratio=MIN_RATIO, beats=None):
+def grid(beats, eighths):
+    """Beat times, plus the midpoints between beats when eighths is on."""
+    return sorted(beats + [(a + b) / 2 for a, b in zip(beats, beats[1:])]) if eighths else beats
+
+
+def find_hits(wav, notes, min_strength=MIN_STRENGTH, min_ratio=MIN_RATIO, beats=None, lone_low="default",
+              eighth_strength="default"):
     """notes: [(start_s, midi, ...)] from the listener. -> (hit times, indices of notes that are really hits)."""
+    lone_low = LONE_LOW if lone_low == "default" else lone_low
+    eighth_strength = EIGHTH_STRENGTH if eighth_strength == "default" else eighth_strength
+    beats = beats or []
+    halves = grid(beats, True)
     hits, fake = [], set()
     for t, strength, ratio in spikes(wav):
         if strength < min_strength or ratio < min_ratio:
             continue
-        if beats and min(abs(b - t) for b in beats) > ON_BEAT:
+        slots = halves if eighth_strength is not None and strength >= eighth_strength else beats
+        if slots and min(abs(b - t) for b in slots) > ON_BEAT:
             continue
         near = [k for k, n in enumerate(notes) if abs(n[0] - t) < NEAR]
         if not near:
             hits.append(t)
-        elif ratio >= FAKE_NOTE_RATIO:
-            hits.append(t)
-            fake.update(near)
+        elif ratio >= FAKE_NOTE_RATIO or (lone_low and len(near) == 1 and notes[near[0]][1] <= lone_low[0]
+                                           and ratio >= lone_low[1]):
+            hits.append(t)  # the "note" is the slap fooling the listener: a thump louder than the ringing,
+            fake.update(near)  # or one lone low note (a slap on the low strings sounds like a bass note)
     return hits, fake
+
+
+assert grid([0.0, 1.0], True) == [0.0, 0.5, 1.0] and grid([0.0, 1.0], False) == [0.0, 1.0]

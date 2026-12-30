@@ -44,14 +44,15 @@ def _beat_tokens(events):
 
 def _chord(notes):
     by_string = {}
-    for s, f in notes:
-        by_string.setdefault(s, f)  # one note per string
-    parts = [f"{f}.{6 - s}" for s, f in sorted(by_string.items(), reverse=True)]
+    for s, f, *fx in notes:  # fx: optional "h" = hammer-on/pull-off starts here (alphaTab draws H or P)
+        by_string.setdefault(s, (f, fx))  # one note per string
+    parts = [f"{f}.{6 - s}" + "".join(f"{{{e}}}" for e in fx) for s, (f, fx) in sorted(by_string.items(), reverse=True)]
     return parts[0] if len(parts) == 1 else "(" + " ".join(parts) + ")"
 
 
 assert _beat_tokens([(F(0), [(0, 3)]), (F(1, 2), [(5, 0)])]) == ["3.6.8", "0.1.8"]
 assert _beat_tokens([(F(1, 4), [(1, 2)])]) == ["r.16", "2.5.8 {d}"]
+assert _beat_tokens([(F(0), [(3, 2, "h")]), (F(1, 2), [(3, 4)])]) == ["2.3{h}.8", "4.3.8"]  # 2h4 on the G string
 assert _beat_tokens([(F(0), [(2, 0), (3, 2)]), (F(2, 3), [(4, 1)])]) == ["(2.3 0.4).4 {tu 3}", "1.2.8 {tu 3}"]
 
 
@@ -77,22 +78,29 @@ assert bars_from(9, list(range(9)), [0, 3, 6]) == [[0, 1, 2], [3, 4, 5], [6, 7, 
 assert bars_from(9, list(range(9)), [0, 2, 3, 7]) == [[0, 1, 2], [3, 4, 5, 6], [7, 8]]  # noisy: 4/4 on beats 3, 7
 
 
+def _with_effect(token, effect):
+    """Add a beat effect: 3.2.8 -> 3.2.8 {bd}; 3.2.8 {d} -> 3.2.8 {d bd}."""
+    return token[:-1] + f" {effect}}}" if token.endswith("}") else token + f" {{{effect}}}"
+
+
 def _with_chord(token, name):
     """Add a chord name above a beat: 3.2.8 -> 3.2.8 {ch "C"}; 3.2.8 {d} -> 3.2.8 {d ch "C"}."""
-    return token[:-1] + f' ch "{name}"}}' if token.endswith("}") else token + f' {{ch "{name}"}}'
+    return _with_effect(token, f'ch "{name}"')
 
 
 assert _with_chord("3.2.8", "C") == '3.2.8 {ch "C"}' and _with_chord("3.2.8 {d}", "Am") == '3.2.8 {d ch "Am"}'
 
 
-def alphatex(notes, beats, downbeats, bpm=None, capo=0, title="Generated tab", chords=None):
-    """notes: [(position in beats (Fraction), string, fret)]; beats: the beat times those positions count from.
-    chords: optional {position: "Cmaj7"} (chords.py), written above the note at that position."""
+def alphatex(notes, beats, downbeats, bpm=None, capo=0, title="Generated tab", chords=None, strums=None):
+    """notes: [(position in beats (Fraction), string, fret[, "h"])]; beats: the beat times those positions count from.
+    chords: optional {position: "Cmaj7"} (chords.py), written above the note at that position.
+    strums: optional {position: "d" or "u"} (layers.strum_directions): a strum arrow, and alphaTab's player
+    sweeps the strings in that direction instead of hitting them all at once."""
     if not notes:
         return f'\\title "{title}"\n.\nr.1 |'
     groups = {}
-    for p, s, f in notes:
-        groups.setdefault(p, []).append((s, f))
+    for p, s, f, *fx in notes:
+        groups.setdefault(p, []).append((s, f, *fx))
     n_beats = int(max(groups)) + 1
     per_beat = [[] for _ in range(n_beats)]
     for p, chord in sorted(groups.items()):
@@ -108,6 +116,9 @@ def alphatex(notes, beats, downbeats, bpm=None, capo=0, title="Generated tab", c
             # match chord positions to this beat's tokens: tokens for notes come in time order after an optional rest
             note_tokens = [k for k, t in enumerate(beat) if not t.startswith("r.")]
             for (frac, _), k in zip(per_beat[i], note_tokens):
+                way = (strums or {}).get(i + frac)
+                if way:
+                    beat[k] = _with_effect(beat[k], "bd" if way == "d" else "bu")
                 name = (chords or {}).get(i + frac)
                 if name:
                     beat[k] = _with_chord(beat[k], name)

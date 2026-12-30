@@ -349,11 +349,30 @@ def group_notes(notes):
             groups.append([i])
     steps = []
     for g in groups:
-        if shapes([notes[i][1] for i in g]):
+        while g and not shapes([notes[i][1] for i in g]):
+            g = playable_part(notes, g)
+        if g:
             steps.append(g)
-        else:  # no playable shape (e.g. two notes that both need the same string): play them one by one
-            steps += [[i] for i in g]
     return steps
+
+
+def playable_part(notes, g):
+    """A chord with no holdable shape (often one misheard note, like an A3 inside a G chord): drop the one note
+    whose removal leaves the easiest shape (lowest top fret; ties: a note doubled elsewhere in the chord). The dropped note gets no spot. If no single drop
+    works, drop the last note and try again."""
+    best = None
+    for k in range(len(g)):
+        rest = g[:k] + g[k + 1:]
+        options = shapes([notes[i][1] for i in rest])
+        if options:
+            top = min(max(f for _, f in sh) for sh in options)
+            unique = notes[g[k]][1] % 12 not in {notes[i][1] % 12 for i in rest}  # tie: drop a doubled note first
+            if best is None or (top, unique) < best[0]:
+                best = ((top, unique), rest)
+    return best[1] if best else g[:-1]
+
+
+assert group_notes([(0, 43), (0, 50), (0, 55), (0, 57), (0, 59), (0, 67)]) == [[0, 1, 3, 4, 5]]  # drops the doubled G3 -> 3-x-0-2-0-3
 
 
 def hint_applies(hint, t, t0):
@@ -381,6 +400,32 @@ def assign(notes, probs=None, hint=None):
     return [[(notes[i][1], spot) for i, spot in zip(g, shape)] for g, shape in zip(steps, path)]
 
 
+LEGATO_GAP = 0.25  # a hammer-on / pull-off follows the picked note within this many seconds
+
+
+def legato_like(a, b):
+    """Could note b (start_s, midi) be hammered on / pulled off from note a? Quick and a small step (1-4 semitones)."""
+    return CHORD_WINDOW < b[0] - a[0] <= LEGATO_GAP and 1 <= abs(b[1] - a[1]) <= 4
+
+
+def legato(notes, spots):
+    """{i: "h" or "p"}: note i is hammered on (up) / pulled off (down) from note i-1: both single notes (no chord
+    around them), quick small step, same string. Real players do this all the time in fingerstyle; written as
+    3h5 / 5p3, and the second note isn't picked (no pick attack, cuts the first note off)."""
+    def alone(i):
+        return all(abs(notes[j][0] - notes[i][0]) > CHORD_WINDOW for j in (i - 1, i + 1) if 0 <= j < len(notes))
+    out = {}
+    for i in range(1, len(notes)):
+        a, b = spots[i - 1], spots[i]
+        if a and b and a[0] == b[0] and legato_like(notes[i - 1], notes[i]) and alone(i - 1) and alone(i):
+            out[i] = "h" if b[1] > a[1] else "p"
+    return out
+
+
+assert legato([(0, 57), (0.15, 59), (0.3, 57), (1, 60)], [(3, 2), (3, 4), (3, 2), (4, 1)]) == {1: "h", 2: "p"}
+assert legato([(0, 57), (0.15, 59)], [(3, 2), (4, 0)]) == {}  # different strings: picked
+
+
 DROP_UNFIT = True  # quiet notes that don't fit their chord are dropped (see assign_two_pass)
 
 
@@ -400,7 +445,7 @@ def assign_two_pass(notes, amps, strong_velocity, probs=None, hint=None):
     for i, (t, m) in enumerate(notes):
         if i in spot or not positions(m):
             continue
-        frets = [spot[strong[k]][1] for k in range(len(strong)) if abs(times[k] - t) <= 1.0 and spot[strong[k]][1] > 0]
+        frets = [spot[strong[k]][1] for k in range(len(strong)) if strong[k] in spot and abs(times[k] - t) <= 1.0 and spot[strong[k]][1] > 0]
         here = sum(frets) / len(frets) if frets else 0  # the hand's rough position around this note
         if not frets and hint_applies(hint, t, notes[0][0]):
             here = hint[0]

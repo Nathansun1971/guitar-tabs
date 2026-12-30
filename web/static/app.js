@@ -494,7 +494,7 @@ import("./guitar3d.js?v=11").then(({ mountGuitar }) => {
   const wake = () => { if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); } };
   const fence = (x) => Math.min(edge, Math.max(36, x));
   keepFlower = (side) => {  // the panel's edge moved: push the flower along with it
-    edge = side - 46;
+    edge = side < 1 ? -60 : side - 26;  // petals just touch the edge
     flower.inert = side < 1;
     flower.style.left = met ? "" : `${side - 84}px`;
     if (met) { goal.x = fence(goal.x); at.x = Math.min(at.x, edge); place(); wake(); }
@@ -510,6 +510,7 @@ import("./guitar3d.js?v=11").then(({ mountGuitar }) => {
   addEventListener("pointermove", (e) => {
     if (still || e.pointerType === "touch" || book.open || !$("start").clientWidth) return;
     if (!met) { met = true; const r = flower.getBoundingClientRect(); at.x = goal.x = r.x + r.width / 2; at.y = goal.y = r.y + r.height / 2; flower.style.left = ""; flower.classList.add("free"); }
+    if (e.clientX > edge + 26) { goal.x = edge; goal.y = e.clientY; return wake(); }  // you're at the guitar: wait at the edge, level with you
     const dx = e.clientX - goal.x, dy = e.clientY - goal.y, d = Math.hypot(dx, dy);
     if (d <= LEASH) return;  // close enough to touch: it waits for you
     goal.x = fence(e.clientX - dx / d * LEASH); goal.y = e.clientY - dy / d * LEASH;

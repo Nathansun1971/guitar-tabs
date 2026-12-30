@@ -96,7 +96,7 @@ select { appearance: none; -webkit-appearance: none; padding-right: 36px; cursor
 .guitar.ready canvas { opacity: 1; }
 .guitar.flat { background: #2c1d13 url(guitar.jpg) center / cover; cursor: default; }
 .hero-in { --raised: rgb(5 13 33 / .66); --selected: rgb(5 13 33 / .82); --ink-2: #d2dcec; --ink-3: #b4c1d8; --line-2: #8ea6cc; --edge: #86a0ca;
-  grid-area: 1 / 1; position: relative; width: 52.38%; background: #0f2549 url(sunlight.webp) center / cover; display: flex; flex-direction: column; justify-content: space-between; align-items: center; gap: 32px; padding: 28px var(--gutter); }
+  grid-area: 1 / 1; position: relative; width: 52.38%; background: #0f2549 url(sunlight.webp?v=2) center / cover; display: flex; flex-direction: column; justify-content: space-between; align-items: center; gap: 32px; padding: 28px var(--gutter); }
 .hero-in > * { width: 100%; max-width: 520px; }
 /* the panel's edge: a slim grip on the wall side */
 .grip { position: absolute; top: 0; bottom: 0; width: 28px; margin-left: -4px; cursor: ew-resize; touch-action: none; outline: 0; z-index: 2; }

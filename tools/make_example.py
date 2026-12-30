@@ -62,16 +62,17 @@ def pluck(midi, seconds=2.2):
 
 def main():
     rng = random.Random(4)
-    written = {}
+    written = {(0, 57): .8}  # the pickup note before bar 1
     for b, (chord, melody) in enumerate(VERSE + CHORUS):
         for at, midi in melody:
-            written[(b * 3 + at, midi)] = 1.0
-        written.setdefault((b * 3, BASS[chord]), .8)
+            written[(b * 3 + 1 + at, midi)] = 1.0
+        written.setdefault((b * 3 + 1, BASS[chord]), .8)
         if not any(at == 1 for at, _ in melody):
-            written.setdefault((b * 3 + 1, FILL[chord]), .55)
-    n_beats = 3 * len(VERSE + CHORUS)
+            written.setdefault((b * 3 + 2, FILL[chord]), .55)
+    n_beats = 3 * len(VERSE + CHORUS) + 1
     beats = [round(.35 + k * BEAT, 3) for k in range(n_beats + 1)]
     swing = {p: rng.gauss(0, .012) for p in sorted({p for p, _ in written})}
+    swing[0] = .01  # a first note ahead of the first beat would add an empty beat in front
     played = sorted((round(beats[0] + p * BEAT + swing[p], 3), m, v) for (p, m), v in written.items())
     notes = [(t, m) for t, m, _ in played]
 
@@ -79,7 +80,7 @@ def main():
     groups = tab.group_notes(notes)
     pos, used, _ = rhythm.quantize([notes[g[0]][0] for g in groups], beats)
     snapped = {k: p for g, p in zip(groups, pos) for k in g}
-    down = beats[::3]
+    down = beats[1::3]
     bars = notation.bars_from(int(max(pos)) + 1, used, down)
     named = chords.name_chords([(snapped[i], m) for i, (_, m) in enumerate(notes)], bars)
     title = "Greensleeves"

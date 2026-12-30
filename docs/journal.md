@@ -999,3 +999,11 @@ whether a big feature is worth building *before* building it.
 - **Cost check on GuitarSet** (nobody slaps, so every hit is fake; `tools/hit_rules_eval.py`): 10.0 -> 11.2 fake hits/min. Result: my clip 3/4 -> 4/4 slaps; tutorial intro 2/5 -> 3/5.
 - **Tried and rejected:** allowing hits on the "and" between beats doubles the fakes (10 -> 20/min); even only for very strong spikes it caught no real slap. The 2 slaps still missed in the tutorial land half a beat off AND on top of a chord, so the audio alone can't tell them from a strum.
 - Lesson: measure *why* a detector misses before loosening it: the obvious knob (the loudness cutoff) wasn't the problem at all.
+
+## Dec 30: The web app redesign
+- **3D guitar** (`web/static/guitar3d.js`, three.js): no downloaded model. The body is an outline pushed into a solid, and the burst is a picture painted on it. Drag to spin it, click a string to pluck it.
+- **Window light is a projected picture.** The lamp shines through an image of a window frame and palm leaves, like a slide projector. The dark bars fall on the wall and the guitar the way real sun would.
+- **Burst backgrounds:** the pages fade from bright to dark navy with fine grain on top, like the guitar's finish. One flat color looked cheap.
+- **Only controls get an outline.** If it has a border you can click it; if it's just text, you can't. Before, both looked the same.
+- **Two colors with jobs:** navy for the pages, brown only for real wood (the wall and the fretboard). Cream marks "do this" and "playing now".
+- **Photo rights:** the repo is public, so every picture in it needs a license. Both wood photos are CC0 (free for any use). The flower is a drawing until I have a photo I'm allowed to share.

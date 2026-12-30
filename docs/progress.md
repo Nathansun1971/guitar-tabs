@@ -123,3 +123,8 @@ Format: **what I said/asked → what we did → what happened → what I learned
   → Scored it: Fast 32%, Best 82%, Best + hand hint at fret 0 94%. Fast's junk notes dragged the whole tab to frets
   7-10 (height cost didn't fix it). Extra notes: ringing chord notes re-detected + slaps heard as bass notes.
   → Learned: always try the hand hint; next fix could be a "was this note really plucked again?" check.
+
+- **Me (Dec 30):** "make the web app look pretty", then "it all looks like slop", then "make the guitar a 3D object".
+  → Threw away 8 style mockups and kept my simple layout. Built a 3D blue-burst guitar on an oak wall in window light, a
+  real wood fretboard, a hidden "Hi :)" and a puakenikeni page. Tried a dark blue wall, went back to oak.
+  → Learned: real objects, real photos and a few hidden details beat a named "style". Pick from pictures, not descriptions.

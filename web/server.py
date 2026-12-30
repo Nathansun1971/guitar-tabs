@@ -191,7 +191,7 @@ def transcribe(file: UploadFile | None = File(None), url: str = Form(""), capo: 
             for h, t in enumerate(hits)]
     columns = [[spots[i] for i in g if spots[i]] for g in tab.group_notes(notes)]
     text = "\n\n".join(tab.render(columns[k:k + 32]) for k in range(0, len(columns), 32))
-    return {"id": cid, "audio": f"/api/audio/{cid}", "capo": capo, "notes": out, "text": text,
+    return {"id": cid, "title": title_of(file, url), "audio": f"/api/audio/{cid}", "capo": capo, "notes": out, "text": text,
             "quality": quality, "full_song": full_song, "beats": beats, "downbeats": downbeats,
             "bpm": bpm, "alphatex": tex, "texes": texes, "video": video, "beats_used": [round(b, 4) for b in beats_used],
             "chords": [{"pos": str(p), "ts": round(rhythm.to_seconds([p], beats_used)[0], 3), "name": n}

@@ -4,142 +4,134 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Guitar tab generator</title>
-  <meta name="claude:search" content="A local tool that turns a guitar recording or YouTube link into guitar tab. Drop in audio, pick capo, then play the tab back with a live fretboard and score it against a real tab. Flat navy, hairline panels, one amber accent, a puakenikeni flower logo.">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@500;600&display=swap">
-  <link rel="stylesheet" href="style.css?v=11">
+  <meta name="claude:search" content="A local tool that turns a guitar recording or YouTube link into guitar tab. Drop in audio, pick capo, then play the tab back with a live fretboard and score it against a real tab. Ink and amber, with a 3D blue-burst guitar you can spin.">
+  <meta name="description" content="Drop in a guitar recording and get tab you can actually play.">
+  <meta name="theme-color" content="#0a1428">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Guitar tab generator">
+  <meta property="og:description" content="Drop in a guitar recording and get tab you can actually play.">
+  <meta property="og:image" content="preview.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="flower.png" type="image/png">
+  <link rel="stylesheet" href="style.css?v=38">
   <script src="vendor/alphatab/alphaTab.min.js"></script>
 </head>
 <body>
-  <a class="byline" href="https://github.com/Nathansun1971/guitar-tabs">by Nathan Sun</a>
-  <header class="hero">
-    <div class="hero-in">
-      <div class="brand">
-        <svg class="flower" viewBox="-20 -20 40 40" aria-hidden="true">
-          <defs><radialGradient id="pua" cx="0" cy="0" r="18" gradientUnits="userSpaceOnUse">
-            <stop offset="0.15" stop-color="#f0a53a"/><stop offset="0.55" stop-color="#ffd98a"/><stop offset="1" stop-color="#fff6df"/></radialGradient></defs>
-          <g fill="url(#pua)" stroke="#e8a440" stroke-width=".6">
-            <path id="petal" d="M0 -2 C-6 -6 -9 -14 -4 -17.5 C-1.5 -19 1.5 -19 4 -17.5 C9 -14 6 -6 0 -2z"/>
-            <use href="#petal" transform="rotate(72)"/><use href="#petal" transform="rotate(144)"/>
-            <use href="#petal" transform="rotate(216)"/><use href="#petal" transform="rotate(288)"/>
-          </g>
-          <circle r="2.6" fill="#e48a1f"/>
-        </svg>
-        <span>Tab generator</span>
-      </div>
-      <p class="tagline">Drop in a guitar recording and get tab you can actually play.</p>
-
-      <section class="panel" id="input">
+  <header class="hero" id="start">
+    <div class="guitar" id="guitar" role="img" aria-label="A blue-burst acoustic guitar you can spin"></div>
+    <div class="hero-in" id="panel">
+      <div class="brand"><img class="flower" src="flower.png" alt="">Tab generator</div>
+      <div class="form" id="input">
+        <h1>Drop in a guitar recording and get tab you can actually play</h1>
         <label class="drop" id="drop">
-          <input type="file" id="file" accept="audio/*,video/*" hidden>
-          <svg class="guitar" viewBox="0 0 40 100" aria-hidden="true">
-            <rect x="15.5" y="2" width="9" height="13" rx="2.5" fill="#c98b2e"/>
-            <circle cx="13.6" cy="6" r="1.4" fill="#a3b1c6"/><circle cx="13.6" cy="11" r="1.4" fill="#a3b1c6"/>
-            <circle cx="26.4" cy="6" r="1.4" fill="#a3b1c6"/><circle cx="26.4" cy="11" r="1.4" fill="#a3b1c6"/>
-            <rect x="17.3" y="14" width="5.4" height="42" fill="#e9c98f"/>
-            <g fill="#f1b24a" stroke="#d1922f" stroke-width="1"><circle cx="20" cy="62" r="12.5"/><circle cx="20" cy="81" r="16"/></g>
-            <circle cx="20" cy="62" r="12" fill="#f1b24a"/>
-            <circle cx="20" cy="67" r="5.2" fill="#0b1424"/>
-            <rect x="13.5" y="83" width="13" height="3.2" rx="1.6" fill="#8a5a2b"/>
-            <g class="strings" stroke="#fff6df" stroke-width=".55"><line x1="18.7" y1="15" x2="18.7" y2="84"/><line x1="20" y1="15" x2="20" y2="84"/><line x1="21.3" y1="15" x2="21.3" y2="84"/></g>
-          </svg>
-          <span class="drop-main" id="dropText">Drop a recording here</span>
-          <span class="drop-sub">or click to pick a file</span>
+          <input type="file" id="file" accept="audio/*,video/*">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4m0 0L7.5 8.5M12 4l4.5 4.5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg>
+          <span><b id="dropText">Drop a recording here</b><small>or click to pick an audio or video file</small></span>
         </label>
         <div class="rec-row">
-          <input class="text" id="url" placeholder="…or paste a YouTube link" autocomplete="off">
-          <button class="ghost rec" id="rec" title="Record from this Mac's microphone"><i class="rec-dot"></i><span id="recLabel">Record</span></button>
+          <input class="text" id="url" aria-label="YouTube link" aria-describedby="status" placeholder="Or paste a YouTube link" autocomplete="off">
+          <button class="ghost rec" id="rec" title="Record from this computer's microphone"><i class="rec-dot"></i><span id="recLabel">Record</span></button>
           <div class="meter hidden" id="meter"><i id="level"></i></div>
           <audio id="preview" class="hidden" controls></audio>
         </div>
-        <div class="options">
-          <label class="field">Capo
-            <select id="capo"><option value="0">None</option></select>
-          </label>
-          <div class="field"><span>Start <small>min:sec</small></span><span class="clock"><input id="startM" inputmode="numeric" maxlength="2" placeholder="0" aria-label="start minutes"><i>:</i><input id="startS" inputmode="numeric" maxlength="2" placeholder="00" aria-label="start seconds"></span></div>
-          <div class="field" title="Leave blank to go to the end"><span>End <small>min:sec</small></span><span class="clock"><input id="endM" inputmode="numeric" maxlength="2" placeholder="0" aria-label="end minutes"><i>:</i><input id="endS" inputmode="numeric" maxlength="2" placeholder="--" aria-label="end seconds"></span></div>
-          <label class="field check" title="Turn on for a song with a band (vocals, drums, bass...): the guitar gets separated out first. Adds about a minute.">
-            <span>&nbsp;</span><span><input type="checkbox" id="fullSong"> Full song</span></label>
-          <button class="primary" id="go">Make tab</button>
-        </div>
+        <p class="clip">From <input id="startAt" aria-label="Start time, like 0:30" placeholder="0:00" maxlength="6" autocomplete="off" aria-describedby="status">
+          to <input id="endAt" aria-label="End time, like 1:05. Blank means the end" placeholder="the end" maxlength="6" autocomplete="off" aria-describedby="status">
+          with <select id="capo" aria-label="Capo"><option value="0">no capo</option></select></p>
         <details class="more">
           <summary>More options</summary>
-          <div class="options">
-            <label class="field" title="The lowest fret any finger presses at the start, whichever finger it is (open chords near the nut: 0 or 1; with a capo, count from the capo). Off by one is fine. Blank = automatic.">Lowest fret you press
-              <input id="hintFret" inputmode="numeric" placeholder="auto"></label>
-            <label class="field check"><span>&nbsp;</span><span><input type="checkbox" id="hintWhole"> Hand stays there</span></label>
-            <label class="field check" title="Turn on if you slap or tap the guitar: those get written as x. Off for normal playing (it would find fake slaps).">
-              <span>&nbsp;</span><span><input type="checkbox" id="percussive"> Percussive hits</span></label>
+          <div class="switches">
+            <label class="switch"><input type="checkbox" id="fullSong"><span>Full song with a band<small>Pulls the guitar out of the mix first. Takes a couple of minutes.</small></span></label>
+            <label class="switch"><input type="checkbox" id="percussive"><span>Percussive hits<small>Writes slaps and taps as x</small></span></label>
+            <label class="field wide"><span>Lowest fret you press at the start<small>Off by one is fine. Count from the capo.</small></span>
+              <input id="hintFret" inputmode="numeric" placeholder="Auto"></label>
+            <label class="switch"><input type="checkbox" id="hintWhole"><span>My hand stays there<small>Uses that fret for the whole song, not just the start</small></span></label>
           </div>
         </details>
-        <div class="status" id="status"></div>
-      </section>
-    </div>
-  </header>
-
-  <main>
-    <section class="band hidden" id="result">
-      <div class="head">
-        <h2>Your tab</h2>
-        <span class="meta" id="meta"></span>
+        <div class="go-row">
+          <button class="primary" id="go">Make tab</button>
+          <button class="ghost big" id="example">Try the example</button>
+          <button class="ghost big hidden" id="back">Back to your tab</button>
+        </div>
+        <div class="status" id="status" role="status"></div>
       </div>
-      <div class="toolbar">
-        <div class="seg" id="view">
-          <button data-v="sheet" class="on" title="Real tab with rhythm (alphaTab)">Sheet</button>
-          <button data-v="timeline" title="Every note at the time we heard it, with playback">Timeline</button>
-        </div>
-        <div class="hidden" id="partBox" title="Songs that mix strumming with a picked line: show one part at a time">
-          <div class="seg" id="part">
-            <button data-v="both" class="on">Both</button><button data-v="strum">Strums</button><button data-v="line">Single notes</button>
-          </div>
-        </div>
-        <button class="play" id="play" title="Play / pause (space)" aria-label="Play"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3 1.5v11l9.5-5.5z"/></svg></button>
-        <div class="seg" id="source">
-          <button data-v="audio" class="on" title="The recording">Recording</button>
-          <button data-v="synth" title="Sheet view: the tab at one steady tempo. Timeline view: with your own timing.">Our tab</button>
-        </div>
-        <label class="field inline">Speed
-          <select id="speed"><option value="0.5">50%</option><option value="0.75">75%</option><option value="1" selected>100%</option></select>
-        </label>
-        <button class="ghost" id="loop" title="Repeat the line the cursor is on">Loop line</button>
-        <button class="ghost on" id="snap" title="Snap notes to the beat grid (on) or show the exact times we heard (off)">Snap to beat</button>
-        <span class="time" id="time">0:00</span>
-        <span class="spacer"></span>
+      <a class="byline" href="https://github.com/Nathansun1971/guitar-tabs">by Nathan Sun</a>
+    </div>
+    <div class="grip" id="grip" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Resize the form" aria-controls="panel" aria-valuemin="0" aria-valuemax="100" title="Drag me"></div>
+    <button class="pua" id="pua" aria-label="Puakenikeni. What is this flower?" aria-haspopup="dialog"><img src="puakenikeni/flower.webp" alt="" draggable="false"></button>
+  </header>
+  <dialog class="book" id="book" aria-labelledby="bookTitle">
+    <button class="shut" id="shut" aria-label="Close the book"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    <div class="pages" id="pages"></div>
+  </dialog>
+
+  <main id="page" class="hidden">
+    <nav class="top">
+      <div class="brand"><img src="flower.png" alt="">Tab generator</div>
+      <button class="ghost plus" id="again">New tab</button>
+    </nav>
+    <section id="result">
+      <div class="head">
+        <div><h1 id="title">Your tab</h1><p class="meta" id="meta"></p></div>
         <div class="downloads"><span>Download</span>
-          <button class="ghost" id="download" title="Download the tab as text">.txt</button>
-          <button class="ghost" id="gp" title="Download for Guitar Pro, TuxGuitar or MuseScore">Guitar Pro</button>
-          <button class="ghost" id="pdf" title="Print the sheet or save it as a PDF">PDF</button>
+          <button class="ghost get" id="pdf" title="Print the sheet or save it as a PDF">PDF</button>
+          <button class="ghost get" id="gp" title="For Guitar Pro, TuxGuitar or MuseScore">Guitar Pro</button>
+          <button class="ghost get" id="download" title="The tab as plain text">Text</button>
         </div>
       </div>
       <div class="stage" id="stage">
         <div class="video-box hidden" id="videoBox"><video id="video" playsinline preload="auto"></video></div>
         <div class="live">
           <div class="live-head"><span class="chord-now" id="chordNow"></span><span class="chord-next" id="chordNext"></span></div>
-          <svg id="liveNeck" aria-label="Fretboard showing the notes playing now"></svg>
+          <svg id="liveNeck" role="img" aria-label="Fretboard showing the notes playing now"></svg>
         </div>
+      </div>
+      <div class="toolbar">
+        <div class="seg" id="view">
+          <button data-v="sheet" class="on" title="Tab with rhythm">Sheet</button>
+          <button data-v="timeline" title="Every note at the time we heard it">Timeline</button>
+        </div>
+        <div class="hidden" id="partBox" title="Songs that mix strumming with a picked line: show one part at a time">
+          <div class="seg" id="part">
+            <button data-v="both" class="on">Both</button><button data-v="strum">Strums</button><button data-v="line">Single notes</button>
+          </div>
+        </div>
+        <label class="switch" id="notesBox"><input type="checkbox" id="notes"><span>Standard notation</span></label>
+        <button class="ghost" id="loop" aria-pressed="false" title="Repeat the line the cursor is on">Loop line</button>
+        <button class="ghost on" id="snap" aria-pressed="true" title="Snap notes to the beat grid (on) or show the exact times we heard (off)">Snap to beat</button>
+        <p class="tip" id="tip">Click any note to jump there</p>
       </div>
       <div class="legend hidden" id="legend">
         <span><i class="dot right"></i>matches the real tab</span>
         <span><i class="dot wrong"></i>right note, different spot</span>
         <span><i class="dot extra"></i>not in the real tab</span>
       </div>
-      <div id="sheet-wrap"><div class="sheet-opts"><label><input type="checkbox" id="notes"> Show standard notation</label></div><div id="sheet"></div></div>
+      <div id="sheet-wrap"><div id="sheet"></div></div>
       <div id="tab" class="hidden"></div>
       <audio id="audio" preload="auto"></audio>
     </section>
 
-    <section class="band hidden" id="check">
-      <div class="head"><h2>Check it</h2></div>
-      <div class="check-grid">
-        <div>
-          <textarea id="truth" spellcheck="false" placeholder="e|-----0-------0---|&#10;B|---1---1-------1-|&#10;G|-2-------2-------|&#10;D|-----------------|&#10;A|-----------------|&#10;E|-----------------|"></textarea>
-          <button class="primary" id="score">Score it</button>
-        </div>
-        <div class="stats" id="stats"><p class="empty">Paste the real tab to score it.</p></div>
+    <section id="check">
+      <div>
+        <h2>Check it against the real tab</h2>
+        <textarea id="truth" aria-label="The real tab" spellcheck="false" wrap="off" placeholder="e|-----0-------0---|&#10;B|---1---1-------1-|&#10;G|-2-------2-------|&#10;D|-----------------|&#10;A|-----------------|&#10;E|-----------------|"></textarea>
+        <button class="primary" id="score">Score it</button>
       </div>
+      <div class="stats" id="stats"></div>
     </section>
+
+    <div class="dock" role="group" aria-label="Player">
+      <button class="play" id="play" title="Play / pause (space)" aria-label="Play"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3 1.5v11l9.5-5.5z"/></svg></button>
+      <div class="scrub"><span class="time" id="time">0:00</span><input type="range" id="seek" min="0" max="1" step="0.01" value="0" aria-label="Position in the song"><span class="time" id="total">0:00</span></div>
+      <div class="seg" id="source">
+        <button data-v="audio" class="on" title="The recording">Recording</button>
+        <button data-v="synth" title="Sheet: the tab at one steady tempo. Timeline: with your own timing.">Our tab</button>
+      </div>
+      <label class="speed">Speed
+        <select id="speed"><option value="0.5">50%</option><option value="0.75">75%</option><option value="1" selected>100%</option></select>
+      </label>
+    </div>
   </main>
 
-  <script src="app.js?v=15"></script>
+  <script src="app.js?v=38"></script>
 </body>
 </html>

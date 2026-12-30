@@ -1003,7 +1003,7 @@ whether a big feature is worth building *before* building it.
 ## Dec 30: The web app redesign
 - **3D guitar** (`web/static/guitar3d.js`, three.js): no downloaded model. The body is an outline pushed into a solid, and the burst is a picture painted on it. Drag to spin it, click a string to pluck it.
 - **Window light is a projected picture.** The lamp shines through an image of a window frame and palm leaves, like a slide projector. The dark bars fall on the wall and the guitar the way real sun would.
-- **Burst backgrounds:** the pages fade from bright to dark navy with fine grain on top, like the guitar's finish. One flat color looked cheap.
+- **Burst background:** the tab page fades from bright to dark navy with fine grain on top, like the guitar's finish. One flat color looked cheap.
 - **Only controls get an outline.** If it has a border you can click it; if it's just text, you can't. Before, both looked the same.
 - **Two colors with jobs:** navy for the pages, brown only for real wood (the wall and the fretboard). Cream marks "do this" and "playing now".
 - **Photo rights:** the repo is public, so every picture in it needs a license. Both wood photos are CC0 (free for any use). The flower is a drawing until I have a photo I'm allowed to share.

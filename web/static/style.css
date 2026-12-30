@@ -13,8 +13,6 @@
   --surface: #0f1c36;
   --raised: #182847;
   --selected: #24395f;
-  /* the guitar's burst: bright blue in the middle, through navy, to almost black at the edge */
-  --burst: #2a75b3 0%, #22659f 18%, #194f86 36%, #113765 55%, #0b2145 74%, #07122a 90%, #050c1e 100%;
   --line: #1c2c4c;
   --line-2: #36496f;
   --edge: #657ba3;       /* the outline that says "you can press this": only controls get it */
@@ -90,7 +88,7 @@ select { appearance: none; -webkit-appearance: none; padding-right: 36px; cursor
 .brand { display: flex; align-items: center; gap: 12px; font-size: 18px; font-weight: 600; }
 .brand img { width: 34px; height: 34px; }
 
-/* ---------- start page: the form on navy, the 3D guitar on a sunlit wall ---------- */
+/* ---------- start page: the form on a navy wall, the 3D guitar on an oak one, the same window light on both ---------- */
 .hero { position: relative; display: grid; min-height: 100svh; overflow-x: clip; }
 .guitar { grid-area: 1 / 1; position: sticky; top: 0; width: 100%; height: 100svh; background: #2c1d13; touch-action: pan-y; cursor: grab; overflow: hidden; user-select: none; -webkit-user-select: none; }
 .guitar.held { cursor: grabbing; }
@@ -98,7 +96,7 @@ select { appearance: none; -webkit-appearance: none; padding-right: 36px; cursor
 .guitar.ready canvas { opacity: 1; }
 .guitar.flat { background: #2c1d13 url(guitar.jpg) center / cover; cursor: default; }
 .hero-in { --raised: rgb(5 13 33 / .66); --selected: rgb(5 13 33 / .82); --ink-2: #d2dcec; --ink-3: #b4c1d8; --line-2: #8ea6cc; --edge: #86a0ca;
-  grid-area: 1 / 1; position: relative; width: 52.38%; background: url(grain.webp) center / cover, radial-gradient(ellipse 78% 68% at 54% 50%, var(--burst)); background-blend-mode: soft-light, normal; display: flex; flex-direction: column; justify-content: space-between; align-items: center; gap: 32px; padding: 28px var(--gutter); }
+  grid-area: 1 / 1; position: relative; width: 52.38%; background: #0f2549 url(sunlight.webp) center / cover; display: flex; flex-direction: column; justify-content: space-between; align-items: center; gap: 32px; padding: 28px var(--gutter); }
 .hero-in > * { width: 100%; max-width: 520px; }
 /* the panel's edge: a slim grip on the wall side */
 .grip { position: absolute; top: 0; bottom: 0; width: 28px; margin-left: -4px; cursor: ew-resize; touch-action: none; outline: 0; z-index: 2; }

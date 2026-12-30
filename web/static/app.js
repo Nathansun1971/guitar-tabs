@@ -841,8 +841,8 @@ function noteName(m) { return NOTE[m % 12] + (Math.floor(m / 12) - 1); }
 // ---------- live fretboard: the notes ringing right now, as finger dots (+ the chord name) ----------
 const LIVE_FRETS = 15, HOLD = 1.2;  // show frets 0-15; a note stays lit for HOLD s or until its string plays again
 let liveKey = "";
-function liveGeometry() {
-  const svg = $("liveNeck"), W = svg.clientWidth || 600, H = svg.clientHeight || 150;
+function liveGeometry(svg = $("liveNeck")) {
+  const W = svg.clientWidth || 600, H = svg.clientHeight || 150;
   const nut = 52, L = (W - nut - 8) / (1 - 2 ** (-LIVE_FRETS / 12));  // left of the nut: string names + open-string rings
   const fx = (n) => nut + L * (1 - 2 ** (-n / 12));  // real fret spacing: frets get closer up the neck
   const sy = (s) => 14 + (H - 44) * (5 - s) / 5;  // the bottom 16 px hold the fret numbers
@@ -852,8 +852,8 @@ function liveGeometry() {
 const pearlFlower = (x, y, r) => [0, 72, 144, 216, 288].map((a) =>
   `<ellipse cx="${x}" cy="${y - r * .56}" rx="${r * .36}" ry="${r * .5}" fill="url(#pearl)" transform="rotate(${a} ${x} ${y})"/>`).join("")
   + `<circle cx="${x}" cy="${y}" r="${r * .16}" fill="#3a2418"/>`;
-function drawLiveNeck() {  // a real piece of wood (photo: ambientCG Wood027, CC0) with metal frets, shell inlays and strings on top
-  const { svg, W, H, nut, fx, sy } = liveGeometry(), h = H - 24, mid = 4 + h / 2, w = W - nut - 4;
+function drawLiveNeck(el = $("liveNeck")) {  // a real piece of wood (photo: ambientCG Wood027, CC0) with metal frets, shell inlays and strings on top
+  const { svg, W, H, nut, fx, sy } = liveGeometry(el), h = H - 24, mid = 4 + h / 2, w = W - nut - 4;
   const stops = (list) => list.map(([o, c, a = 1]) => `<stop offset="${o}" stop-color="${c}" stop-opacity="${a}"/>`).join("");
   let g = `<defs>
     <clipPath id="board"><rect x="${nut}" y="4" width="${w}" height="${h}" rx="2"/></clipPath>

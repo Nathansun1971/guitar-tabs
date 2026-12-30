@@ -108,14 +108,15 @@ training the string model on more guitars.
 - Shipped a FastAPI + JavaScript web app with synchronized playback, rhythm notation, chord recognition and
   Guitar Pro/PDF export; added MediaPipe hand tracking as an optional optimizer cost (+7 points).
 
-## 60-second demo video shot list
+## 45-second demo video shot list
 
-1. (0-5 s) Paste a YouTube link, press Make tab.
-2. (5-15 s) Tab appears; press play: the recording plays and the cursor follows the sheet.
-3. (15-25 s) Switch to Timeline: notes light up on the live fretboard; point out an H (hammer-on).
-4. (25-35 s) Slow to 50%, loop a hard bar.
-5. (35-45 s) Play it on your own guitar from the tab (the payoff shot).
-6. (45-55 s) Flash the pipeline diagram + the 79% number.
-7. (55-60 s) Download Guitar Pro / PDF, end on the repo link.
+1. (0-5 s) **You, playing.** Phone on a stand, the whole neck in view. Play a riff you know well.
+2. (5-10 s) The app: drop that same clip in and press Make tab. Cut the wait.
+3. (10-25 s) The tab appears. Press play: your video, the sheet and the fretboard move together.
+4. (25-32 s) Slow it to 50%.
+5. (32-42 s) **You again**, reading the tab off the screen and playing it. This is the shot people remember.
+6. (42-45 s) End on the guitar page with the repo link.
 
-Screen record on Mac: Cmd+Shift+5.
+Film sideways (landscape), in window light, with no other music playing. Screen record on a Mac: Cmd+Shift+5.
+Use your own playing or a public-domain song, not someone else's recording.
+Save the finished video as `web/demo/demo.mp4`, then run `python3 tools/build_demo.py`: it lands above the example.

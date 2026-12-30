@@ -311,7 +311,7 @@ input[type=range]::-moz-range-thumb { width: 28px; height: 28px; border: 0; back
 @media (pointer: coarse) { .seg button { min-height: 44px; } }
 @media (max-width: 860px) {
   :root { --fall: 90px; }
-  .hero { grid-template-columns: minmax(0, 1fr); }
+  .hero { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
   .grip { display: none; }
   .spread { grid-template-columns: minmax(0, 1fr); background: none; }
   .leaf-page { padding: 20px 20px 28px; }

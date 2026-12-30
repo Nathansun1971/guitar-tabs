@@ -1,0 +1,40 @@
+  <section class="how" id="how">
+    <div class="four">
+      <h2>One note, four places to play it</h2>
+      <p>Hearing the note is only half the job. These four spots are all the same G, so a tab also has to say <em>where</em>. Tap them and listen.</p>
+      <svg id="fourNeck" role="group" aria-label="Fretboard with the four places to play G3"></svg>
+      <p class="said" id="said" role="status">A song has hundreds of notes, and most of them have this choice.</p>
+    </div>
+
+    <div class="steps">
+      <h2>How it picks the right one</h2>
+      <ol>
+        <li><b>It listens.</b> A music model turns the recording into notes and times.</li>
+        <li><b>It guesses the string.</b> A thick string and a thin string sound a little different on the same note. A second model learned to hear that.</li>
+        <li><b>It plans your hand.</b> Big jumps and long stretches cost points. It looks at the whole song at once and takes the cheapest path.</li>
+        <li><b>It finds the beat.</b> Notes snap to the rhythm, so you get a real sheet and not just a list of numbers.</li>
+      </ol>
+    </div>
+
+    <div class="score">
+      <p class="big">79%</p>
+      <p>of notes landed on the exact string and fret, tested on 9 YouTube covers (286 notes) against the players' own tabs.</p>
+    </div>
+
+    <div class="own" id="get">
+      <div>
+        <h2>Make tabs from your own songs</h2>
+        <p>This page only plays the example. The real app runs on your own computer, because the models are about 4&nbsp;GB. It's free, and your recordings stay with you.</p>
+        <p>You need a Mac with <a href="https://brew.sh">Homebrew</a>. Setup takes 10 to 20 minutes, once.</p>
+        <a class="btn ghost big" href="https://github.com/Nathansun1971/guitar-tabs">See it on GitHub</a>
+      </div>
+      <div class="cmd">
+        <button class="ghost" id="copy">Copy</button>
+        <pre id="cmd" tabindex="0" aria-label="Commands to install the app">brew install python@3.11 ffmpeg yt-dlp
+git clone https://github.com/Nathansun1971/guitar-tabs.git
+cd guitar-tabs
+./setup.sh
+./run.sh</pre>
+      </div>
+    </div>
+  </section>

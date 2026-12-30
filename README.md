@@ -35,7 +35,7 @@ The details, the command line and every experiment are in [`docs/details.md`](do
 ## How good is it?
 
 **79% of notes land on the exact string and fret** on 9 real YouTube covers, checked against the players' own tabs.
-With a camera watching the hand, it's 86%.
+In an experiment that isn't in the app yet, a camera watching the player's hand raised that to 86%.
 
 ![The app's tab for a funk solo, with green, red and gray notes](showcase/scored.jpg)
 
